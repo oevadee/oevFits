@@ -17,7 +17,7 @@ export const STEP_TITLES: Record<FlowState['step'], string> = {
   analyzing: 'Finding garment',
   analyzeFailed: 'Something went wrong',
   empty: 'Nothing found',
-  select: 'Choose objects',
+  select: 'What belongs to it?',
   preparing: 'Cutting out',
   prepareFailed: 'Something went wrong',
   review: 'New garment',
@@ -38,6 +38,7 @@ type Props = {
 };
 
 export function FlowSteps({ state, flow, onCloseCamera }: Props) {
+  const keepPrevious = state.back ? flow.keepPrevious : undefined;
   switch (state.step) {
     case 'camera':
       // Mounted only in this step, so the camera is off while a photo is processed.
@@ -54,14 +55,18 @@ export function FlowSteps({ state, flow, onCloseCamera }: Props) {
       );
     case 'analyzing':
       return <Working label="Looking for the garment" uri={state.photo.uri} onCancel={flow.retake} />;
-    case 'preparing':
-      return <Working label="Removing the background" uri={state.analysis.imageUri} onCancel={flow.retake} />;
+    case 'preparing': {
+      // Without a new photo, cancelling only gives up the other choice of objects.
+      const cancel = state.back?.photo === state.photo ? flow.keepPrevious : flow.retake;
+      return <Working label="Removing the background" uri={state.analysis.imageUri} onCancel={cancel} />;
+    }
     case 'empty':
       return (
         <Problem
           message="No garment stood out from the background. Lay it flat on a surface in a contrasting colour, in even light."
           uri={state.analysis.imageUri}
           flow={flow}
+          onKeepPrevious={keepPrevious}
         />
       );
     case 'analyzeFailed':
@@ -71,6 +76,7 @@ export function FlowSteps({ state, flow, onCloseCamera }: Props) {
           message={state.message}
           uri={state.photo.uri}
           flow={flow}
+          onKeepPrevious={keepPrevious}
           canRetry
           canReselect={state.step === 'prepareFailed' && state.analysis.instances.length > 1}
         />
@@ -93,6 +99,7 @@ export function FlowSteps({ state, flow, onCloseCamera }: Props) {
             accessibilityHint={none ? 'Select at least one object first' : undefined}
           />
           <Button label="Retake" variant="quiet" onPress={flow.retake} />
+          {keepPrevious ? <KeepPrevious onPress={keepPrevious} /> : null}
         </Screen>
       );
     }
@@ -124,9 +131,16 @@ function Working({ label, uri, onCancel }: { label: string; uri: string; onCance
   );
 }
 
-type ProblemProps = { message: string; uri: string; flow: Flow; canRetry?: boolean; canReselect?: boolean };
+type ProblemProps = {
+  message: string;
+  uri: string;
+  flow: Flow;
+  onKeepPrevious?: () => void;
+  canRetry?: boolean;
+  canReselect?: boolean;
+};
 
-function Problem({ message, uri, flow, canRetry = false, canReselect = false }: ProblemProps) {
+function Problem({ message, uri, flow, onKeepPrevious, canRetry = false, canReselect = false }: ProblemProps) {
   return (
     <Screen scroll style={styles.screen}>
       <Photo uri={uri} />
@@ -134,8 +148,13 @@ function Problem({ message, uri, flow, canRetry = false, canReselect = false }: 
       {canRetry ? <Button label="Try again" onPress={flow.retry} /> : null}
       <Button label="Retake" variant={canRetry ? 'secondary' : 'primary'} onPress={flow.retake} />
       {canReselect ? <Button label="Change objects" variant="quiet" onPress={flow.reselect} /> : null}
+      {onKeepPrevious ? <KeepPrevious onPress={onKeepPrevious} /> : null}
     </Screen>
   );
+}
+
+function KeepPrevious({ onPress }: { onPress: () => void }) {
+  return <Button label="Keep the previous cutout" variant="quiet" onPress={onPress} />;
 }
 
 function Photo({ uri, dimmed = false }: { uri: string; dimmed?: boolean }) {

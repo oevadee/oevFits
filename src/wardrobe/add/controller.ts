@@ -10,7 +10,7 @@ import { newDetails, type Edits } from '../form/details';
 import type { Category, GarmentColor, NewGarment } from '../types';
 import {
   reduce,
-  sessionOf,
+  sessionsOf,
   start,
   type Choice,
   type FlowEvent,
@@ -50,8 +50,8 @@ export function createFlow(deps: FlowDeps, category: Category | null) {
     state = reduce(previous, event);
     if (state === previous) return;
 
-    const oldSession = sessionOf(previous);
-    if (oldSession !== null && oldSession !== sessionOf(state)) sessions.release(oldSession);
+    const needed = sessionsOf(state);
+    for (const id of sessionsOf(previous)) if (!needed.includes(id)) sessions.release(id);
 
     if (state.run !== previous.run) {
       if (state.step === 'analyzing') void analyze(state);
@@ -155,6 +155,8 @@ export function createFlow(deps: FlowDeps, category: Category | null) {
     photoTaken: (uri: string) => send({ type: 'photoTaken', uri }),
     pickFromLibrary,
     closeCamera: () => send({ type: 'cameraClosed' }),
+    /** Gives up the new photo or selection and returns to the last finished cutout. */
+    keepPrevious: () => send({ type: 'previousKept' }),
     toggle: (id: number) => send({ type: 'toggled', run: state.run, id }),
     async tap({ x, y }: NormalizedPoint) {
       if (state.step !== 'select') return;

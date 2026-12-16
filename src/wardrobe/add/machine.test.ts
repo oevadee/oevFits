@@ -1,6 +1,6 @@
 import { analysis } from '@/lab/capture/testFixtures';
 
-import { hasUnsavedWork, reduce, sessionOf, start, type Cutout, type FlowEvent, type FlowState } from './machine';
+import { hasUnsavedWork, reduce, sessionsOf, start, type Cutout, type FlowEvent, type FlowState } from './machine';
 
 const cutout: Cutout = {
   files: { cutoutUri: 'c', thumbnailUri: 't', originalUri: 'o', format: 'webp', width: 9, height: 12 },
@@ -54,12 +54,55 @@ it('ignores a second shutter press and a photo during library picking', () => {
 
 it('returns to the old cutout when a retake is cancelled, and keeps its session', () => {
   const camera = play(review(), { type: 'edited', change: { warmth: 5 } }, { type: 'retake' });
-  expect(sessionOf(camera)).toBe('s1');
+  expect(sessionsOf(camera)).toEqual(['s1']);
   expect(hasUnsavedWork(camera)).toBe(true);
   expect(play(camera, { type: 'cameraClosed' })).toMatchObject({ step: 'review', cutout, edits: { warmth: 5 } });
   const next = play(camera, taken);
-  expect(sessionOf(next)).toBeNull();
+  expect(sessionsOf(next)).toEqual(['s1']);
   expect(next.edits).toEqual({ warmth: 5 });
+});
+
+describe('after a retake', () => {
+  const secondPhoto: Step = { type: 'analyzed', analysis: analysis([1, 2], 's2'), choice: { selected: [1], certain: false } };
+  const nothing: Step = { type: 'analyzed', analysis: analysis([], 's2'), choice: { selected: [], certain: true } };
+  const failed: Step = { type: 'failed', message: 'm' };
+  const retaken = () => play(review(), { type: 'retake' }, taken);
+
+  it.each<[string, Step[], string[]]>([
+    ['analyzing', [], ['s1']],
+    ['analyzeFailed', [failed], ['s1']],
+    ['empty', [nothing], ['s1', 's2']],
+    ['select', [secondPhoto], ['s1', 's2']],
+    ['preparing', [secondPhoto, { type: 'confirmed' }], ['s1', 's2']],
+    ['prepareFailed', [secondPhoto, { type: 'confirmed' }, failed], ['s1', 's2']],
+  ])('keeps the finished cutout while %s', (step, events, sessions) => {
+    const state = play(retaken(), ...events);
+    expect(state.step).toBe(step);
+    expect(sessionsOf(state)).toEqual(sessions);
+    expect(hasUnsavedWork(state)).toBe(true);
+    expect(play(state, { type: 'previousKept' })).toMatchObject({ step: 'review', cutout, analysis: { sessionId: 's1' } });
+    expect(play(state, { type: 'retake' }, { type: 'cameraClosed' })).toMatchObject({ step: 'review', cutout });
+  });
+
+  it('keeps it through retries and a new choice of objects', () => {
+    const state = play(
+      retaken(), failed, { type: 'retry' }, secondPhoto, { type: 'confirmed' }, failed, { type: 'reselect' },
+      { type: 'confirmed' }, failed, { type: 'retry' },
+    );
+    expect(state).toMatchObject({ step: 'preparing', back: { cutout } });
+  });
+
+  it('lets it go once the new cutout is ready', () => {
+    const state = play(retaken(), secondPhoto, { type: 'confirmed' }, prepared);
+    expect(sessionsOf(state)).toEqual(['s2']);
+    expect(play(state, { type: 'previousKept' })).toBe(state);
+  });
+});
+
+it('returns to the old cutout when choosing other objects is given up', () => {
+  const state = play(review(), { type: 'reselect' }, { type: 'toggled', id: 2 });
+  expect(sessionsOf(state)).toEqual(['s1']);
+  expect(play(state, { type: 'previousKept' })).toMatchObject({ step: 'review', selected: [1, 2], cutout });
 });
 
 it('saves once, and starts the next garment clean in the same category', () => {

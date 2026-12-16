@@ -15,22 +15,24 @@ export type Choice = { selected: number[]; certain: boolean };
 
 type Selection = { category: Category; photo: Photo; analysis: AnalyzeResult; selected: number[] };
 type Reviewed = Selection & { cutout: Cutout };
+type Back = { back: Reviewed | null };
 
 /**
  * `run` names the async job a state is waiting for. Results carry the run they were started
  * with, so anything that arrives after a cancel or retake no longer matches and is dropped.
  * `edits` live outside the steps, so taking the photo again does not lose them.
+ * `back` is the finished cutout a retake or another choice of objects started from. It stays
+ * until a new cutout is ready, so the user can always return to it.
  */
 export type FlowState = { run: number; edits: Edits } & (
   | { step: 'category' }
-  /** `back` is the garment a retake started from. Closing the camera returns to it. */
-  | { step: 'camera'; category: Category; picking: boolean; notice: Notice | null; back: Reviewed | null }
-  | { step: 'analyzing'; category: Category; photo: Photo }
-  | { step: 'analyzeFailed'; category: Category; photo: Photo; message: string }
-  | { step: 'empty'; category: Category; photo: Photo; analysis: AnalyzeResult }
-  | ({ step: 'select' } & Selection)
-  | ({ step: 'preparing' } & Selection)
-  | ({ step: 'prepareFailed'; message: string } & Selection)
+  | ({ step: 'camera'; category: Category; picking: boolean; notice: Notice | null } & Back)
+  | ({ step: 'analyzing'; category: Category; photo: Photo } & Back)
+  | ({ step: 'analyzeFailed'; category: Category; photo: Photo; message: string } & Back)
+  | ({ step: 'empty'; category: Category; photo: Photo; analysis: AnalyzeResult } & Back)
+  | ({ step: 'select' } & Selection & Back)
+  | ({ step: 'preparing' } & Selection & Back)
+  | ({ step: 'prepareFailed'; message: string } & Selection & Back)
   | ({ step: 'review'; saveError: string | null } & Reviewed)
   | ({ step: 'saving'; another: boolean } & Reviewed)
   | { step: 'done'; cutout: Cutout }
@@ -42,6 +44,7 @@ export type FlowEvent =
   | { type: 'pickStarted' }
   | { type: 'pickEnded'; run: number; uri: string | null; failed: boolean }
   | { type: 'cameraClosed' }
+  | { type: 'previousKept' }
   | { type: 'analyzed'; run: number; analysis: AnalyzeResult; choice: Choice }
   | { type: 'prepared'; run: number; cutout: Cutout }
   | { type: 'saved'; run: number }
@@ -79,6 +82,7 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       if (state.step !== 'camera' || state.picking) return state;
       return {
         ...next, step: 'analyzing', category: state.category, photo: { uri: event.uri, source: 'camera' },
+        back: state.back,
       };
 
     case 'pickStarted':
@@ -92,22 +96,25 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       }
       return {
         ...next, step: 'analyzing', category: state.category, photo: { uri: event.uri, source: 'library' },
+        back: state.back,
       };
 
     case 'cameraClosed':
       if (state.step !== 'camera') return state;
-      return state.back
-        ? { ...next, ...state.back, step: 'review', saveError: null }
-        : { ...next, step: 'category' };
+      return state.back ? reviewAgain(next, state.back) : { ...next, step: 'category' };
+
+    case 'previousKept':
+      return 'back' in state && state.back ? reviewAgain(next, state.back) : state;
 
     case 'analyzed': {
       if (state.step !== 'analyzing') return state;
-      const { category, photo } = state;
+      const { category, photo, back } = state;
       const { analysis, choice } = event;
-      if (analysis.instances.length === 0) return { ...next, step: 'empty', category, photo, analysis };
+      if (analysis.instances.length === 0) return { ...next, step: 'empty', category, photo, analysis, back };
       const ready = choice.certain && choice.selected.length > 0;
       return {
         ...next, step: ready ? 'preparing' : 'select', category, photo, analysis, selected: choice.selected,
+        back,
       };
     }
 
@@ -120,12 +127,12 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
 
     case 'confirmed':
       if (state.step !== 'select' || state.selected.length === 0) return state;
-      return { ...next, ...selectionOf(state), step: 'preparing' };
+      return { ...next, ...selectionOf(state), step: 'preparing', back: state.back };
 
     case 'reselect':
       if (state.step !== 'review' && state.step !== 'prepareFailed') return state;
       if (state.analysis.instances.length < 2) return state;
-      return { ...next, ...selectionOf(state), step: 'select' };
+      return { ...next, ...selectionOf(state), step: 'select', back: backOf(state) };
 
     case 'prepared':
       if (state.step !== 'preparing') return state;
@@ -165,16 +172,18 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
 
     case 'retry':
       if (state.step === 'analyzeFailed') {
-        return { ...next, step: 'analyzing', category: state.category, photo: state.photo };
+        return { ...next, step: 'analyzing', category: state.category, photo: state.photo, back: state.back };
       }
-      if (state.step === 'prepareFailed') return { ...next, ...selectionOf(state), step: 'preparing' };
+      if (state.step === 'prepareFailed') {
+        return { ...next, ...selectionOf(state), step: 'preparing', back: state.back };
+      }
       return state;
 
     case 'retake':
       if (!('photo' in state) || state.step === 'saving') return state;
       return {
         ...next, step: 'camera', category: state.category, picking: false, notice: null,
-        back: state.step === 'review' ? reviewedOf(state) : null,
+        back: backOf(state),
       };
   }
 }
@@ -187,16 +196,31 @@ function reviewedOf(state: Reviewed): Reviewed {
   return { ...selectionOf(state), cutout: state.cutout };
 }
 
+/** The finished cutout to return to: the one on screen, or else the one before it. */
+function backOf(state: FlowState): Reviewed | null {
+  if (state.step === 'review') return reviewedOf(state);
+  return 'back' in state ? state.back : null;
+}
+
+function reviewAgain(next: { run: number; edits: Edits }, back: Reviewed): FlowState {
+  return { ...next, ...back, step: 'review', saveError: null };
+}
+
 /** True when leaving would lose something the user would have to redo. */
 export function hasUnsavedWork(state: FlowState): boolean {
   if (state.step === 'done') return false;
   if (state.step === 'review' || state.step === 'saving') return true;
-  if (state.step === 'camera' && state.back) return true;
+  if ('back' in state && state.back) return true;
   return hasEdits(state.edits);
 }
 
-/** The native session a state still needs, if any. */
-export function sessionOf(state: FlowState): string | null {
-  if (state.step === 'camera') return state.back?.analysis.sessionId ?? null;
-  return 'analysis' in state ? state.analysis.sessionId : null;
+/**
+ * The native sessions a state still needs. At most two, which is as many as the native module
+ * keeps: the photo being worked on, and the one to return to.
+ */
+export function sessionsOf(state: FlowState): string[] {
+  const sessions = new Set<string>();
+  if ('back' in state && state.back) sessions.add(state.back.analysis.sessionId);
+  if ('analysis' in state) sessions.add(state.analysis.sessionId);
+  return [...sessions];
 }

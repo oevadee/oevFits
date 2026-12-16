@@ -135,3 +135,27 @@ it('returns to the camera when the library is cancelled or fails', async () => {
   await flow.pickFromLibrary();
   expect(flow.getState()).toMatchObject({ step: 'camera', picking: false, notice: 'picker-failed' });
 });
+
+it('holds both sessions during a retake and frees each one once', async () => {
+  const analyze = jest.fn(async () => analysis([1]));
+  const { flow, release } = setup({ analyze });
+  flow.photoTaken('p');
+  await settle();
+
+  analyze.mockResolvedValueOnce(analysis([], 's2'));
+  flow.retake();
+  flow.photoTaken('q');
+  await settle();
+  expect(flow.getState().step).toBe('empty');
+  expect(release).not.toHaveBeenCalled();
+  flow.keepPrevious();
+  expect(flow.getState().step).toBe('review');
+  expect(release.mock.calls).toEqual([['s2']]);
+
+  analyze.mockResolvedValueOnce(analysis([1], 's3'));
+  flow.retake();
+  flow.photoTaken('r');
+  await settle();
+  expect(flow.getState().step).toBe('review');
+  expect(release.mock.calls).toEqual([['s2'], ['s1']]);
+});
