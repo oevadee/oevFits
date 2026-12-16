@@ -2,6 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
 
+import { CATEGORY_INFO } from '../../categories';
 import { recallList } from '../lastList';
 import { NO_FILTER } from '../filter';
 import { WardrobeScreen } from '../WardrobeScreen';
@@ -25,7 +26,7 @@ const clothes = [
   garment('tee', { name: 'White tee' }),
   garment('boots', { name: 'Boots', category: 'shoes', seasons: ['winter'], status: 'laundry' }),
   garment('sneakers', { name: 'Sneakers', category: 'shoes', seasons: ['summer'] }),
-  garment('coat', { name: 'Old coat', category: 'coat', status: 'archived' }),
+  garment('jacket', { name: 'Old jacket', category: 'jacket', status: 'archived' }),
 ];
 
 async function open(garments = clothes) {
@@ -43,7 +44,7 @@ test('shows what is in use, with laundry in words', async () => {
   expect(cell('White tee')).toBeTruthy();
   expect(cell('Boots, in laundry')).toBeTruthy();
   expect(screen.getByText('In laundry')).toBeTruthy();
-  expect(cell('Old coat, archived')).toBeNull();
+  expect(cell('Old jacket, archived')).toBeNull();
 });
 
 test('has chips only for categories with garments', async () => {
@@ -51,7 +52,16 @@ test('has chips only for categories with garments', async () => {
   expect(button('All, 3 garments')).toBeTruthy();
   expect(button('Shoes, 2 garments')).toBeTruthy();
   expect(button('T-shirts, 1 garment')).toBeTruthy();
-  expect(cell('Coats, 0 garments')).toBeNull();
+  expect(cell('Jackets, 0 garments')).toBeNull();
+});
+
+test('lists the chips in wardrobe order, not in the order of adding', async () => {
+  await open([garment('1', { category: 'beanie' }), garment('2', { category: 'pants' }), garment('3')]);
+  const labels = screen.getAllByRole('button', { name: /, \d+ garments?$/ });
+  expect(labels.map((chip) => chip.props.accessibilityLabel)).toEqual([
+    'All, 3 garments',
+    ...(['tshirt', 'pants', 'beanie'] as const).map((id) => `${CATEGORY_INFO[id].plural}, 1 garment`),
+  ]);
 });
 
 test('passes the category to the pager and to adding', async () => {
@@ -89,7 +99,7 @@ test('invites to add the first garment', async () => {
 });
 
 test('leads to the archive when everything is archived', async () => {
-  const user = await open([garment('coat', { name: 'Old coat', status: 'archived' })]);
+  const user = await open([garment('jacket', { name: 'Old jacket', status: 'archived' })]);
   await user.press(button('Show archived'));
-  expect(cell('Old coat, archived')).toBeTruthy();
+  expect(cell('Old jacket, archived')).toBeTruthy();
 });
