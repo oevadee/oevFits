@@ -16,21 +16,21 @@ A personal iPhone wardrobe app: photograph your clothes, get daily outfit sugges
 
 ## Install on your iPhone
 
-1. Run `npm install`, then `npm run prebuild`.
-2. Open `ios/oevFits.xcworkspace` in Xcode.
-3. Go to **Xcode > Settings > Accounts** and add your Apple ID.
-4. Select the **oevFits** target, open **Signing & Capabilities**, tick **Automatically manage signing** and choose your Personal Team. If the bundle ID is taken, change `ios.bundleIdentifier` in `app.json` and run `npm run prebuild` again.
-5. On the iPhone, turn on **Settings > Privacy & Security > Developer Mode**, then restart it.
-6. Run `npm run ios:release` and pick your iPhone. This version works without the Mac.
-7. If iOS blocks the first launch, trust your Apple ID in **Settings > General > VPN & Device Management**.
+1. Run `npm install`.
+2. In Xcode, open **Settings > Accounts** and add your Apple ID. Select it, choose **Manage Certificates**, then **+ > Apple Development**.
+3. Connect the iPhone by cable and trust the Mac. Turn on **Settings > Privacy & Security > Developer Mode** and restart the phone. The switch may only appear after Xcode has seen the phone.
+4. Run `npm run ios:release` and pick your iPhone. This version works without the Mac.
+5. If iOS blocks the first launch, trust your Apple ID in **Settings > General > VPN & Device Management**.
 
-`npm run prebuild` regenerates `ios/`, so you may need to choose your team again afterwards.
+If Apple says the bundle ID is taken, change `ios.bundleIdentifier` in `app.json` before you add any clothes. Keep it the same from then on.
 
-For development with live reload, run `npm run ios` instead.
+For development with live reload, run `npm run ios`, then `npm start` next time.
 
 ## The weekly reinstall
 
-On a free Apple account the app stops opening after 7 days. Run `npm run ios:release` again to renew it.
+On a free Apple account the app stops opening after 7 days. Connect the iPhone and run `npm run ios:release` again to renew it.
+
+Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first, and Expo only asks Apple for a new profile when no team is saved in the project.
 
 **Do not delete the app first. Deleting it erases its data.** Keep the same bundle ID and team every time.
 
