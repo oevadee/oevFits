@@ -7,5 +7,6 @@ iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 17+. Offline first.
 - `ios/` is generated. Never edit or commit it; change `app.json` or the local module instead.
 - Routes live in `src/app/`. The Swift module lives in `modules/garment-cutout/`.
 - Colours come from `useTheme()`. Never hard-code one in a screen. Dark is the default theme.
+- Never change `headerShown` on a modal after it opens: that remounts the screen and loses its state. Use `StepHeader`. Cover new modal flows in `src/navigation/modals.test.tsx`, which runs the real navigator.
 - Store file paths relative to the document directory. The app's folder moves on reinstall.
 - Before finishing: `npm run typecheck && npm test`.
