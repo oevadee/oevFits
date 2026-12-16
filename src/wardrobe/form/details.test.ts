@@ -1,5 +1,5 @@
 import { defaultDetails } from '../categories';
-import { changedFields, hasEdits, makeMain, newDetails, toggled, withoutEdit } from './details';
+import { changedFields, draftDetails, hasEdits, makeMain, newDetails, toggled, withoutEdit } from './details';
 
 const navy = { hex: '#1A2233', share: 0.7 };
 const white = { hex: '#FFFFFF', share: 0.3 };
@@ -15,6 +15,11 @@ describe('newDetails', () => {
     expect(newDetails('coat', [navy], edits)).toMatchObject({
       name: 'Blue one', warmth: 2, formality: 3, seasons: ['winter'], colors: [navy], category: 'coat',
     });
+  });
+
+  it('trims text when saving, but not while typing', () => {
+    expect(draftDetails('coat', [], { name: 'Blue ' }).name).toBe('Blue ');
+    expect(newDetails('coat', [], { name: 'Blue ' }).name).toBe('Blue');
   });
 
   it('keeps a touched field even when it equals the old default', () => {

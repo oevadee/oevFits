@@ -7,9 +7,14 @@ import type { Category, GarmentColor, GarmentDetails } from '../types';
  */
 export type Edits = Partial<GarmentDetails>;
 
-/** What a new garment gets: category defaults, then detected colours, then the user's own changes. */
+/** What the form shows: category defaults, then detected colours, then the user's own changes. */
+export function draftDetails(category: Category, detected: GarmentColor[], edits: Edits): GarmentDetails {
+  return { ...defaultDetails(category), colors: detected, ...edits, category };
+}
+
+/** What gets stored. Trimmed only here, or the form would swallow spaces while typing. */
 export function newDetails(category: Category, detected: GarmentColor[], edits: Edits): GarmentDetails {
-  return tidy({ ...defaultDetails(category), colors: detected, ...edits, category });
+  return tidy(draftDetails(category, detected, edits));
 }
 
 /** The edits that really differ from what is stored. */
