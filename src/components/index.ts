@@ -5,3 +5,4 @@ export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Screen, type ScreenProps } from './Screen';
 export { Segmented, type SegmentedProps } from './Segmented';
 export { Text, type TextProps } from './Text';
+export { StepHeader } from './StepHeader';

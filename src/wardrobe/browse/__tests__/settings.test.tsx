@@ -1,0 +1,59 @@
+import { render, screen, userEvent } from '@testing-library/react-native';
+
+import Settings from '@/app/settings';
+import { ThemeProvider } from '@/theme';
+
+const mockExport = jest.fn();
+const mockShare = jest.fn(async () => {});
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
+jest.mock('expo-sharing', () => ({ shareAsync: () => mockShare() }));
+jest.mock('expo-haptics', () => ({}));
+jest.mock('@/lab/storage', () => ({
+  getSurvivalReport: async () => ({
+    firstLaunchAt: 1, launchCount: 2, containerMoves: 0, items: 3, missingFiles: 1,
+  }),
+}));
+jest.mock('@/wardrobe/storage', () => ({
+  exportBackup: () => mockExport(),
+  getMissingPhotoCount: async () => 2,
+  useGarments: () => ({ garments: [{}, {}], loading: false, error: null }),
+}));
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: { getItemSync: () => null, setItemSync: () => {} },
+}));
+jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
+
+async function exportWith(result: () => Promise<unknown>) {
+  mockExport.mockImplementation(result);
+  await render(<Settings />, { wrapper: ThemeProvider });
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Export backup' }));
+}
+const backup = { uri: 'file:///b.zip', bytes: 5_000_000, garments: 2, missingPhotos: 0 };
+
+beforeEach(() => jest.clearAllMocks());
+
+test('checks the wardrobe and the lab together', async () => {
+  await exportWith(async () => backup);
+  expect(screen.getByLabelText('Wardrobe garments: 2')).toBeTruthy();
+  expect(screen.getByLabelText('Lab garments: 3')).toBeTruthy();
+  expect(screen.getByLabelText('Missing photos: 3')).toBeTruthy();
+});
+
+test('shares the backup, with a warning only when photos are missing', async () => {
+  await exportWith(async () => backup);
+  expect(mockShare).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('Backup ready: 2 garments, 5.0 MB.')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  await screen.unmount();
+  await exportWith(async () => ({ ...backup, missingPhotos: 4 }));
+  expect(screen.getByRole('alert')).toHaveTextContent(/4 photos are missing/);
+});
+
+test('says when the backup failed', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  await exportWith(async () => Promise.reject(new Error('disk full')));
+  expect(screen.getByRole('alert')).toHaveTextContent(/was not exported/);
+  expect(mockShare).not.toHaveBeenCalled();
+  log.mockRestore();
+});

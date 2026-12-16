@@ -97,7 +97,7 @@ function Details({ item }: { item: LabItem }) {
       await deleteLabItem(item.id);
       note.current.saved = note.current.typed;
       if (router.canGoBack()) router.back();
-      else router.replace('/');
+      else router.replace('/lab');
     } catch {
       setDeleting(false);
       setProblem('This garment was not deleted. Try again.');

@@ -51,6 +51,31 @@ internal enum Bitmap {
     }
   }
 
+  /// Premultiplied RGBA without row padding, at most `maxSize` px long.
+  static func pixels(of image: CGImage, maxSize: Double) throws -> (bytes: [UInt8], width: Int, height: Int) {
+    let scale = min(1, maxSize / Double(max(image.width, image.height)))
+    let width = max(1, Int((Double(image.width) * scale).rounded()))
+    let height = max(1, Int((Double(image.height) * scale).rounded()))
+    let context = try makeContext(width: width, height: height)
+    context.interpolationQuality = .high
+    context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+
+    guard let data = context.data else {
+      throw BitmapError.image
+    }
+    let bytesPerRow = context.bytesPerRow
+    let base = UnsafePointer(data.assumingMemoryBound(to: UInt8.self))
+    var bytes: [UInt8] = []
+    bytes.reserveCapacity(width * height * 4)
+
+    withExtendedLifetime(context) {
+      for y in 0..<height {
+        bytes.append(contentsOf: UnsafeBufferPointer(start: base + y * bytesPerRow, count: width * 4))
+      }
+    }
+    return (bytes: bytes, width: width, height: height)
+  }
+
   /// Pixel bounds (top-left origin) of everything that is visibly opaque, or nil when nothing is.
   static func visibleBounds(of image: CGImage) throws -> CGRect? {
     // Vision's soft edges leave a nearly invisible haze that would defeat the trim.

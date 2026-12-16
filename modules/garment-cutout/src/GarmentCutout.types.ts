@@ -30,7 +30,7 @@ export type RenderOptions = {
   maxSize?: number;
   /** Longest side of the thumbnail in px. Default 400. */
   thumbnailSize?: number;
-  /** Transparent margin as a share of the longest trimmed side. Default 0.05. */
+  /** Transparent margin as a share of the longest trimmed side. 0 trims to the garment. Default 0.05. */
   padding?: number;
 };
 
@@ -53,10 +53,26 @@ export type AlphaReport = {
   transparentShare: number;
 };
 
-/** `error.code` values thrown by the native module. */
+export type ExtractedColor = {
+  /** '#RRGGBB' in sRGB, uppercase. */
+  hex: string;
+  /** Share of the returned colours together, 0..1. They add up to 1. */
+  share: number;
+};
+
+export type ZipResult = {
+  /** In the cache directory. The next `zipDirectory` deletes it. */
+  uri: string;
+  bytes: number;
+};
+
+/** `error.code` values thrown while analysing, rendering and reading images. */
 export type CutoutErrorCode =
   | 'ERR_CUTOUT_UNSUPPORTED'
   | 'ERR_CUTOUT_LOAD'
   | 'ERR_CUTOUT_VISION'
   | 'ERR_CUTOUT_SESSION'
   | 'ERR_CUTOUT_RENDER';
+
+/** `error.code` when `zipDirectory` fails. Apart, because it never happens while cutting out. */
+export type ZipErrorCode = 'ERR_CUTOUT_ZIP';

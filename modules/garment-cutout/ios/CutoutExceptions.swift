@@ -1,6 +1,6 @@
 import ExpoModulesCore
 
-// The codes are part of the JS contract (`CutoutErrorCode`), so they are spelled out
+// The codes are part of the JS contract (`CutoutErrorCode`, `ZipErrorCode`), so they are spelled out
 // instead of being derived from the class names.
 
 internal final class CutoutUnsupportedException: Exception, @unchecked Sendable {
@@ -25,5 +25,10 @@ internal final class CutoutSessionException: GenericException<String>, @unchecke
 
 internal final class CutoutRenderException: GenericException<String>, @unchecked Sendable {
   override var code: String { "ERR_CUTOUT_RENDER" }
+  override var reason: String { param }
+}
+
+internal final class CutoutZipException: GenericException<String>, @unchecked Sendable {
+  override var code: String { "ERR_CUTOUT_ZIP" }
   override var reason: String { param }
 }

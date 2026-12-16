@@ -1,16 +1,17 @@
 import { openDatabaseAsync } from 'expo-sqlite';
 
 import { migrate } from './migrations';
-import type { SqlDb } from './sql';
+import { serialize, type Db } from './sql';
 
-let opening: Promise<SqlDb> | null = null;
+let opening: Promise<Db> | null = null;
 
-async function open(): Promise<SqlDb> {
+async function open(): Promise<Db> {
   const db = await openDatabaseAsync('oevfits.db');
   try {
     await db.execAsync('PRAGMA journal_mode = WAL');
+    await db.execAsync('PRAGMA foreign_keys = ON');
     await migrate(db);
-    return db;
+    return serialize(db);
   } catch (error) {
     await db.closeAsync().catch(() => {});
     throw error;
@@ -18,7 +19,7 @@ async function open(): Promise<SqlDb> {
 }
 
 /** Every caller shares one connection, also while it is still opening. Retries after a failure. */
-export function getDb(): Promise<SqlDb> {
+export function getDb(): Promise<Db> {
   opening ??= open().catch((error: unknown) => {
     opening = null;
     throw error;

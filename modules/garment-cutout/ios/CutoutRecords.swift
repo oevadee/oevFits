@@ -53,3 +53,13 @@ internal struct AlphaReportRecord: Record {
   @Field var hasTransparency: Bool = false
   @Field var transparentShare: Double = 0
 }
+
+internal struct ColorRecord: Record {
+  @Field var hex: String = ""
+  @Field var share: Double = 0
+}
+
+internal struct ZipResultRecord: Record {
+  @Field var uri: String = ""
+  @Field var bytes: Int = 0
+}

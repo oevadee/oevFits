@@ -1,9 +1,12 @@
 import { Paths } from 'expo-file-system';
 
+import { createChanges } from '@/db/changes';
+import { getDb } from '@/db/db';
+import { discardCacheFiles, removeStoredDir } from '@/db/files';
+import { createId } from '@/db/id';
+
 import type { LabItem, NewLabItem, SurvivalReport } from '../types';
-import { getDb } from './db';
-import { countMissingFiles, discardCacheFiles, removeFiles, storeFiles } from './files';
-import { createId } from './id';
+import { countMissingFiles, itemDir, storeFiles } from './files';
 import {
   deleteItem,
   insertItem,
@@ -14,26 +17,8 @@ import {
 } from './items';
 import { readLaunches, writeLaunch } from './launches';
 
-const listeners = new Set<() => void>();
-
-/** Calls `listener` after every change. Returns the unsubscribe function. */
-export function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function notify(): void {
-  for (const listener of [...listeners]) {
-    try {
-      listener();
-    } catch (error) {
-      // The change is already saved, so a broken listener must not make it look failed.
-      console.error(error);
-    }
-  }
-}
+const { subscribe, notify } = createChanges();
+export { subscribe };
 
 /** Moves the cache files into permanent storage, then saves the item. */
 export async function addLabItem(input: NewLabItem): Promise<LabItem> {
@@ -44,11 +29,11 @@ export async function addLabItem(input: NewLabItem): Promise<LabItem> {
   try {
     await insertItem(await getDb(), item);
   } catch (error) {
-    removeFiles(id);
+    removeStoredDir(itemDir(id));
     throw error;
   }
   // Only now, so a failed save can be retried with the same cache files.
-  discardCacheFiles(input);
+  discardCacheFiles([cutoutUri, thumbnailUri, originalUri]);
   notify();
   return item;
 }
@@ -63,7 +48,7 @@ export async function updateLabItem(id: string, patch: LabItemPatch): Promise<bo
 /** Does nothing when the item is already gone. */
 export async function deleteLabItem(id: string): Promise<void> {
   if (!(await deleteItem(await getDb(), id))) return;
-  removeFiles(id);
+  removeStoredDir(itemDir(id));
   notify();
 }
 

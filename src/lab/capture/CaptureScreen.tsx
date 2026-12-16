@@ -50,7 +50,7 @@ export function CaptureScreen() {
 
   const leave = useCallback(() => {
     if (router.canGoBack()) router.back();
-    else router.replace('/');
+    else router.replace('/lab');
   }, [router]);
 
   useEffect(() => {

@@ -1,0 +1,52 @@
+import { useSyncExternalStore } from 'react';
+
+import { emptyCounts } from '../../storage/rows';
+import { createMatcher, DEFAULT_STATUSES, type GarmentFilter } from '../../storage/filter';
+import type { Garment, GarmentDetails } from '../../types';
+
+// An in-memory wardrobe with the same hooks as the real storage.
+let garments: Garment[] = [];
+const listeners = new Set<() => void>();
+
+export function setGarments(next: Garment[]) {
+  garments = next;
+  listeners.forEach((listener) => listener());
+}
+
+function useAll() {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    () => garments,
+  );
+}
+
+export const resolveUri = (path: string) => `file:///documents/${path}`;
+
+export function useGarments(filter: GarmentFilter = {}) {
+  const statuses = filter.statuses?.length ? filter.statuses : DEFAULT_STATUSES;
+  const matching = useAll().filter(
+    (item) =>
+      statuses.includes(item.status) &&
+      (!filter.category || item.category === filter.category) &&
+      createMatcher(filter)(item),
+  );
+  return { garments: matching, loading: false, error: null };
+}
+
+export function useCategoryCounts(filter: GarmentFilter = {}) {
+  const counts = emptyCounts();
+  for (const item of useGarments(filter).garments) counts[item.category] += 1;
+  return counts;
+}
+
+export async function updateGarment(id: string, patch: Partial<GarmentDetails>) {
+  setGarments(garments.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  return true;
+}
+
+export async function deleteGarment(id: string) {
+  setGarments(garments.filter((item) => item.id !== id));
+}
