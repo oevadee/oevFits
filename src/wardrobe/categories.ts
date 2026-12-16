@@ -24,12 +24,12 @@ const SMALL: Frame = { x: 0.17, y: 0.18, width: 0.66, height: 0.64, anchor: 'cen
 
 export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
   tshirt: {
-    label: 'T-shirt', plural: 'T-shirts', slot: 'top', frame: TOP,
-    tip: 'Lay it flat, collar at the top, sleeves out to the sides.',
+    label: 'T-shirt', plural: 'T-shirts', slot: 'base', frame: TOP,
+    tip: 'Lay it flat, collar at the top, sleeves out to the sides. Tank tops go here too.',
     defaults: { warmth: 1, formality: 2, seasons: ['spring', 'summer', 'autumn'] },
   },
   shirt: {
-    label: 'Shirt', plural: 'Shirts', slot: 'top', frame: TOP,
+    label: 'Shirt', plural: 'Shirts', slot: 'mid', frame: TOP,
     tip: 'Button it up, collar at the top, sleeves straight down beside the body.',
     defaults: { warmth: 2, formality: 4, seasons: ALL },
   },
@@ -48,13 +48,8 @@ export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
     tip: 'Close it, collar at the top, sleeves straight down beside the body.',
     defaults: { warmth: 3, formality: 3, seasons: MILD },
   },
-  coat: {
-    label: 'Coat', plural: 'Coats', slot: 'outer', frame: LONG,
-    tip: 'Close it, collar at the top, sleeves straight down beside the body.',
-    defaults: { warmth: 5, formality: 3, seasons: ['winter'] },
-  },
-  trousers: {
-    label: 'Trousers', plural: 'Trousers', slot: 'bottom', frame: LONG,
+  pants: {
+    label: 'Pants', plural: 'Pants', slot: 'bottom', frame: LONG,
     tip: 'Waist at the top, legs straight and slightly apart.',
     defaults: { warmth: 3, formality: 3, seasons: ALL },
   },
@@ -63,15 +58,10 @@ export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
     tip: 'Waist at the top, legs slightly apart.',
     defaults: { warmth: 1, formality: 1, seasons: ['summer'] },
   },
-  skirt: {
-    label: 'Skirt', plural: 'Skirts', slot: 'bottom', frame: SHORT,
-    tip: 'Waist at the top, hem spread evenly.',
-    defaults: { warmth: 2, formality: 3, seasons: ['spring', 'summer'] },
-  },
-  dress: {
-    label: 'Dress', plural: 'Dresses', slot: 'onepiece', frame: LONG,
-    tip: 'Neckline at the top, hem spread evenly.',
-    defaults: { warmth: 2, formality: 3, seasons: ['spring', 'summer'] },
+  socks: {
+    label: 'Socks', plural: 'Socks', slot: 'socks', frame: SMALL,
+    tip: 'Both socks side by side, openings at the top, toes pointing the same way.',
+    defaults: { warmth: 2, formality: 2, seasons: ALL },
   },
   shoes: {
     label: 'Shoes', plural: 'Shoes', slot: 'shoes', frame: SHOES,
@@ -79,19 +69,14 @@ export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
     defaults: { warmth: 2, formality: 2, seasons: ALL },
   },
   hat: {
-    label: 'Hat', plural: 'Hats', slot: 'accessory', frame: SMALL,
-    tip: 'Lay it flat with the front at the bottom.',
-    defaults: { warmth: 3, formality: 1, seasons: COLD },
+    label: 'Hat', plural: 'Hats', slot: 'head', frame: SMALL,
+    tip: 'Seen from above, brim at the bottom.',
+    defaults: { warmth: 1, formality: 1, seasons: ['spring', 'summer', 'autumn'] },
   },
-  bag: {
-    label: 'Bag', plural: 'Bags', slot: 'accessory', frame: SMALL,
-    tip: 'Lay it flat with the opening at the top.',
-    defaults: { warmth: 1, formality: 2, seasons: ALL, rainOk: true },
-  },
-  other: {
-    label: 'Other', plural: 'Other', slot: 'accessory', frame: SMALL,
-    tip: 'Lay it flat and centred.',
-    defaults: { warmth: 1, formality: 2, seasons: ALL },
+  beanie: {
+    label: 'Beanie', plural: 'Beanies', slot: 'head', frame: SMALL,
+    tip: 'Lay it flat with the opening at the bottom.',
+    defaults: { warmth: 4, formality: 1, seasons: COLD },
   },
 };
 

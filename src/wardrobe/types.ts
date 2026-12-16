@@ -1,11 +1,15 @@
+/** In the order the wardrobe shows them. */
 export const CATEGORIES = [
-  'tshirt', 'shirt', 'sweater', 'hoodie', 'jacket', 'coat',
-  'trousers', 'shorts', 'skirt', 'dress', 'shoes', 'hat', 'bag', 'other',
+  'tshirt', 'shirt', 'sweater', 'hoodie', 'jacket',
+  'pants', 'shorts', 'socks', 'shoes', 'hat', 'beanie',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-/** The part of an outfit a garment fills. Outfit rules in phase 2 work on slots. */
-export type Slot = 'top' | 'mid' | 'outer' | 'bottom' | 'onepiece' | 'shoes' | 'accessory';
+/**
+ * The part of an outfit a garment fills. An outfit has one base, one bottom and one pair of shoes.
+ * The rest is optional, with at most one garment per slot. Socks matter mostly with shorts.
+ */
+export type Slot = 'head' | 'outer' | 'mid' | 'base' | 'bottom' | 'socks' | 'shoes';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
