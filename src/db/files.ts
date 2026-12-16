@@ -5,6 +5,11 @@ export function resolveUri(relativePath: string): string {
   return new File(Paths.document, relativePath).uri;
 }
 
+/** How many of these stored files are gone. */
+export function countMissing(relativePaths: string[]): number {
+  return relativePaths.filter((path) => !new File(Paths.document, path).exists).length;
+}
+
 /** Deletes a folder in the document directory. Never throws: a leftover file is harmless. */
 export function removeStoredDir(relativePath: string): void {
   try {

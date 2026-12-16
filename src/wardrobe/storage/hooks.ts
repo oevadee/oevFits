@@ -54,6 +54,7 @@ function useLive<T>(load: (key: string) => Promise<T>, key: string, initial: T) 
 const NO_GARMENTS: Garment[] = [];
 const NO_COUNTS = emptyCounts();
 const loadGarments = (key: string) => listGarments(JSON.parse(key) as GarmentFilter);
+const loadCounts = (key: string) => countGarments(JSON.parse(key) as GarmentFilter);
 
 /** Newest first. The filter may be a new object on every render. */
 export function useGarments(
@@ -73,7 +74,14 @@ export function useGarment(
   return { garment: current ? data : null, loading, error };
 }
 
-/** Non-archived garments per category. Every category is present; all are 0 while loading. */
-export function useCategoryCounts(): Record<Category, number> {
-  return useLive(countGarments, '', NO_COUNTS).data;
+/**
+ * Garments per category, with the same filter rules and defaults as `useGarments`.
+ * Every category is present; all are 0 until the first load.
+ */
+export function useCategoryCounts(
+  filter: Pick<GarmentFilter, 'seasons' | 'statuses' | 'search'> = {},
+): Record<Category, number> {
+  const { seasons, statuses, search } = filter;
+  const key = JSON.stringify({ seasons, statuses, search });
+  return useLive(loadCounts, key, NO_COUNTS).data;
 }

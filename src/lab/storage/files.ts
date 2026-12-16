@@ -1,6 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { removeStoredDir } from '@/db/files';
+import { countMissing, removeStoredDir } from '@/db/files';
 
 import type { LabItem, NewLabItem } from '../types';
 
@@ -43,7 +43,7 @@ export function clearCaptureCache(): void {
 }
 
 export function countMissingFiles(items: LabItem[]): number {
-  return items
-    .flatMap((item) => [item.cutoutPath, item.thumbnailPath, item.originalPath])
-    .filter((path) => !new File(Paths.document, path).exists).length;
+  return countMissing(
+    items.flatMap((item) => [item.cutoutPath, item.thumbnailPath, item.originalPath]),
+  );
 }

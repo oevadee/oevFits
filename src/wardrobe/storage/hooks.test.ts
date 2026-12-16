@@ -14,7 +14,7 @@ const mockStore = {
 jest.mock('./store', () => ({
   listGarments: (filter: unknown) => mockStore.listGarments(filter),
   getGarment: (id: string) => mockStore.getGarment(id),
-  countGarments: () => mockStore.countGarments(),
+  countGarments: (filter: unknown) => mockStore.countGarments(filter),
   subscribe: (listener: () => void) => {
     mockStore.listeners.add(listener);
     return () => mockStore.listeners.delete(listener);
@@ -77,7 +77,8 @@ it('never shows the previous garment under a new id', async () => {
 
 it('counts every category', async () => {
   mockStore.countGarments.mockResolvedValue({ ...emptyCounts(), hat: 2 });
-  const { result } = await renderHook(() => useCategoryCounts());
+  const { result } = await renderHook(() => useCategoryCounts({ seasons: ['winter'] }));
   await waitFor(() => expect(result.current.hat).toBe(2));
   expect(result.current.shoes).toBe(0);
+  expect(mockStore.countGarments.mock.calls).toEqual([[{ seasons: ['winter'] }]]);
 });

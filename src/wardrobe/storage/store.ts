@@ -1,13 +1,14 @@
 import { createChanges } from '@/db/changes';
 import { getDb } from '@/db/db';
-import { discardCacheFiles, removeStoredDir } from '@/db/files';
+import { countMissing, discardCacheFiles, removeStoredDir } from '@/db/files';
 import { createId } from '@/db/id';
 
-import type { Category, Garment, GarmentDetails, GarmentPhoto, NewGarment } from '../types';
+import { STATUSES, type Category, type Garment, type GarmentDetails, type GarmentPhoto, type NewGarment } from '../types';
 import { garmentDir, photoDir, storePhoto } from './files';
 import { createMatcher, DEFAULT_STATUSES, type GarmentFilter } from './filter';
+import { photoPaths } from './manifest';
 import {
-  countByCategory,
+  emptyCounts,
   insertGarment,
   insertPhoto,
   retirePhoto,
@@ -112,7 +113,17 @@ export async function listGarments(filter: GarmentFilter = {}): Promise<Garment[
   return garments.filter(createMatcher(filter));
 }
 
-/** Counts every category, without archived garments. */
-export async function countGarments(): Promise<Record<Category, number>> {
-  return countByCategory(await getDb());
+/** Counts every category, with the same defaults as `listGarments`. */
+export async function countGarments(
+  filter: Omit<GarmentFilter, 'category'> = {},
+): Promise<Record<Category, number>> {
+  const counts = emptyCounts();
+  for (const { category } of await listGarments(filter)) counts[category] += 1;
+  return counts;
+}
+
+/** How many photo files of saved garments are gone. Each garment has three. */
+export async function getMissingPhotoCount(): Promise<number> {
+  const garments = await listGarments({ statuses: [...STATUSES] });
+  return countMissing(photoPaths({ garments, labItems: [] }));
 }

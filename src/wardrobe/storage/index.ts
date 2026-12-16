@@ -7,6 +7,7 @@ export {
   addGarment,
   deleteGarment,
   getGarment,
+  getMissingPhotoCount,
   listGarments,
   replacePhoto,
   subscribe,

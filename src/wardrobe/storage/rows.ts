@@ -174,17 +174,6 @@ export async function selectGarments(
   return rows.map(fromRow);
 }
 
-export async function countByCategory(db: SqlDb): Promise<Record<Category, number>> {
-  const rows = await db.getAllAsync<{ category: string; count: number }>(
-    `SELECT category, COUNT(*) AS count FROM garments
-     WHERE deleted_at IS NULL AND status <> 'archived' GROUP BY category`,
-    [],
-  );
-  const counts = emptyCounts();
-  for (const { category, count } of rows) counts[oneOf(CATEGORIES, category, FALLBACK_CATEGORY)] += count;
-  return counts;
-}
-
 export function emptyCounts(): Record<Category, number> {
   return Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
 }

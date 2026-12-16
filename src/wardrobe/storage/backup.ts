@@ -8,7 +8,8 @@ import { STATUSES } from '../types';
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
 import { listGarments } from './store';
 
-export type BackupResult = { uri: string; bytes: number; garments: number };
+/** `missingPhotos` counts files, of garments and lab items together. */
+export type BackupResult = { uri: string; bytes: number; garments: number; missingPhotos: number };
 
 /** Returns false when the photo is gone. Other problems, such as a full disk, throw. */
 async function copyPhoto(path: string, folder: Directory): Promise<boolean> {
@@ -53,7 +54,7 @@ async function createBackup(): Promise<BackupResult> {
     await new File(folder, 'manifest.json').write(JSON.stringify(manifest, null, 2));
 
     const { uri, bytes } = await zipDirectory(folder.uri, name);
-    return { uri, bytes, garments: content.garments.length };
+    return { uri, bytes, garments: content.garments.length, missingPhotos: missingPhotos.length };
   } finally {
     try {
       if (work.exists) work.delete();
