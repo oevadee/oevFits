@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { clearCaptureCache, recordLaunch } from '@/lab/storage';
 import { minTouch, ThemeProvider, useTheme } from '@/theme';
+import { sweepOrphans } from '@/wardrobe/storage';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -52,6 +53,9 @@ function Navigation() {
 
   useEffect(() => {
     SplashScreen.hide();
+    // After the first screen, so cleaning up never delays the start. It handles its own errors.
+    const cleanUp = setTimeout(() => void sweepOrphans(), 1000);
+    return () => clearTimeout(cleanUp);
   }, []);
 
   return (
@@ -71,11 +75,15 @@ function Navigation() {
       >
         <Stack.Screen
           name="index"
-          options={{ title: 'Cutout lab', headerRight: () => <SettingsButton /> }}
+          options={{ title: 'Wardrobe', headerRight: () => <SettingsButton /> }}
         />
-        <Stack.Screen name="capture" options={{ title: 'New garment', presentation: 'modal' }} />
-        <Stack.Screen name="item/[id]" options={{ title: 'Garment' }} />
+        <Stack.Screen name="garment/[id]" options={{ title: '' }} />
+        <Stack.Screen name="add" options={{ title: 'Add garment', presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="edit/[id]" options={{ title: 'Edit garment', presentation: 'fullScreenModal' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="lab/index" options={{ title: 'Cutout lab' }} />
+        <Stack.Screen name="lab/capture" options={{ title: 'New garment', presentation: 'modal' }} />
+        <Stack.Screen name="lab/item/[id]" options={{ title: 'Garment' }} />
       </Stack>
     </NavigationThemeProvider>
   );
