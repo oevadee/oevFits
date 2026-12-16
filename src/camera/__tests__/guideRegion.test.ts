@@ -24,8 +24,8 @@ describe('guideRegionInPhoto', () => {
 
   test('matches what the preview shows, at any size', () => {
     const preview = guideArea(390, 520);
-    const { frame } = CATEGORY_INFO.coat;
-    const region = guideRegionInPhoto(4284, 5712, 'coat');
+    const { frame } = CATEGORY_INFO.pants;
+    const region = guideRegionInPhoto(4284, 5712, 'pants');
     expect(region.x).toBeCloseTo((preview.left + frame.x * preview.width) / 390);
     expect(region.y).toBeCloseTo((preview.top + frame.y * preview.height) / 520);
     expect(region.height).toBeCloseTo((frame.height * preview.height) / 520);
@@ -61,6 +61,10 @@ describe('pickInstances', () => {
   test('picks both shoes, whatever their order', () => {
     expect(pickInstances([left, right], shoes)).toEqual([2, 1]);
     expect(pickInstances([right, left], shoes)).toEqual(pickInstances([left, right], shoes));
+  });
+
+  test('picks both socks', () => {
+    expect(pickInstances([left, right], guideRegionInPhoto(3000, 4000, 'socks'))).toEqual([2, 1]);
   });
 
   test('picks one shoe when the pair was detected as one object', () => {

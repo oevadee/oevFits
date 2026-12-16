@@ -8,7 +8,9 @@ import type { Category } from '@/wardrobe/types';
 
 import { OUTLINES } from './outlines';
 
-// In points, whatever the size of the drawing.
+// In points, at FULL_SIZE and wider. Small drawings, as in the category picker, get thinner lines.
+const FULL_SIZE = 200;
+const MIN_WEIGHT = 0.5;
 const SHAPE_WIDTH = 2.5;
 const DETAIL_WIDTH = 1.25;
 const CASING = 1.25;
@@ -27,8 +29,12 @@ export const GuideOutline = memo(function GuideOutline({ category, width, height
   const areaWidth = Math.min(width, height * FRAME_RATIO);
   const place = placeInFrame(outline, CATEGORY_INFO[category].frame, areaWidth);
   const scale = place.width / outline.width;
+  const weight = Math.max(MIN_WEIGHT, Math.min(1, areaWidth / FULL_SIZE)) / scale;
   const left = (width - areaWidth) / 2 + place.left;
   const top = (height - areaWidth / FRAME_RATIO) / 2 + place.top;
+
+  const second =
+    outline.shift === undefined ? `translate(${outline.width} 0) scale(-1 1)` : `translate(${outline.shift} 0)`;
 
   // The dark casing keeps the light line visible over white sheets. It goes below every line,
   // also below the other half's, so that it never cuts one.
@@ -42,10 +48,10 @@ export const GuideOutline = memo(function GuideOutline({ category, width, height
       <G transform={`translate(${left} ${top}) scale(${scale})`}>
         {layers.map(({ key, stroke, opacity, extra }) => (
           <G key={key} stroke={stroke} opacity={opacity} fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {['', `translate(${outline.width} 0) scale(-1 1)`].map((transform) => (
+            {['', second].map((transform) => (
               <G key={transform} transform={transform || undefined}>
-                {outline.detail ? <Path d={outline.detail} strokeWidth={(DETAIL_WIDTH + extra) / scale} /> : null}
-                <Path d={outline.shape} strokeWidth={(SHAPE_WIDTH + extra) / scale} />
+                {outline.detail ? <Path d={outline.detail} strokeWidth={(DETAIL_WIDTH + extra) * weight} /> : null}
+                <Path d={outline.shape} strokeWidth={(SHAPE_WIDTH + extra) * weight} />
               </G>
             ))}
           </G>

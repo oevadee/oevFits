@@ -9,7 +9,7 @@ export const PHOTO_RATIO = 3 / 4;
 
 /** Like `CutoutInstance.bounds`: in 0..1 units of the photo, origin at the top left. */
 export type GuideRegion = NormalizedRect & {
-  /** How many separate objects one garment can consist of: two for a pair of shoes. */
+  /** How many separate objects one garment can consist of: two for a pair of shoes or socks. */
   maxObjects: number;
 };
 
@@ -17,6 +17,8 @@ export type GuideRegion = NormalizedRect & {
 const MIN_INSIDE = 0.5;
 /** Smaller than this share of the guide is a label, a button or dust. */
 const MIN_COVERAGE = 0.03;
+/** Laid down as two separate objects. */
+const PAIRS: ReadonlySet<Category> = new Set<Category>(['shoes', 'socks']);
 /** The second shoe is about as big as the first. Anything much smaller is something else. */
 const MIN_PARTNER = 0.4;
 
@@ -34,7 +36,7 @@ export function guideArea(width: number, height: number) {
 
 /** Where the guide for a category was in an upright photo of this size. */
 export function guideRegionInPhoto(photoWidth: number, photoHeight: number, category: Category): GuideRegion {
-  const maxObjects = category === 'shoes' ? 2 : 1;
+  const maxObjects = PAIRS.has(category) ? 2 : 1;
   if (!(photoWidth > 0 && photoHeight > 0)) return { x: 0, y: 0, width: 1, height: 1, maxObjects };
   const area = guideArea(photoWidth, photoHeight);
   const { frame } = CATEGORY_INFO[category];

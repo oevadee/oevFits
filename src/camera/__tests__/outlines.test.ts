@@ -32,13 +32,19 @@ function extent(path: string) {
 }
 
 describe.each(CATEGORIES)('%s outline', (category) => {
-  const { width, height, shape, detail } = OUTLINES[category];
+  const { width, height, shift, shape, detail } = OUTLINES[category];
 
   test('touches its box on every side, like a trimmed cutout', () => {
     const { left, right, top, bottom } = extent(shape);
     expect(Math.abs(left)).toBeLessThan(0.5);
     expect(Math.abs(top)).toBeLessThan(0.5);
     expect(Math.abs(bottom - height)).toBeLessThan(0.5);
+    // The second sock is a copy, so it has to end at the right side.
+    if (shift !== undefined) {
+      expect(right).toBeLessThan(shift);
+      expect(Math.abs(shift + right - width)).toBeLessThan(0.5);
+      return;
+    }
     // Shoes are two separate shapes. Everything else meets its mirror image in the middle.
     if (category === 'shoes') expect(right).toBeLessThan(width / 2);
     else expect(right).toBeCloseTo(width / 2);

@@ -2,7 +2,7 @@ import type { Category } from '@/wardrobe/types';
 
 /**
  * A line drawing of one garment. Only the left half is drawn (x from 0 to width / 2); the right half
- * is its mirror image, which keeps every guide symmetric.
+ * is its mirror image, which keeps every guide symmetric. Or, with `shift`, an exact copy.
  *
  * The drawing touches all sides of its width x height box, like a trimmed cutout does, and has the
  * proportions of a real garment. So `placeInFrame` puts both in the same place.
@@ -11,6 +11,8 @@ import type { Category } from '@/wardrobe/types';
 export type Outline = {
   width: number;
   height: number;
+  /** Draws the second of a pair this far to the right instead of mirroring it. */
+  shift?: number;
   /** The silhouette. */
   shape: string;
   /** Seams and edges that make it recognisable, drawn thinner. */
@@ -64,16 +66,7 @@ const jacket: Outline = {
     'M 60 8 C 68 18 78 22 90 22 M 90 3 L 90 199 M 72 122 L 60 150 M 2 162 L 25 167 M 43 182 C 58 184 74 184 90 184',
 };
 
-const coat: Outline = {
-  width: 152,
-  height: 220,
-  shape:
-    'M 76 4 C 68 4 62 3 57 0 L 51 7 C 42 10 34 11 27 15 C 17 21 13 33 11 50 C 6 84 2 116 0 146 L 19 150 C 24 120 30 92 35 70 C 36 110 33 164 28 214 C 42 218 58 220 76 220',
-  detail:
-    'M 57 0 C 60 24 67 48 76 66 M 51 7 L 43 34 L 53 38 L 49 45 C 56 56 66 64 76 66 M 76 66 L 76 220 M 68 84 L 71 84 M 68 108 L 71 108 M 68 132 L 71 132 M 40 134 L 59 138 M 1 133 L 21 137',
-};
-
-const trousers: Outline = {
+const pants: Outline = {
   width: 108,
   height: 220,
   shape:
@@ -90,19 +83,14 @@ const shorts: Outline = {
     'M 28 15 L 95 15 M 95 15 L 95 86 M 52 15 C 49 36 37 50 18 56 M 2 144 L 84 156 M 91 15 C 85 24 80 34 82 48',
 };
 
-const skirt: Outline = {
-  width: 190,
-  height: 176,
-  shape: 'M 95 0 L 52 0 C 50 10 47 20 43 32 C 32 72 14 122 0 162 C 28 171 60 176 95 176',
-  detail: 'M 49 14 L 95 14 M 66 34 C 60 76 48 122 36 160 M 84 34 C 82 78 78 126 73 167',
-};
-
-const dress: Outline = {
-  width: 140,
-  height: 220,
+const socks: Outline = {
+  width: 170,
+  height: 163,
+  shift: 90,
   shape:
-    'M 70 30 C 57 30 50 18 48 0 L 37 0 C 39 20 36 36 27 46 C 31 62 36 76 36 92 C 30 130 12 172 0 206 C 20 215 44 220 70 220',
-  detail: 'M 36 92 C 47 96 58 97 70 97 M 52 108 C 46 140 36 174 26 206 M 64 110 C 62 144 58 178 54 211',
+    'M 2 0 L 42 0 C 42 30 41 60 41 84 C 42 98 50 107 60 114 C 73 122 80 131 80 144 C 80 157 71 164 58 162.5 C 42 160 28 154 16 144 C 4 134 0 122 0 106 C 2 70 2 34 2 0 Z',
+  detail:
+    'M 2 22 L 42 22 M 12 1 L 12 21 M 22 1 L 22 21 M 32 1 L 32 21 M 1 102 C 18 104 27 122 20 146 M 65 118 C 54 128 50 146 56 162',
 };
 
 const shoes: Outline = {
@@ -114,30 +102,25 @@ const shoes: Outline = {
     'M 37 106 C 51 106 56 118 56 140 C 57 168 52 186 38 186 C 24 186 18 168 17 140 C 17 118 22 106 37 106 Z M 8 46 C 20 32 52 30 66 42 M 18 120 C 16 98 16 76 22 58 C 30 52 46 52 53 57 C 59 76 58 98 55 120 M 22 64 L 54 72 M 54 64 L 22 72 M 20 79 L 56 87 M 56 79 L 20 87 M 20 94 L 56 102 M 56 94 L 20 102',
 };
 
+/** A 5-panel cap: one wide front panel, so no seam runs down the middle to the brim. */
 const hat: Outline = {
   width: 168,
-  height: 190,
+  height: 184,
   shape:
-    'M 84 0 C 40 0 12 32 12 80 C 12 94 13 106 16 116 C 2 134 -1 152 1 164 C 3 174 12 178 22 181 C 40 187 60 190 84 190',
+    'M 84 0 C 42 0 14 30 14 76 C 14 92 16 106 20 118 C 8 130 0 146 0 160 C 0 170 6 174 16 176 C 38 181 62 184 84 184',
   detail:
-    'M 16 116 C 34 130 58 136 84 136 M 84 58 L 84 0 M 76 66 C 54 72 36 92 30 124 M 77 61 C 58 48 42 34 32 22 M 84 58 C 79 58 76 61 76 66 C 76 71 79 74 84 74 M 84 74 L 84 136 M 12 160 C 34 172 58 176 84 176',
+    'M 20 118 C 38 130 60 135 84 135 M 84 55 L 84 0 M 77 61 C 56 70 42 94 38 127 M 78 59 C 58 48 40 40 23 36 M 84 55 C 79 55 76 58 76 63 C 76 68 79 71 84 71 M 11 162 C 34 170 58 173 84 173',
 };
 
-const bag: Outline = {
-  width: 164,
-  height: 200,
+const beanie: Outline = {
+  width: 170,
+  height: 168,
   shape:
-    'M 82 72 L 14 72 C 12 110 5 150 0 186 C 0 195 4 200 13 200 L 82 200 M 42 72 C 42 24 56 0 82 0 M 53 72 C 53 34 62 12 82 12',
-  detail: 'M 13 86 L 82 86 M 42 72 L 42 104 L 53 104 L 53 72',
-};
-
-const other: Outline = {
-  width: 164,
-  height: 199,
-  shape: 'M 82 0 L 24 0 C 10 0 0 10 0 24 L 0 175 C 0 189 10 199 24 199 L 82 199',
-  detail: '',
+    'M 85 0 C 42 0 14 34 12 112 C 4 112 0 115 0 122 L 2 160 C 2 166 5 168 12 168 L 85 168',
+  detail:
+    'M 12 112 L 85 112 M 34 112 C 35 70 46 32 70 12 M 60 112 C 60 72 66 36 78 14 M 85 112 L 85 16 M 20 113 L 21 167 M 42 113 L 42 167 M 64 113 L 64 167 M 85 113 L 85 167',
 };
 
 export const OUTLINES: Record<Category, Outline> = {
-  tshirt, shirt, sweater, hoodie, jacket, coat, trousers, shorts, skirt, dress, shoes, hat, bag, other,
+  tshirt, shirt, sweater, hoodie, jacket, pants, shorts, socks, shoes, hat, beanie,
 };
