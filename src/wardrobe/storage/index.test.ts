@@ -195,14 +195,24 @@ describe('listGarments', () => {
   });
 });
 
-it('counts non-archived garments per category', async () => {
+it('counts per category with the same filter as the list', async () => {
   const { countGarments } = require('./store') as typeof import('./store');
   for (const status of ['available', 'laundry', 'archived'] as const) {
-    await storage.addGarment(makeInput({ status }));
+    await storage.addGarment(makeInput({ status, seasons: ['summer'] }));
   }
+  await storage.addGarment(makeInput({ category: 'beanie', seasons: ['winter'] }));
   const gone = await storage.addGarment(makeInput({ category: 'hat' }));
   await storage.deleteGarment(gone.id);
-  expect(await countGarments()).toMatchObject({ tshirt: 2, hat: 0, shoes: 0 });
+  expect(await countGarments()).toMatchObject({ tshirt: 2, beanie: 1, hat: 0, shoes: 0 });
+  expect(await countGarments({ statuses: ['archived'] })).toMatchObject({ tshirt: 1, beanie: 0 });
+  expect(await countGarments({ seasons: ['winter'] })).toMatchObject({ tshirt: 0, beanie: 1 });
+});
+
+it('counts missing photo files, also of archived garments', async () => {
+  const { photo } = await storage.addGarment(makeInput({ status: 'archived' }));
+  expect(await storage.getMissingPhotoCount()).toBe(0);
+  rmSync(docs(photo.thumbnailPath));
+  expect(await storage.getMissingPhotoCount()).toBe(1);
 });
 
 it('tells listeners about real changes only, until they unsubscribe', async () => {
@@ -220,29 +230,42 @@ it('tells listeners about real changes only, until they unsubscribe', async () =
 });
 
 describe('sweepOrphans', () => {
-  const makeFolder = (id: string, ageHours: number) => {
-    mkdirSync(docs('garments', id), { recursive: true });
+  const makeFolder = (ageHours: number, ...path: string[]) => {
+    mkdirSync(docs('garments', ...path), { recursive: true });
     const time = new Date(Date.now() - ageHours * 3_600_000);
-    utimesSync(docs('garments', id), time, time);
+    utimesSync(docs('garments', ...path), time, time);
   };
 
-  it('removes only old folders without a live garment', async () => {
-    const kept = await storage.addGarment(makeInput());
-    const deleted = await storage.addGarment(makeInput());
-    await storage.deleteGarment(deleted.id);
-    makeFolder(kept.id, 48);
-    makeFolder(deleted.id, 48);
-    makeFolder('old', 25);
-    makeFolder('new', 23);
+  it('removes old folders of deleted garments, and keeps folders without a row', async () => {
+    const [kept, old, recent] = [
+      await storage.addGarment(makeInput()),
+      await storage.addGarment(makeInput()),
+      await storage.addGarment(makeInput()),
+    ];
+    await storage.deleteGarment(old.id);
+    await storage.deleteGarment(recent.id);
+    makeFolder(48, kept.id);
+    makeFolder(25, old.id);
+    makeFolder(23, recent.id);
+    makeFolder(48, 'unknown');
     await storage.sweepOrphans();
-    expect(folders().sort()).toEqual([kept.id, 'new'].sort());
+    expect(folders().sort()).toEqual([kept.id, recent.id, 'unknown'].sort());
     expect(existsSync(docs(kept.photo.cutoutPath))).toBe(true);
   });
 
-  it('keeps all photos when the database has no garments at all', async () => {
-    makeFolder('old', 48);
+  it('removes old photo folders of a live garment, except the current one', async () => {
+    const { id, photo } = await storage.addGarment(makeInput());
+    const replacedId = photo.cutoutPath.split('/')[2] ?? '';
+    await storage.replacePhoto(id, makePhoto('second'));
+    const [currentId = ''] = folders(id);
+    // As if the app stopped right after the new photo was saved, or before that.
+    makeFolder(48, id, replacedId);
+    makeFolder(48, id, 'never-saved');
+    makeFolder(48, id, currentId);
+    makeFolder(1, id, 'recent');
     await storage.sweepOrphans();
-    expect(folders()).toEqual(['old']);
+    expect(folders(id).sort()).toEqual([currentId, 'recent'].sort());
+    expect(await storage.getMissingPhotoCount()).toBe(0);
   });
 
   it('never throws', async () => {
@@ -273,7 +296,7 @@ describe('exportBackup', () => {
     const results = await Promise.all([storage.exportBackup(), storage.exportBackup()]);
 
     expect(mockZip).toHaveBeenCalledTimes(1);
-    expect(results[0]).toEqual({ uri: expect.stringMatching(/oevfits-backup-\d{4}-\d\d-\d\d/), bytes: 42, garments: 2 });
+    expect(results[0]).toEqual({ uri: expect.stringMatching(/oevfits-backup-\d{4}-\d\d-\d\d/), bytes: 42, garments: 2, missingPhotos: 1 });
     expect(readdirSync(cache())).toEqual([]);
     expect(existsSync(docs(first.photo.cutoutPath))).toBe(true);
   });
@@ -283,6 +306,6 @@ describe('exportBackup', () => {
     mockZip.mockRejectedValueOnce(new Error('disk full')).mockResolvedValueOnce({ uri: 'x', bytes: 1 });
     await expect(storage.exportBackup()).rejects.toThrow('disk full');
     expect(readdirSync(cache())).toEqual([]);
-    await expect(storage.exportBackup()).resolves.toEqual({ uri: 'x', bytes: 1, garments: 0 });
+    await expect(storage.exportBackup()).resolves.toEqual({ uri: 'x', bytes: 1, garments: 0, missingPhotos: 0 });
   });
 });

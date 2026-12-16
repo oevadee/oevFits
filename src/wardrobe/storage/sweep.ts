@@ -3,9 +3,12 @@ import { Directory, Paths } from 'expo-file-system';
 import { getDb } from '@/db/db';
 import { removeStoredDir } from '@/db/files';
 
-import { garmentDir, GARMENTS_DIR } from './files';
+import { garmentDir, GARMENTS_DIR, photoDir } from './files';
 
 const DAY = 24 * 60 * 60 * 1000;
+
+const subfolders = (dir: Directory) =>
+  dir.list().filter((entry): entry is Directory => entry instanceof Directory);
 
 /** When the folder last changed. Infinity when unknown, so that it counts as new. */
 function changedAt(dir: Directory): number {
@@ -14,24 +17,37 @@ function changedAt(dir: Directory): number {
 }
 
 /**
- * Removes garment folders that a crash left behind: no live garment, and older than a day.
+ * Removes what a crash left behind, once it is a day old: folders of deleted garments, and photos
+ * of a live garment that are not its current one. A garment folder that the database does not know
+ * stays, because its photos may be all that is left of a lost database.
  * Call at startup. Never throws.
  */
 export async function sweepOrphans(): Promise<void> {
   try {
     const root = new Directory(Paths.document, GARMENTS_DIR);
     if (!root.exists) return;
-    const rows = await (await getDb()).getAllAsync<{ id: string; deleted: number }>(
-      'SELECT id, deleted_at IS NOT NULL AS deleted FROM garments',
+    const rows = await (await getDb()).getAllAsync<{
+      id: string;
+      deleted: number;
+      photoId: string | null;
+    }>(
+      `SELECT g.id, g.deleted_at IS NOT NULL AS deleted, p.id AS photoId
+       FROM garments g LEFT JOIN garment_photos p ON p.garment_id = g.id AND p.deleted_at IS NULL`,
       [],
     );
-    // Photos without a single row point to a lost database. Those photos are all that is left.
-    if (rows.length === 0) return;
-    const live = new Set(rows.filter((row) => !row.deleted).map((row) => row.id));
+    const garments = new Map(rows.map((row) => [row.id, row]));
     const limit = Date.now() - DAY;
-    for (const entry of root.list()) {
-      if (!(entry instanceof Directory) || live.has(entry.name)) continue;
-      if (changedAt(entry) < limit) removeStoredDir(garmentDir(entry.name));
+    for (const folder of subfolders(root)) {
+      const garment = garments.get(folder.name);
+      if (!garment) continue;
+      if (garment.deleted) {
+        if (changedAt(folder) < limit) removeStoredDir(garmentDir(garment.id));
+      } else if (garment.photoId) {
+        for (const photo of subfolders(folder)) {
+          if (photo.name === garment.photoId || changedAt(photo) >= limit) continue;
+          removeStoredDir(photoDir(garment.id, photo.name));
+        }
+      }
     }
   } catch (error) {
     console.warn('Could not clean up garment folders', error);
