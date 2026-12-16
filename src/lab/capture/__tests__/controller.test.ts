@@ -16,12 +16,13 @@ function deferred<T>() {
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 function setup(overrides: Partial<CaptureDeps> = {}) {
+  const release = jest.fn();
   const deps = {
     pick: jest.fn(async () => ({ uri: 'file:///photo.jpg' })),
     analyze: jest.fn(async () => analysis([1])),
     render: jest.fn(async () => rendered),
     instanceAt: jest.fn(async () => 2),
-    release: jest.fn(),
+    release,
     toWebp: jest.fn(async () => ({
       format: 'webp' as const,
       uri: 'file:///cutout.webp',
@@ -32,11 +33,11 @@ function setup(overrides: Partial<CaptureDeps> = {}) {
     addLabItem: jest.fn(async () => undefined),
     ...overrides,
   };
-  return { deps, capture: createCaptureController(deps) };
+  return { deps, release, capture: createCaptureController(deps) };
 }
 
 it('goes from photo to saved item and frees the session once', async () => {
-  const { deps, capture } = setup();
+  const { deps, release, capture } = setup();
   await capture.pick('library');
   await settle();
   expect(capture.getState().step).toBe('review');
@@ -44,7 +45,7 @@ it('goes from photo to saved item and frees the session once', async () => {
   capture.edit({ verdict: 'keep', note: '  good ' });
   capture.save(false);
   capture.save(false);
-  expect(deps.release).not.toHaveBeenCalled();
+  expect(release).not.toHaveBeenCalled();
   await settle();
 
   expect(capture.getState().step).toBe('done');
@@ -66,12 +67,12 @@ it('goes from photo to saved item and frees the session once', async () => {
     analyzeMs: 120,
     renderMs: 80,
   });
-  expect(deps.release.mock.calls).toEqual([['s1']]);
+  expect(release.mock.calls).toEqual([['s1']]);
 });
 
 it('frees a session whose analysis finishes after a cancel', async () => {
   const pending = deferred<AnalyzeResult>();
-  const { deps, capture } = setup({ analyze: jest.fn(() => pending.promise) });
+  const { deps, release, capture } = setup({ analyze: jest.fn(() => pending.promise) });
   await capture.pick('camera');
   expect(capture.getState().step).toBe('analyzing');
 
@@ -80,55 +81,55 @@ it('frees a session whose analysis finishes after a cancel', async () => {
   await settle();
 
   expect(capture.getState().step).toBe('choose');
-  expect(deps.release.mock.calls).toEqual([['late']]);
+  expect(release.mock.calls).toEqual([['late']]);
   expect(deps.render).not.toHaveBeenCalled();
 });
 
 it('waits for a running render before freeing its session', async () => {
   const pending = deferred<RenderResult>();
-  const { deps, capture } = setup({ render: jest.fn(() => pending.promise) });
+  const { deps, release, capture } = setup({ render: jest.fn(() => pending.promise) });
   await capture.pick('camera');
   await settle();
   capture.reset();
   await settle();
-  expect(deps.release).not.toHaveBeenCalled();
+  expect(release).not.toHaveBeenCalled();
 
   pending.resolve(rendered);
   await settle();
-  expect(deps.release.mock.calls).toEqual([['s1']]);
+  expect(release.mock.calls).toEqual([['s1']]);
   expect(capture.getState().step).toBe('choose');
 });
 
 it('finishes a save after the screen closes, then frees the session', async () => {
   const pending = deferred<undefined>();
-  const { deps, capture } = setup({ addLabItem: jest.fn(() => pending.promise) });
+  const { deps, release, capture } = setup({ addLabItem: jest.fn(() => pending.promise) });
   await capture.pick('camera');
   await settle();
   capture.edit({ verdict: 'reject' });
   capture.save(true);
   await settle();
   capture.reset();
-  expect(deps.release).not.toHaveBeenCalled();
+  expect(release).not.toHaveBeenCalled();
   pending.resolve(undefined);
   await settle();
-  expect(deps.release).toHaveBeenCalledTimes(1);
+  expect(release).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the cutout when saving fails', async () => {
-  const { deps, capture } = setup({ addLabItem: jest.fn(async () => Promise.reject(new Error('full'))) });
+  const { deps, release, capture } = setup({ addLabItem: jest.fn(async () => Promise.reject(new Error('full'))) });
   await capture.pick('camera');
   await settle();
   capture.edit({ verdict: 'keep' });
   capture.save(false);
   await settle();
   expect(capture.getState()).toMatchObject({ step: 'review', draft: { verdict: 'keep' } });
-  expect(deps.release).not.toHaveBeenCalled();
+  expect(release).not.toHaveBeenCalled();
 });
 
 it('toggles the tapped object, unless the photo changed meanwhile', async () => {
   const pending = deferred<number | null>();
   const instanceAt = jest.fn(async (): Promise<number | null> => 2);
-  const { deps, capture } = setup({ analyze: jest.fn(async () => analysis([1, 2])), instanceAt });
+  const { deps, release, capture } = setup({ analyze: jest.fn(async () => analysis([1, 2])), instanceAt });
   await capture.pick('library');
   await settle();
   await capture.tap({ x: 0.5, y: 0.25 });
@@ -139,11 +140,11 @@ it('toggles the tapped object, unless the photo changed meanwhile', async () => 
   const tap = capture.tap({ x: 0.1, y: 0.1 });
   await capture.retake('library');
   await settle();
-  expect(deps.release).not.toHaveBeenCalled();
+  expect(release).not.toHaveBeenCalled();
   pending.resolve(1);
   await tap;
   await settle();
-  expect(deps.release).toHaveBeenCalledTimes(1);
+  expect(release).toHaveBeenCalledTimes(1);
   expect(capture.getState()).toMatchObject({ step: 'select', selected: [1, 2] });
 });
 
