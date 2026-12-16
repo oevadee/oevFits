@@ -1,0 +1,42 @@
+import { palettes } from './colors';
+import type { Colors } from './types';
+
+function luminance(hex: string): number {
+  const channel = (start: number) => {
+    const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+}
+
+function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+const pairs: [keyof Colors, keyof Colors][] = [
+  ['text', 'background'],
+  ['text', 'surface'],
+  ['textMuted', 'background'],
+  ['textMuted', 'surface'],
+  ['accent', 'background'],
+  ['accent', 'surface'],
+  ['danger', 'background'],
+  ['danger', 'surface'],
+  ['onAccent', 'accent'],
+];
+
+test('contrast helper matches the known black on white ratio', () => {
+  expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21);
+});
+
+describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
+  test.each(pairs)('%s on %s is at least 4.5:1', (foreground, background) => {
+    const colors = palettes[scheme];
+    expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('halo has an alpha channel to fade', () => {
+    expect(palettes[scheme].cutoutHalo).toMatch(/^#[0-9A-F]{8}$/i);
+  });
+});
