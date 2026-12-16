@@ -13,6 +13,7 @@ import { STATUS_LABELS } from './labels';
 
 type Props = {
   filter: WardrobeFilter;
+  /** Of the garments that fit the season and status. */
   counts: Record<Category, number>;
   onChange: (filter: WardrobeFilter) => void;
 };
@@ -47,7 +48,13 @@ export function FilterBar({ filter, counts, onChange }: Props) {
       </View>
       {open ? (
         <>
-          <ChipRow label="Season">
+          <ChipRow label="Season" titled>
+            <Chip
+              label="Any"
+              accessibilityLabel="Any season"
+              selected={filter.seasons.length === 0}
+              onPress={() => onChange({ ...filter, seasons: [] })}
+            />
             {SEASONS.map((season) => (
               <Chip
                 key={season}
@@ -57,7 +64,7 @@ export function FilterBar({ filter, counts, onChange }: Props) {
               />
             ))}
           </ChipRow>
-          <ChipRow label="Status">
+          <ChipRow label="Status" titled>
             {STATUSES.map((status) => (
               <Chip
                 key={status}
@@ -73,7 +80,14 @@ export function FilterBar({ filter, counts, onChange }: Props) {
   );
 }
 
-function ChipRow({ label, children }: { label: string; children: ReactNode }) {
+type ChipRowProps = {
+  label: string;
+  /** Shows the label before the chips. It scrolls with them, so large text never squeezes them. */
+  titled?: boolean;
+  children: ReactNode;
+};
+
+function ChipRow({ label, titled = false, children }: ChipRowProps) {
   return (
     <ScrollView
       horizontal
@@ -82,6 +96,11 @@ function ChipRow({ label, children }: { label: string; children: ReactNode }) {
       style={styles.row}
       contentContainerStyle={styles.chips}
     >
+      {titled ? (
+        <Text variant="caption" color="textMuted">
+          {label}
+        </Text>
+      ) : null}
       {children}
     </ScrollView>
   );
@@ -127,7 +146,7 @@ const styles = StyleSheet.create({
   bar: { paddingBottom: spacing.sm, gap: spacing.sm },
   top: { flexDirection: 'row', alignItems: 'center' },
   row: { flexGrow: 0, flexShrink: 1 },
-  chips: { gap: spacing.sm, paddingHorizontal: spacing.md },
+  chips: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   button: {
     flexDirection: 'row',
     gap: spacing.xs,

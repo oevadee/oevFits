@@ -11,6 +11,8 @@ import { setGarments } from '../testing/mockStorage';
 
 const mockNavigate = jest.fn();
 jest.mock('../../storage', () => jest.requireActual('../testing/mockStorage'));
+let mockLabItems: object[] = [];
+jest.mock('@/lab/storage', () => ({ useLabItems: () => ({ items: mockLabItems }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
@@ -102,4 +104,24 @@ test('leads to the archive when everything is archived', async () => {
   const user = await open([garment('jacket', { name: 'Old jacket', status: 'archived' })]);
   await user.press(button('Show archived'));
   expect(cell('Old jacket, archived')).toBeTruthy();
+});
+
+test('counts and chips follow season and status', async () => {
+  const user = await open();
+  await user.press(button('Season and status'));
+  expect(screen.getByText('Season')).toBeTruthy();
+  expect(screen.getByText('Status')).toBeTruthy();
+  await user.press(button('Winter'));
+  expect(button('Shoes, 1 garment')).toBeTruthy();
+  expect(cell('T-shirts, 1 garment')).toBeNull();
+  await user.press(button('Any season'));
+  await user.press(button('Archived'));
+  expect(button('Jackets, 1 garment')).toBeTruthy();
+});
+
+test('an empty wardrobe says where the test photos are', async () => {
+  mockLabItems = [{}];
+  await open([]);
+  expect(screen.getByText(/test photos are still in Settings > Cutout lab/)).toBeTruthy();
+  mockLabItems = [];
 });

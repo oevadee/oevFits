@@ -36,9 +36,9 @@ export function useGarments(filter: GarmentFilter = {}) {
   return { garments: matching, loading: false, error: null };
 }
 
-export function useCategoryCounts() {
+export function useCategoryCounts(filter: GarmentFilter = {}) {
   const counts = emptyCounts();
-  for (const item of useAll()) if (item.status !== 'archived') counts[item.category] += 1;
+  for (const item of useGarments(filter).garments) counts[item.category] += 1;
   return counts;
 }
 

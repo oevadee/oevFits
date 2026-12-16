@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { useLabItems } from '@/lab/storage';
 import { spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
@@ -28,7 +29,6 @@ export function WardrobeScreen() {
   };
 
   const everything = useGarments({ statuses: [...STATUSES] });
-  const counts = useCategoryCounts();
   // When the last garment of a category goes, its chip goes too, so fall back to all.
   const filter =
     chosen.category === null ||
@@ -37,6 +37,7 @@ export function WardrobeScreen() {
       ? chosen
       : { ...chosen, category: null };
   const { garments, loading, error } = useGarments(toQuery(filter));
+  const counts = useCategoryCounts({ seasons: filter.seasons, statuses: filter.statuses });
 
   // Larger text needs wider cells for the laundry tag.
   const columns = width < 360 || fontScale > 1.3 ? 2 : 3;
@@ -59,12 +60,7 @@ export function WardrobeScreen() {
     }
     if (error || everything.error) return undefined;
     if (everything.garments.length === 0) {
-      return (
-        <EmptyState
-          title="No clothes yet"
-          body="Photograph your first garment. The background is removed for you."
-        />
-      );
+      return <NoClothes />;
     }
     if (filter.category === null && activeFilters(filter) === 0) {
       return (
@@ -115,9 +111,28 @@ export function WardrobeScreen() {
   );
 }
 
+function NoClothes() {
+  const lab = useLabItems();
+  return (
+    <View style={styles.noClothes}>
+      <EmptyState
+        title="No clothes yet"
+        body="Photograph your first garment. The background is removed for you."
+      />
+      {lab.items.length > 0 ? (
+        <Text variant="caption" color="textMuted" style={styles.labNote}>
+          Your test photos are still in Settings &gt; Cutout lab.
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingTop: GAP },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
+  noClothes: { flex: 1 },
+  labNote: { textAlign: 'center', padding: spacing.md },
   spinner: { flex: 1 },
   error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
