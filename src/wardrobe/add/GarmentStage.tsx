@@ -28,22 +28,20 @@ export function GarmentStage({ uri, cutout, category, children }: Props) {
 
   return (
     <View style={styles.container}>
-      <View>
-        {outlined ? (
-          <View style={styles.outline}>
-            <GuideOutline
-              category={category} width={width} height={width / FRAME_RATIO} color={colors.textMuted}
-            />
-          </View>
-        ) : null}
-        <FramedGarment
-          uri={uri}
-          cutout={cutout}
-          category={category}
-          width={width}
-          accessibilityLabel={`${CATEGORY_INFO[category].label}, without background`}
-        />
-      </View>
+      <FramedGarment
+        uri={uri}
+        cutout={cutout}
+        category={category}
+        width={width}
+        behind={
+          outlined ? (
+            <View style={styles.outline}>
+              <GuideOutline category={category} width={width} height={width / FRAME_RATIO} color={colors.text} />
+            </View>
+          ) : null
+        }
+        accessibilityLabel={`${CATEGORY_INFO[category].label}, without background`}
+      />
       <View style={styles.buttons}>
         {children}
         <Button
@@ -58,6 +56,6 @@ export function GarmentStage({ uri, cutout, category, children }: Props) {
 
 const styles = StyleSheet.create({
   container: { alignItems: 'center', gap: spacing.sm },
-  outline: { ...StyleSheet.absoluteFill, opacity: 0.5, pointerEvents: 'none' },
+  outline: { ...StyleSheet.absoluteFill, opacity: 0.8, pointerEvents: 'none' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });
