@@ -6,6 +6,7 @@ import { SCENARIO_LABELS, summaryLine, VERDICTS } from '@/lab/capture/labels';
 import { resolveUri, summarize, useLabItems } from '@/lab/storage';
 import type { LabItem } from '@/lab/types';
 import { radius, spacing, useTheme } from '@/theme';
+import { isCutoutSupported } from 'garment-cutout';
 
 const TIPS =
   'Photograph one garment at a time. Lay it flat on a surface in a contrasting colour, in even light without hard shadows.';
@@ -36,6 +37,12 @@ export default function LabScreen() {
                   Your garments could not be loaded. Close the app and open it again.
                 </Text>
               ) : null}
+              {isCutoutSupported() ? null : (
+                <Text color="danger" style={styles.summary}>
+                  Background removal is not available here. It needs a real iPhone and a full build
+                  of the app.
+                </Text>
+              )}
               {items.length > 0 ? (
                 <Text color="textMuted" style={styles.summary}>
                   {summaryLine(summarize(items))}
