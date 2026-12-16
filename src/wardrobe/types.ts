@@ -1,0 +1,72 @@
+export const CATEGORIES = [
+  'tshirt', 'shirt', 'sweater', 'hoodie', 'jacket', 'coat',
+  'trousers', 'shorts', 'skirt', 'dress', 'shoes', 'hat', 'bag', 'other',
+] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/** The part of an outfit a garment fills. Outfit rules in phase 2 work on slots. */
+export type Slot = 'top' | 'mid' | 'outer' | 'bottom' | 'onepiece' | 'shoes' | 'accessory';
+
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
+export type Season = (typeof SEASONS)[number];
+
+export const PATTERNS = ['solid', 'striped', 'checked', 'print', 'other'] as const;
+export type Pattern = (typeof PATTERNS)[number];
+
+export const STATUSES = ['available', 'laundry', 'archived'] as const;
+export type Status = (typeof STATUSES)[number];
+
+/** 1 is lightest or most casual, 5 is warmest or most formal. */
+export type Level = 1 | 2 | 3 | 4 | 5;
+
+export type GarmentColor = {
+  /** '#RRGGBB' in sRGB. */
+  hex: string;
+  /** Share of the visible garment, 0..1. */
+  share: number;
+};
+
+/** What the user can fill in or change. */
+export type GarmentDetails = {
+  /** May be empty. Show `displayName` instead of this. */
+  name: string;
+  category: Category;
+  seasons: Season[];
+  warmth: Level;
+  formality: Level;
+  pattern: Pattern;
+  /** Largest share first. */
+  colors: GarmentColor[];
+  rainOk: boolean;
+  status: Status;
+  note: string;
+};
+
+/** Paths are relative to the document directory. The cutout is trimmed to the garment, without margin. */
+export type GarmentPhoto = {
+  cutoutPath: string;
+  thumbnailPath: string;
+  originalPath: string;
+  /** Size of the cutout in px. Its proportions drive the framing. */
+  width: number;
+  height: number;
+};
+
+export type Garment = GarmentDetails & {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  photo: GarmentPhoto;
+};
+
+/** What adding hands to storage. URIs are cache files; storage copies them and cleans up. */
+export type NewGarment = GarmentDetails & {
+  photo: {
+    cutoutUri: string;
+    thumbnailUri: string;
+    originalUri: string;
+    format: 'webp' | 'png';
+    width: number;
+    height: number;
+  };
+};
