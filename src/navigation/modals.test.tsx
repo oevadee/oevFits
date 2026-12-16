@@ -1,0 +1,70 @@
+import { act, screen, userEvent } from '@testing-library/react-native';
+import { router, type Href } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+
+import AddRoute from '@/app/add';
+import EditRoute from '@/app/edit/[id]';
+import RootLayout from '@/app/_layout';
+
+// The screens run in the real navigator here. react-native-screens remounts a modal whose header
+// appears or disappears, which once sent every choice of category straight back to the list.
+
+jest.mock('@/camera', () => ({
+  GuidedCamera: jest.requireActual('@/wardrobe/add/testMocks').MockCamera,
+  GuideOutline: () => null,
+}));
+jest.mock('garment-cutout', () => ({ isCutoutSupported: () => true, release: async () => {} }));
+jest.mock('@/lab/convert', () => ({ toWebp: jest.fn() }));
+jest.mock('@/lab/capture/pickPhoto', () => ({ pickPhoto: jest.fn() }));
+jest.mock('@/lab/storage', () => ({ clearCaptureCache: () => {}, recordLaunch: async () => {} }));
+jest.mock('@/wardrobe/storage', () => {
+  const { defaultDetails } = jest.requireActual('@/wardrobe/categories');
+  const photo = { cutoutPath: 'c', thumbnailPath: 't', originalPath: 'o', width: 900, height: 1200 };
+  const garment = { ...defaultDetails('shoes'), id: 'g1', createdAt: 1, updatedAt: 1, photo };
+  return {
+    addGarment: jest.fn(), updateGarment: jest.fn(), replacePhoto: jest.fn(),
+    resolveUri: (path: string) => `file:///${path}`,
+    sweepOrphans: async () => {},
+    useGarment: () => ({ garment, loading: false, error: null }),
+  };
+});
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
+}));
+jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
+jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: { getItemSync: () => null, setItemSync: () => {} },
+}));
+
+const Empty = () => null;
+const routes = {
+  _layout: RootLayout, index: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
+  settings: Empty, 'lab/index': Empty, 'lab/capture': Empty, 'lab/item/[id]': Empty,
+};
+
+/** Opens the screen on top of the wardrobe. As the first screen it would not be a modal. */
+async function open(href: Href) {
+  await renderRouter(routes, { initialUrl: '/' });
+  await act(async () => router.push(href));
+  return userEvent.setup();
+}
+
+it('opens the camera for the chosen category, and goes back to the list', async () => {
+  const user = await open('/add');
+  await user.press(await screen.findByRole('button', { name: 'T-shirt' }));
+  expect(await screen.findByText('camera for tshirt')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Shoes' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: 'Close camera' }));
+  expect(await screen.findByRole('button', { name: 'Shoes' })).toBeTruthy();
+});
+
+it('opens the camera to replace a photo, and keeps the edits', async () => {
+  const user = await open('/edit/g1');
+  await user.type(await screen.findByLabelText('Name, optional'), 'Runners');
+  await user.press(screen.getByRole('button', { name: 'Replace photo' }));
+  expect(await screen.findByText('camera for shoes')).toBeTruthy();
+  await user.press(screen.getByRole('button', { name: 'Close camera' }));
+  expect(await screen.findByDisplayValue('Runners')).toBeTruthy();
+});
