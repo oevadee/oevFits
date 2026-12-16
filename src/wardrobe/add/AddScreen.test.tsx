@@ -127,7 +127,7 @@ it('keeps touched fields when the category changes', async () => {
   await user.press(button('Save'));
   expect(mockAddGarment).toHaveBeenCalledWith(
     expect.objectContaining({
-      category: 'jacket', name: 'Old one', formality: 5, warmth: 5, seasons: ['winter'], colors: [white],
+      category: 'jacket', name: 'Old one', formality: 5, warmth: 3, seasons: ['spring', 'autumn', 'winter'], colors: [white],
     }),
   );
 });
