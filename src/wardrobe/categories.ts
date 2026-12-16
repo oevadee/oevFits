@@ -16,6 +16,8 @@ const COLD: Season[] = ['autumn', 'winter'];
 
 // Within a category every garment hangs from, or stands on, the same line.
 const TOP: Frame = { x: 0.07, y: 0.12, width: 0.86, height: 0.76, anchor: 'top' };
+// Lower than TOP, so that tank tops and tees come out closer in size.
+const TEE: Frame = { x: 0.07, y: 0.19, width: 0.86, height: 0.62, anchor: 'top' };
 const LONG: Frame = { x: 0.12, y: 0.06, width: 0.76, height: 0.88, anchor: 'top' };
 const SHORT: Frame = { x: 0.14, y: 0.2, width: 0.72, height: 0.6, anchor: 'top' };
 const SHOES: Frame = { x: 0.17, y: 0.18, width: 0.66, height: 0.64, anchor: 'bottom' };
@@ -23,7 +25,7 @@ const SMALL: Frame = { x: 0.17, y: 0.18, width: 0.66, height: 0.64, anchor: 'cen
 
 export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
   tshirt: {
-    label: 'T-shirt', plural: 'T-shirts', slot: 'base', frame: TOP,
+    label: 'T-shirt', plural: 'T-shirts', slot: 'base', frame: TEE,
     tip: 'Lay it flat, collar at the top, sleeves out to the sides. Tank tops go here too.',
     defaults: { warmth: 1, formality: 2, seasons: ['spring', 'summer', 'autumn'] },
   },
