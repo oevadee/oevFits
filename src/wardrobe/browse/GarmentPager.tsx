@@ -1,0 +1,107 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  FlatList,
+  StyleSheet,
+  View,
+  type AccessibilityActionEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+
+import { FrameBackdrop, FramedGarment } from '../FramedGarment';
+import { FRAME_RATIO } from '../framing';
+import { resolveUri } from '../storage';
+import type { Garment } from '../types';
+import { spokenName } from './labels';
+import { pageAt } from './pager';
+
+type Props = {
+  pages: Garment[];
+  /** Page on screen. */
+  index: number;
+  width: number;
+  onShow: (id: string) => void;
+};
+
+/** Swipes through garments in one fixed area. The light stays put; only the garments move. */
+export function GarmentPager({ pages, index, width, onShow }: Props) {
+  const list = useRef<FlatList<Garment>>(null);
+  // The page the list is scrolled to, which lags behind `index` after a delete or an action.
+  const scrolledTo = useRef(index);
+  const [opening] = useState({ index, offset: { x: index * width, y: 0 } });
+
+  useLayoutEffect(() => {
+    if (scrolledTo.current === index) return;
+    scrolledTo.current = index;
+    list.current?.scrollToOffset({ offset: index * width, animated: false });
+  }, [index, width]);
+
+  const follow = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const next = pageAt(nativeEvent.contentOffset.x, width, pages.length);
+    if (next === scrolledTo.current) return;
+    scrolledTo.current = next;
+    const garment = pages[next];
+    if (garment) onShow(garment.id);
+  };
+
+  const garment = pages[index];
+  const previous = pages[index - 1];
+  const next = pages[index + 1];
+  const describe = (item: Garment, at: number) => `${spokenName(item)}, ${at + 1} of ${pages.length}`;
+
+  const act = ({ nativeEvent }: AccessibilityActionEvent) => {
+    const step = nativeEvent.actionName === 'next' ? 1 : -1;
+    const target = pages[index + step];
+    if (!target) return;
+    onShow(target.id);
+    AccessibilityInfo.announceForAccessibility(describe(target, index + step));
+  };
+
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={garment && describe(garment, index)}
+      accessibilityActions={[
+        ...(next ? [{ name: 'next', label: 'Next garment' }] : []),
+        ...(previous ? [{ name: 'previous', label: 'Previous garment' }] : []),
+      ]}
+      onAccessibilityAction={act}
+      style={{ width, height: width / FRAME_RATIO }}
+    >
+      <View style={StyleSheet.absoluteFill}>
+        <FrameBackdrop />
+      </View>
+      <FlatList
+        ref={list}
+        testID="garment-pager"
+        data={pages}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={follow}
+        keyExtractor={(item) => item.id}
+        getItemLayout={(_, at) => ({ length: width, offset: width * at, index: at })}
+        // iOS starts at `contentOffset`, so the first frame is already the tapped garment.
+        // `initialScrollIndex` then only says which pages to render first: it and both neighbours.
+        contentOffset={opening.offset}
+        initialScrollIndex={Math.max(0, opening.index - 1)}
+        initialNumToRender={3}
+        maxToRenderPerBatch={2}
+        windowSize={5}
+        renderItem={({ item }) => (
+          <FramedGarment
+            uri={resolveUri(item.photo.cutoutPath)}
+            thumbnailUri={resolveUri(item.photo.thumbnailPath)}
+            cutout={item.photo}
+            category={item.category}
+            width={width}
+            halo="glow"
+          />
+        )}
+      />
+    </View>
+  );
+}
