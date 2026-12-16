@@ -2,13 +2,15 @@
   "expo": {
     "name": "oevFits",
     "slug": "oevfits",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "oevfits",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0B0B0C",
-    "platforms": ["ios"],
+    "platforms": [
+      "ios"
+    ],
     "ios": {
       "bundleIdentifier": "com.oevadee.oevfits",
       "supportsTablet": false
@@ -16,7 +18,14 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      ["expo-build-properties", { "ios": { "deploymentTarget": "17.0" } }],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.0"
+          }
+        }
+      ],
       [
         "expo-image-picker",
         {
@@ -27,9 +36,29 @@
       ],
       [
         "expo-splash-screen",
-        { "image": "./assets/splash-icon.png", "imageWidth": 160, "backgroundColor": "#0B0B0C" }
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#0B0B0C"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "oevFits uses the camera to photograph your clothes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "oevFits uses motion to help you hold the phone level over your clothes."
+        }
       ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
