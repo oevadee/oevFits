@@ -1,0 +1,11 @@
+# oevFits
+
+iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 17+. Offline first.
+
+- Expo APIs change every release. Check `node_modules/<package>/build/*.d.ts` or https://docs.expo.dev/versions/v58.0.0/ before using one.
+- Add Expo packages with `npx expo install`.
+- `ios/` is generated. Never edit or commit it; change `app.json` or the local module instead.
+- Routes live in `src/app/`. The Swift module lives in `modules/garment-cutout/`.
+- Colours come from `useTheme()`. Never hard-code one in a screen. Dark is the default theme.
+- Store file paths relative to the document directory. The app's folder moves on reinstall.
+- Before finishing: `npm run typecheck && npm test`.

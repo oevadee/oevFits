@@ -1,0 +1,62 @@
+/** Rectangle in 0..1 units of the normalised image, origin at the top left. */
+export type NormalizedRect = { x: number; y: number; width: number; height: number };
+
+/** One separate object that Vision found in front of the background. */
+export type CutoutInstance = {
+  /** Vision's instance index, starting at 1 (0 is the background). */
+  id: number;
+  bounds: NormalizedRect;
+  /** Share of the image covered by this object, 0..1. */
+  coverage: number;
+  /** White-on-transparent PNG, same aspect ratio as the image. Tint it to highlight the object. */
+  maskUri: string;
+};
+
+export type AnalyzeResult = {
+  /** Pass to `render` and `release`. */
+  sessionId: string;
+  /** Upright, downscaled JPEG of the input, in the cache directory. */
+  imageUri: string;
+  width: number;
+  height: number;
+  /** Empty when nothing stood out from the background. Not an error. */
+  instances: CutoutInstance[];
+  durationMs: number;
+};
+
+export type RenderOptions = {
+  instanceIds: number[];
+  /** Longest side of the cutout in px. Never upscales. Default 1200. */
+  maxSize?: number;
+  /** Longest side of the thumbnail in px. Default 400. */
+  thumbnailSize?: number;
+  /** Transparent margin as a share of the longest trimmed side. Default 0.05. */
+  padding?: number;
+};
+
+export type RenderedImage = { uri: string; width: number; height: number; bytes: number };
+
+export type RenderResult = {
+  /** PNG with transparency, trimmed and padded, in the cache directory. */
+  cutout: RenderedImage;
+  thumbnail: RenderedImage;
+  durationMs: number;
+};
+
+export type AlphaReport = {
+  width: number;
+  height: number;
+  bytes: number;
+  /** True when at least one pixel is not fully opaque. */
+  hasTransparency: boolean;
+  /** Share of pixels that are fully transparent, 0..1. */
+  transparentShare: number;
+};
+
+/** `error.code` values thrown by the native module. */
+export type CutoutErrorCode =
+  | 'ERR_CUTOUT_UNSUPPORTED'
+  | 'ERR_CUTOUT_LOAD'
+  | 'ERR_CUTOUT_VISION'
+  | 'ERR_CUTOUT_SESSION'
+  | 'ERR_CUTOUT_RENDER';
