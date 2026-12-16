@@ -28,7 +28,7 @@ export async function storeFiles(id: string, input: NewLabItem): Promise<ItemPat
 }
 
 /** Folders where a capture leaves photos, masks and drafts that saving does not clean up. */
-const CAPTURE_CACHES = ['GarmentCutout', 'ImagePicker', 'ImageManipulator'];
+const CAPTURE_CACHES = ['GarmentCutout', 'ImagePicker', 'ImageManipulator', 'Camera'];
 
 /** Empties the capture folders. Call at startup only, when no capture can be using them. */
 export function clearCaptureCache(): void {
