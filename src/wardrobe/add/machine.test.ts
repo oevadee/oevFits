@@ -1,0 +1,93 @@
+import { analysis } from '@/lab/capture/testFixtures';
+
+import { hasUnsavedWork, reduce, sessionOf, start, type Cutout, type FlowEvent, type FlowState } from './machine';
+
+const cutout: Cutout = {
+  files: { cutoutUri: 'c', thumbnailUri: 't', originalUri: 'o', format: 'webp', width: 9, height: 12 },
+  colors: [{ hex: '#111111', share: 1 }],
+};
+
+/** Adds the current run to async results, as the controller does. */
+type Step = FlowEvent extends infer E ? (E extends { run: number } ? Omit<E, 'run'> : E) : never;
+const play = (state: FlowState, ...events: Step[]) =>
+  events.reduce((current, event) => reduce(current, { run: current.run, ...event } as FlowEvent), state);
+
+const analyzed = (ids: number[], certain = true): Step => ({
+  type: 'analyzed', analysis: analysis(ids), choice: { selected: ids, certain },
+});
+const taken: Step = { type: 'photoTaken', uri: 'p' };
+const prepared: Step = { type: 'prepared', cutout };
+const review = () => play(start('tshirt'), taken, analyzed([1, 2]), prepared);
+
+it('skips the grid only when the category is known', () => {
+  expect(start('coat')).toMatchObject({ step: 'camera', category: 'coat' });
+  expect(play(start(null), { type: 'categoryChosen', category: 'hat' })).toMatchObject({ step: 'camera', category: 'hat' });
+});
+
+it('skips object selection when the choice is certain, and offers it later', () => {
+  const state = review();
+  expect(state).toMatchObject({ step: 'review', selected: [1, 2] });
+  expect(play(state, { type: 'reselect' })).toMatchObject({ step: 'select' });
+});
+
+it('asks when the choice is uncertain, and needs at least one object', () => {
+  const state = play(start('tshirt'), taken, analyzed([1, 2], false));
+  expect(state.step).toBe('select');
+  const none = play(state, { type: 'toggled', id: 1 }, { type: 'toggled', id: 2 });
+  expect(play(none, { type: 'confirmed' })).toBe(none);
+  expect(play(none, { type: 'toggled', id: 2 }, { type: 'confirmed' })).toMatchObject({ step: 'preparing', selected: [2] });
+});
+
+it('drops results of an earlier run', () => {
+  const first = play(start('tshirt'), taken);
+  const second = play(first, { type: 'retake' }, taken);
+  expect(reduce(second, { type: 'analyzed', run: first.run, analysis: analysis([1]), choice: { selected: [1], certain: true } })).toBe(second);
+});
+
+it('ignores a second shutter press and a photo during library picking', () => {
+  const state = play(start('tshirt'), taken);
+  expect(play(state, taken)).toBe(state);
+  const picking = play(start('tshirt'), { type: 'pickStarted' });
+  expect(play(picking, taken)).toBe(picking);
+  expect(play(picking, { type: 'pickEnded', uri: 'l', failed: false })).toMatchObject({ step: 'analyzing', photo: { source: 'library' } });
+});
+
+it('returns to the old cutout when a retake is cancelled, and keeps its session', () => {
+  const camera = play(review(), { type: 'edited', change: { warmth: 5 } }, { type: 'retake' });
+  expect(sessionOf(camera)).toBe('s1');
+  expect(hasUnsavedWork(camera)).toBe(true);
+  expect(play(camera, { type: 'cameraClosed' })).toMatchObject({ step: 'review', cutout, edits: { warmth: 5 } });
+  const next = play(camera, taken);
+  expect(sessionOf(next)).toBeNull();
+  expect(next.edits).toEqual({ warmth: 5 });
+});
+
+it('saves once, and starts the next garment clean in the same category', () => {
+  const state = play(review(), { type: 'edited', change: { category: 'coat', name: 'x' } }, { type: 'save', another: true });
+  expect(play(state, { type: 'save', another: true })).toBe(state);
+  expect(play(state, { type: 'saved' })).toMatchObject({ step: 'camera', category: 'coat', edits: {}, notice: 'saved', back: null });
+});
+
+it('keeps everything when saving fails', () => {
+  const state = play(review(), { type: 'edited', change: { name: 'x' } }, { type: 'save', another: false }, { type: 'failed', message: 'full' });
+  expect(state).toMatchObject({ step: 'review', saveError: 'full', edits: { name: 'x' }, cutout });
+});
+
+it('puts detected colours back', () => {
+  const state = play(review(), { type: 'edited', change: { colors: [], warmth: 2 } }, { type: 'colorsReset' });
+  expect(state.edits).toEqual({ warmth: 2 });
+});
+
+it('retries what failed', () => {
+  expect(play(start('hat'), taken, { type: 'failed', message: 'm' }, { type: 'retry' }).step).toBe('analyzing');
+  expect(play(start('hat'), taken, analyzed([1]), { type: 'failed', message: 'm' }, { type: 'retry' }).step).toBe('preparing');
+});
+
+it('asks before leaving only when something would be lost', () => {
+  expect(hasUnsavedWork(start('tshirt'))).toBe(false);
+  expect(hasUnsavedWork(play(start('tshirt'), taken))).toBe(false);
+  expect(hasUnsavedWork(review())).toBe(true);
+  const retaken = play(review(), { type: 'edited', change: { name: 'x' } }, { type: 'retake' }, taken);
+  expect(hasUnsavedWork(retaken)).toBe(true);
+  expect(hasUnsavedWork(play(review(), { type: 'save', another: false }, { type: 'saved' }))).toBe(false);
+});
