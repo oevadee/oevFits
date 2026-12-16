@@ -2,6 +2,8 @@ import type { CutoutInstance } from 'garment-cutout';
 
 import type { LabSummary, Scenario, Verdict } from '@/lab/types';
 
+import { formatPercent } from '../format';
+
 export const GOAL = { rate: 0.8, garments: 20 };
 
 export const VERDICTS: Record<Verdict, { label: string; mark: string }> = {
@@ -21,18 +23,9 @@ export const SCENARIO_LABELS: Record<Scenario, string> = {
 };
 
 export function summaryLine({ total, kept, keepRate }: LabSummary): string {
-  // Rounded down, so 79.6% never reads as if the goal were reached.
-  // The tiny extra absorbs floating point error, as in 0.29 * 100.
-  const percent = Math.floor(keepRate * 100 + 1e-9);
   const goal = `${GOAL.rate * 100}% of at least ${GOAL.garments}`;
   const reached = total >= GOAL.garments && keepRate >= GOAL.rate;
-  return `${kept} of ${total} worth keeping, ${percent}%. ${reached ? 'Goal reached' : 'Goal'}: ${goal}.`;
-}
-
-export function formatBytes(bytes: number): string {
-  return bytes < 1_000_000
-    ? `${Math.round(bytes / 1000)} KB`
-    : `${(bytes / 1_000_000).toFixed(1)} MB`;
+  return `${kept} of ${total} worth keeping, ${formatPercent(keepRate)}. ${reached ? 'Goal reached' : 'Goal'}: ${goal}.`;
 }
 
 /** Where an object sits in the photo, so the list makes sense without seeing it. */

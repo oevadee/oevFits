@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
 import { GarmentPreview } from '@/lab/capture/GarmentPreview';
-import { formatBytes } from '@/lab/capture/labels';
+import { formatBytes } from '@/lab/format';
 import type { Draft } from '@/lab/capture/machine';
 import { VerdictFields } from '@/lab/capture/VerdictFields';
 import { deleteLabItem, getLabItem, resolveUri, updateLabItem, type LabItemPatch } from '@/lab/storage';

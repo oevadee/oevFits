@@ -1,7 +1,8 @@
 import { summarize } from '@/lab/storage/summary';
 import type { LabItem, Verdict } from '@/lab/types';
 
-import { describeInstance, formatBytes, summaryLine } from '../labels';
+import { formatBytes } from '../../format';
+import { describeInstance, summaryLine } from '../labels';
 
 const summary = (kept: number, total: number) =>
   summarize(

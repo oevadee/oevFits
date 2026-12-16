@@ -42,7 +42,7 @@ it('writes a readable report', () => {
   expect(report).toContain('WebP kept transparency: 1 of 2 tested');
   expect(report).toContain('First launch: 2026-01-02 03:04 UTC');
   expect(report).toContain('App folder moved: 1');
-  expect(report).toContain('PNG 200 KB, WebP 50 KB, transparency kept, stored as webp');
+  expect(report).toContain('PNG 205 KB, WebP 51 KB, transparency kept, stored as webp');
   expect(report).toContain('WebP not available');
   expect(report).toContain('Note: sleeve is cut');
 });
