@@ -1,4 +1,4 @@
-export { resolveUri } from './files';
+export { clearCaptureCache, resolveUri } from './files';
 export type { LabItemPatch } from './items';
 export { buildReport } from './report';
 export {

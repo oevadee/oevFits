@@ -12,11 +12,12 @@ import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { recordLaunch } from '@/lab/storage';
+import { clearCaptureCache, recordLaunch } from '@/lab/storage';
 import { minTouch, ThemeProvider, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+clearCaptureCache();
 recordLaunch().catch((error: unknown) => {
   console.error('Could not record this launch', error);
 });
