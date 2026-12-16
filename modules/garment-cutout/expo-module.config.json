@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android", "web"],
+  "apple": {
+    "modules": ["GarmentCutoutModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.garmentcutout.GarmentCutoutModule"]
+  }
+}
