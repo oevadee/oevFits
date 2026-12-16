@@ -1,10 +1,14 @@
+import { useRouter } from 'expo-router';
+import * as Sharing from 'expo-sharing';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Share, StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Segmented, Text } from '@/components';
 import { buildReport, getSurvivalReport, listLabItems } from '@/lab/storage';
+import { formatBytes } from '@/lab/format';
 import type { SurvivalReport } from '@/lab/types';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
+import { exportBackup } from '@/wardrobe/storage';
 import { isCutoutSupported } from 'garment-cutout';
 
 const themeOptions: readonly { value: ThemePreference; label: string }[] = [
@@ -15,6 +19,7 @@ const themeOptions: readonly { value: ThemePreference; label: string }[] = [
 
 export default function Settings() {
   const { preference, setPreference } = useTheme();
+  const router = useRouter();
   const [sharing, setSharing] = useState(false);
 
   const share = async () => {
@@ -41,6 +46,10 @@ export default function Settings() {
         />
       </Section>
 
+      <Section title="Backup">
+        <Backup />
+      </Section>
+
       <Section title="Data check">
         <DataCheck />
         <Text variant="caption" color="textMuted">
@@ -56,6 +65,7 @@ export default function Settings() {
             ? 'Available on this iPhone.'
             : 'Not available here. It needs a real iPhone and a full build of the app.'}
         </Text>
+        <Button label="Cutout lab" variant="secondary" onPress={() => router.navigate('/lab')} />
       </Section>
     </Screen>
   );
@@ -67,6 +77,60 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <Text variant="heading">{title}</Text>
       {children}
     </View>
+  );
+}
+
+type BackupState =
+  | { step: 'idle' | 'preparing' | 'failed' }
+  | { step: 'ready'; summary: string };
+
+function Backup() {
+  const [state, setState] = useState<BackupState>({ step: 'idle' });
+
+  const run = async () => {
+    setState({ step: 'preparing' });
+    try {
+      const { uri, bytes, garments } = await exportBackup();
+      const count = `${garments} ${garments === 1 ? 'garment' : 'garments'}`;
+      setState({ step: 'ready', summary: `Backup ready: ${count}, ${formatBytes(bytes)}.` });
+      await Sharing.shareAsync(uri, {
+        mimeType: 'application/zip',
+        UTI: 'public.zip-archive',
+        dialogTitle: 'Export backup',
+      });
+    } catch (error) {
+      console.error('Could not export the backup', error);
+      setState({ step: 'failed' });
+    }
+  };
+
+  return (
+    <>
+      <Text color="textMuted">
+        One file with all your clothes, photos and lab items. Save it to Files or iCloud Drive.
+      </Text>
+      <Button
+        label="Export backup"
+        variant="secondary"
+        loading={state.step === 'preparing'}
+        onPress={() => void run()}
+      />
+      {state.step === 'preparing' ? (
+        <Text variant="caption" color="textMuted">
+          Collecting your photos. Keep the app open.
+        </Text>
+      ) : null}
+      {state.step === 'ready' ? (
+        <Text variant="caption" color="textMuted">
+          {state.summary}
+        </Text>
+      ) : null}
+      {state.step === 'failed' ? (
+        <Text color="danger" accessibilityRole="alert">
+          The backup was not exported. Check that your iPhone has free space and try again.
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -98,7 +162,7 @@ function DataCheck() {
       <Row label="First opened" value={new Date(report.firstLaunchAt).toLocaleDateString()} />
       <Row label="Times opened" value={String(report.launchCount)} />
       <Row label="Times the app folder moved" value={String(report.containerMoves)} />
-      <Row label="Garments saved" value={String(report.items)} />
+      <Row label="Lab garments saved" value={String(report.items)} />
       <Row
         label="Missing files"
         value={report.missingFiles === 0 ? 'None' : String(report.missingFiles)}
