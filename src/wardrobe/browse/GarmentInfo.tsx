@@ -3,14 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
-import { CATEGORY_INFO, displayName } from '../categories';
+import { CATEGORY_INFO } from '../categories';
 import { colorName, FORMALITY_LABELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '../form/labels';
 import { SEASONS, type Garment, type GarmentColor } from '../types';
 
 export function GarmentInfo({ garment }: { garment: Garment }) {
   return (
     <View style={styles.info}>
-      <Text variant="title">{displayName(garment)}</Text>
       <View style={styles.facts}>
         {facts(garment).map(([label, value]) => (
           <Fact key={label} label={label} value={value} />
@@ -35,9 +34,9 @@ function facts(garment: Garment): [label: string, value: string][] {
     ['Category', CATEGORY_INFO[category].label],
     ['Seasons', every ? 'All year' : seasons.map((season) => SEASON_LABELS[season]).join(', ')],
     ['Warmth', WARMTH_LABELS[warmth]],
-    ['Style', FORMALITY_LABELS[formality]],
+    ['Formality', FORMALITY_LABELS[formality]],
     ['Pattern', PATTERN_LABELS[pattern]],
-    ['Rain', rainOk ? 'Fine in the rain' : 'Keep it dry'],
+    ...(rainOk ? [['Rain', 'Fine in the rain'] as [string, string]] : []),
   ];
 }
 
@@ -60,12 +59,9 @@ function Swatch({ color }: { color: GarmentColor }) {
       style={styles.swatch}
     >
       <View style={[styles.dot, { backgroundColor: color.hex, borderColor: colors.textMuted }]} />
-      <View style={styles.swatchText}>
-        <Text variant="caption">{name}</Text>
-        <Text variant="caption" color="textMuted">
-          {color.hex.toUpperCase()}
-        </Text>
-      </View>
+      <Text variant="caption" style={styles.swatchText}>
+        {name}
+      </Text>
     </View>
   );
 }

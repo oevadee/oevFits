@@ -6,8 +6,7 @@ import { EmptyState, Screen, Text } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
 import { fromParams, type FilterParams } from './filter';
-import { GarmentActions } from './GarmentActions';
-import { GarmentInfo } from './GarmentInfo';
+import { GarmentDetails } from './GarmentDetails';
 import { GarmentPager } from './GarmentPager';
 import { usePages } from './usePages';
 
@@ -50,15 +49,14 @@ export function GarmentScreen() {
   return (
     <Screen scroll padded={false}>
       <Stack.Screen options={{ title: `${index + 1} of ${pages.length}` }} />
-      <GarmentPager pages={pages} index={index} width={width} onShow={show} />
+      <GarmentPager pages={pages} index={index} width={width - 2 * spacing.md} onShow={show} />
       <View style={styles.details}>
         {error ? (
           <Text color="danger" accessibilityRole="alert">
             This may be out of date. Close the app and open it again.
           </Text>
         ) : null}
-        <GarmentInfo garment={current} />
-        <GarmentActions key={current.id} garment={current} />
+        <GarmentDetails key={current.id} garment={current} />
       </View>
     </Screen>
   );
