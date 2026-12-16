@@ -1,6 +1,6 @@
 import { Stack, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 
 import { Button, Text } from '@/components';
 
@@ -64,9 +64,7 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
       {state.step === 'review' || state.step === 'saving' ? (
         <FooterScreen
           error={state.step === 'review' ? state.saveError : null}
-          footer={
-            <Button label="Use this photo" onPress={() => flow.save(false)} loading={saving} style={styles.use} />
-          }
+          actions={[{ label: 'Use this photo', primary: true, onPress: () => flow.save(false), loading: saving }]}
         >
           <GarmentStage
             uri={state.cutout.files.cutoutUri}
@@ -97,5 +95,3 @@ function confirmDiscard(title: string, message: string, onDiscard: () => void) {
     { text: 'Discard', style: 'destructive', onPress: onDiscard },
   ]);
 }
-
-const styles = StyleSheet.create({ use: { flex: 1 } });

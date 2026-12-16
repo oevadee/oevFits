@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert } from 'react-native';
 
 import { Button, EmptyState, Screen } from '@/components';
 import { useTheme } from '@/theme';
@@ -146,16 +146,16 @@ function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
       />
       <FooterScreen
         error={problem}
-        footer={
-          <Button
-            label="Save changes"
-            onPress={() => void save()}
-            disabled={!changed && !saving}
-            loading={saving}
-            accessibilityHint={changed ? undefined : 'Nothing has changed yet'}
-            style={styles.save}
-          />
-        }
+        actions={[
+          {
+            label: 'Save',
+            primary: true,
+            onPress: () => void save(),
+            disabled: !changed && !saving,
+            loading: saving,
+            hint: changed ? undefined : 'Nothing has changed yet',
+          },
+        ]}
       >
         <GarmentStage
           uri={resolveUri(garment.photo.cutoutPath)}
@@ -184,5 +184,3 @@ function useLeave() {
     else router.replace('/');
   };
 }
-
-const styles = StyleSheet.create({ save: { flex: 1 } });

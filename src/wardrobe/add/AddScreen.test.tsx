@@ -78,11 +78,11 @@ it('goes from category to saved garment without typing anything', async () => {
   const { user } = await open();
   await user.press(button('Hoodie'));
   await user.press(button('Shutter'));
-  await screen.findByRole('button', { name: 'Save' });
+  await screen.findByRole('button', { name: 'Save and close' });
   expect(screen.queryByText('camera for hoodie')).toBeNull();
   expect(isProtected()).toBe(true);
 
-  await user.press(button('Save'));
+  await user.press(button('Save and close'));
   await act(async () => {});
   expect(mockAddGarment).toHaveBeenCalledTimes(1);
   expect(mockAddGarment).toHaveBeenCalledWith({
@@ -112,7 +112,7 @@ it('returns to the camera for the next garment', async () => {
   expect(isProtected()).toBe(false);
 
   await user.press(button('Shutter'));
-  await user.press(await screen.findByRole('button', { name: 'Save' }));
+  await user.press(await screen.findByRole('button', { name: 'Save and close' }));
   expect(mockAddGarment.mock.calls.map(([garment]) => garment.warmth)).toEqual([4, 1]);
 });
 
@@ -124,7 +124,7 @@ it('keeps touched fields when the category changes', async () => {
   await user.press(button('Remove Navy'));
   await user.press(button('Change category'));
   await user.press(button('Category, Jacket'));
-  await user.press(button('Save'));
+  await user.press(button('Save and close'));
   expect(mockAddGarment).toHaveBeenCalledWith(
     expect.objectContaining({
       category: 'jacket', name: 'Old one', formality: 5, warmth: 3, seasons: ['spring', 'autumn', 'winter'], colors: [white],
@@ -148,7 +148,7 @@ it('asks before discarding, and only when there is something to lose', async () 
   const { user } = await open('tshirt');
   expect(isProtected()).toBe(false);
   await user.press(button('Shutter'));
-  await screen.findByRole('button', { name: 'Save' });
+  await screen.findByRole('button', { name: 'Save and close' });
 
   const repeat = jest.fn();
   await act(async () => mockPreventRemove.mock.lastCall?.[1]({ repeat }));
@@ -163,7 +163,7 @@ it('goes back to the cutout when a retake is cancelled', async () => {
   await user.press(button('Shutter'));
   await user.press(await screen.findByRole('button', { name: 'Retake' }));
   await user.press(button('Close camera'));
-  expect(button('Save')).toBeTruthy();
+  expect(button('Save and close')).toBeTruthy();
   expect(mockRouter.back).not.toHaveBeenCalled();
 });
 
@@ -173,5 +173,15 @@ it('shows an error with a retry', async () => {
   await user.press(button('Shutter'));
   expect(await screen.findByText('Looking for the garment failed. Try again.')).toBeTruthy();
   await user.press(button('Try again'));
-  expect(await screen.findByRole('button', { name: 'Save' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Save and close' })).toBeTruthy();
+});
+
+it('offers the finished cutout when a retake finds nothing', async () => {
+  const { user } = await open('tshirt');
+  await user.press(button('Shutter'));
+  await user.press(await screen.findByRole('button', { name: 'Retake' }));
+  mockNative.analyze.mockResolvedValueOnce(analysis([], 's2'));
+  await user.press(button('Shutter'));
+  await user.press(await screen.findByRole('button', { name: 'Keep the previous cutout' }));
+  expect(button('Save and close')).toBeTruthy();
 });

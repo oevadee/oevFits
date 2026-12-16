@@ -74,14 +74,14 @@ async function open() {
 
 it('saves only changed fields, then closes', async () => {
   const user = await open();
-  expect(screen.getByRole('button', { name: 'Save changes', disabled: true })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save', disabled: true })).toBeTruthy();
   expect(mockPreventRemove).toHaveBeenLastCalledWith(false);
 
   await user.press(button('Warmth, Warm'));
   await user.press(button('Formality, Formal'));
   await user.press(button('Formality, Casual'));
   expect(mockPreventRemove).toHaveBeenLastCalledWith(true);
-  await user.press(button('Save changes'));
+  await user.press(button('Save'));
   expect(mockUpdate.mock.calls).toEqual([['g1', { warmth: 4 }]]);
   expect(mockRouter.back).toHaveBeenCalledTimes(1);
 });
@@ -90,10 +90,10 @@ it('keeps the changes when saving fails', async () => {
   mockUpdate.mockRejectedValueOnce(new Error('full'));
   const user = await open();
   await user.press(button('Warmth, Warm'));
-  await user.press(button('Save changes'));
+  await user.press(button('Save'));
   expect(screen.getByText('Your changes were not saved. Try again.')).toBeTruthy();
   expect(mockRouter.back).not.toHaveBeenCalled();
-  await user.press(button('Save changes'));
+  await user.press(button('Save'));
   expect(mockUpdate).toHaveBeenCalledTimes(2);
   expect(mockRouter.back).toHaveBeenCalledTimes(1);
 });
@@ -108,7 +108,7 @@ it('replaces the photo, keeps earlier changes and offers the new colours', async
   await act(async () => {});
   expect(mockReplace).toHaveBeenCalledWith('g1', expect.objectContaining({ width: 900, height: 1200 }));
   expect(screen.getByText('Red')).toBeTruthy();
-  await user.press(button('Save changes'));
+  await user.press(button('Save'));
   expect(mockUpdate).toHaveBeenCalledWith('g1', { warmth: 4, colors: [red] });
 });
 

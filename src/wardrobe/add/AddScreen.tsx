@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { Alert } from 'react-native';
 
 import { Button } from '@/components';
 
@@ -101,25 +101,21 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
   return (
     <FooterScreen
       error={state.step === 'review' ? state.saveError : null}
-      footer={
-        <>
-          <Button
-            label="Save and add another"
-            variant="secondary"
-            onPress={() => flow.save(true)}
-            disabled={saving}
-            loading={state.step === 'saving' && state.another}
-            style={styles.wide}
-          />
-          <Button
-            label="Save"
-            onPress={() => flow.save(false)}
-            disabled={saving}
-            loading={state.step === 'saving' && !state.another}
-            style={styles.save}
-          />
-        </>
-      }
+      actions={[
+        {
+          label: 'Save and close',
+          onPress: () => flow.save(false),
+          disabled: saving,
+          loading: state.step === 'saving' && !state.another,
+        },
+        {
+          label: 'Save and add another',
+          primary: true,
+          onPress: () => flow.save(true),
+          disabled: saving,
+          loading: state.step === 'saving' && state.another,
+        },
+      ]}
     >
       <GarmentStage uri={cutout.files.cutoutUri} cutout={cutout.files} category={category}>
         <Button label="Retake" variant="quiet" onPress={flow.retake} disabled={saving} />
@@ -136,8 +132,3 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
     </FooterScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  wide: { flex: 2 },
-  save: { flex: 1 },
-});
