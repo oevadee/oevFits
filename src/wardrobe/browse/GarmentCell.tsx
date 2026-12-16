@@ -1,0 +1,72 @@
+import { Image } from 'expo-image';
+import { memo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components';
+import { radius, spacing, useTheme } from '@/theme';
+
+import { FramedGarment } from '../FramedGarment';
+import { resolveUri } from '../storage';
+import type { Garment, Status } from '../types';
+import { spokenName, STATUS_LABELS } from './labels';
+
+type Props = { garment: Garment; width: number; onPress: (garment: Garment) => void };
+
+export const GarmentCell = memo(function GarmentCell({ garment, width, onPress }: Props) {
+  const { photo, category, status } = garment;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spokenName(garment)}
+      accessibilityHint="Opens the garment"
+      onPress={() => onPress(garment)}
+      style={({ pressed }) => ({ width, opacity: pressed ? 0.6 : 1 })}
+    >
+      <View style={status !== 'available' && styles.away}>
+        <FramedGarment
+          uri={resolveUri(photo.thumbnailPath)}
+          cutout={photo}
+          category={category}
+          width={width}
+          halo="backdrop"
+        />
+      </View>
+      {status === 'available' ? null : <StatusTag status={status} />}
+    </Pressable>
+  );
+});
+
+/** An icon and a word, so the state never depends on the dimming alone. */
+function StatusTag({ status }: { status: Exclude<Status, 'available'> }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.tagLine}>
+      <View style={[styles.tag, { backgroundColor: colors.surface }]}>
+        <Image
+          source={status === 'laundry' ? 'sf:washer' : 'sf:archivebox'}
+          tintColor={colors.text}
+          style={styles.icon}
+        />
+        <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1.4} style={styles.tagText}>
+          {STATUS_LABELS[status]}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  away: { opacity: 0.45 },
+  tagLine: { position: 'absolute', left: spacing.xs, right: spacing.xs, bottom: spacing.xs, alignItems: 'center' },
+  tag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    maxWidth: '100%',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.full,
+  },
+  tagText: { flexShrink: 1 },
+  icon: { width: 14, height: 14 },
+});
