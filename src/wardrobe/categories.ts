@@ -13,7 +13,6 @@ type CategoryInfo = {
 
 const ALL: Season[] = ['spring', 'summer', 'autumn', 'winter'];
 const COLD: Season[] = ['autumn', 'winter'];
-const MILD: Season[] = ['spring', 'autumn'];
 
 // Within a category every garment hangs from, or stands on, the same line.
 const TOP: Frame = { x: 0.07, y: 0.12, width: 0.86, height: 0.76, anchor: 'top' };
@@ -46,7 +45,7 @@ export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
   jacket: {
     label: 'Jacket', plural: 'Jackets', slot: 'outer', frame: TOP,
     tip: 'Close it, collar at the top, sleeves straight down beside the body.',
-    defaults: { warmth: 3, formality: 3, seasons: MILD },
+    defaults: { warmth: 3, formality: 3, seasons: ['spring', 'autumn', 'winter'] },
   },
   pants: {
     label: 'Pants', plural: 'Pants', slot: 'bottom', frame: LONG,

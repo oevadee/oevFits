@@ -163,7 +163,7 @@ describe('listGarments', () => {
       return storage.addGarment(makeInput(overrides));
     };
     await add(1, { name: 'Żółty tee', seasons: ['summer'] });
-    await add(3, { name: 'Parka', category: 'coat', seasons: ['winter'], status: 'laundry' });
+    await add(3, { name: 'Parka', category: 'jacket', seasons: ['winter'], status: 'laundry' });
     await add(2, { name: 'Old', status: 'archived', seasons: [], note: 'from 100% wool' });
     const names = async (filter?: Parameters<Storage['listGarments']>[0]) =>
       (await storage.listGarments(filter)).map((g) => g.name);
@@ -174,7 +174,7 @@ describe('listGarments', () => {
     expect(await names({ category: 'tshirt' })).toEqual(['Żółty tee']);
     expect(await names({ seasons: ['summer', 'spring'] })).toEqual(['Żółty tee']);
     expect(await names({ search: 'TEE zolty' })).toEqual(['Żółty tee']);
-    expect(await names({ search: 'coat' })).toEqual(['Parka']);
+    expect(await names({ search: 'jacket' })).toEqual(['Parka']);
     expect(await names({ search: '%' })).toEqual([]);
     expect(await names({ search: '100%', statuses: ['archived'] })).toEqual(['Old']);
   });
@@ -187,7 +187,7 @@ describe('listGarments', () => {
     const garments = await storage.listGarments();
     expect(garments).toContainEqual(good);
     expect(garments.find((g) => g.id === bad.id)).toMatchObject({
-      category: 'other', pattern: 'other', seasons: ['winter'],
+      category: 'tshirt', pattern: 'other', seasons: ['winter'],
       colors: [{ hex: '#AABBCC', share: 0.5 }],
     });
     sql(`UPDATE garments SET seasons = '{}', colors = 'null' WHERE id = '${bad.id}'`);

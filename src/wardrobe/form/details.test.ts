@@ -6,29 +6,29 @@ const white = { hex: '#FFFFFF', share: 0.3 };
 
 describe('newDetails', () => {
   it('uses category defaults and detected colours', () => {
-    expect(newDetails('coat', [navy], {})).toEqual({ ...defaultDetails('coat'), colors: [navy] });
+    expect(newDetails('jacket', [navy], {})).toEqual({ ...defaultDetails('jacket'), colors: [navy] });
   });
 
   it('updates only untouched fields when the category changes', () => {
     const edits = { warmth: 2, name: ' Blue one ' } as const;
     expect(newDetails('tshirt', [navy], edits)).toMatchObject({ warmth: 2, formality: 2, seasons: ['spring', 'summer', 'autumn'] });
-    expect(newDetails('coat', [navy], edits)).toMatchObject({
-      name: 'Blue one', warmth: 2, formality: 3, seasons: ['winter'], colors: [navy], category: 'coat',
+    expect(newDetails('jacket', [navy], edits)).toMatchObject({
+      name: 'Blue one', warmth: 2, formality: 3, seasons: ['spring', 'autumn', 'winter'], colors: [navy], category: 'jacket',
     });
   });
 
   it('trims text when saving, but not while typing', () => {
-    expect(draftDetails('coat', [], { name: 'Blue ' }).name).toBe('Blue ');
-    expect(newDetails('coat', [], { name: 'Blue ' }).name).toBe('Blue');
+    expect(draftDetails('jacket', [], { name: 'Blue ' }).name).toBe('Blue ');
+    expect(newDetails('jacket', [], { name: 'Blue ' }).name).toBe('Blue');
   });
 
   it('keeps a touched field even when it equals the old default', () => {
-    expect(newDetails('coat', [], { warmth: 1 }).warmth).toBe(1);
+    expect(newDetails('jacket', [], { warmth: 1 }).warmth).toBe(1);
   });
 
   it('keeps colours the user removed out, also after a new detection', () => {
-    expect(newDetails('coat', [navy, white], { colors: [] }).colors).toEqual([]);
-    expect(newDetails('coat', [navy, white], withoutEdit({ colors: [] }, 'colors')).colors).toEqual([navy, white]);
+    expect(newDetails('jacket', [navy, white], { colors: [] }).colors).toEqual([]);
+    expect(newDetails('jacket', [navy, white], withoutEdit({ colors: [] }, 'colors')).colors).toEqual([navy, white]);
   });
 });
 

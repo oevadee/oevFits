@@ -62,6 +62,9 @@ function isColor(value: unknown): value is GarmentColor {
   );
 }
 
+/** Keeps a garment of an unknown category visible, so it can be corrected by hand. */
+const FALLBACK_CATEGORY: Category = 'tshirt';
+
 /** Replaces anything unusable by a safe value, so that one bad row cannot break the list. */
 export function fromRow(row: GarmentRow): Garment {
   const seasons = toList(row.seasons);
@@ -70,7 +73,7 @@ export function fromRow(row: GarmentRow): Garment {
     createdAt: Number(row.created_at) || 0,
     updatedAt: Number(row.updated_at) || 0,
     name: String(row.name ?? ''),
-    category: oneOf(CATEGORIES, row.category, 'other'),
+    category: oneOf(CATEGORIES, row.category, FALLBACK_CATEGORY),
     seasons: SEASONS.filter((season) => seasons.includes(season)),
     warmth: toLevel(row.warmth),
     formality: toLevel(row.formality),
@@ -178,7 +181,7 @@ export async function countByCategory(db: SqlDb): Promise<Record<Category, numbe
     [],
   );
   const counts = emptyCounts();
-  for (const { category, count } of rows) counts[oneOf(CATEGORIES, category, 'other')] += count;
+  for (const { category, count } of rows) counts[oneOf(CATEGORIES, category, FALLBACK_CATEGORY)] += count;
   return counts;
 }
 

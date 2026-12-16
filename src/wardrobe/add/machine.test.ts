@@ -20,7 +20,7 @@ const prepared: Step = { type: 'prepared', cutout };
 const review = () => play(start('tshirt'), taken, analyzed([1, 2]), prepared);
 
 it('skips the grid only when the category is known', () => {
-  expect(start('coat')).toMatchObject({ step: 'camera', category: 'coat' });
+  expect(start('jacket')).toMatchObject({ step: 'camera', category: 'jacket' });
   expect(play(start(null), { type: 'categoryChosen', category: 'hat' })).toMatchObject({ step: 'camera', category: 'hat' });
 });
 
@@ -63,9 +63,9 @@ it('returns to the old cutout when a retake is cancelled, and keeps its session'
 });
 
 it('saves once, and starts the next garment clean in the same category', () => {
-  const state = play(review(), { type: 'edited', change: { category: 'coat', name: 'x' } }, { type: 'save', another: true });
+  const state = play(review(), { type: 'edited', change: { category: 'jacket', name: 'x' } }, { type: 'save', another: true });
   expect(play(state, { type: 'save', another: true })).toBe(state);
-  expect(play(state, { type: 'saved' })).toMatchObject({ step: 'camera', category: 'coat', edits: {}, notice: 'saved', back: null });
+  expect(play(state, { type: 'saved' })).toMatchObject({ step: 'camera', category: 'jacket', edits: {}, notice: 'saved', back: null });
 });
 
 it('keeps everything when saving fails', () => {
