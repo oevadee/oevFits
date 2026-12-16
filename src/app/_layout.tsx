@@ -78,8 +78,9 @@ function Navigation() {
           options={{ title: 'Wardrobe', headerRight: () => <SettingsButton /> }}
         />
         <Stack.Screen name="garment/[id]" options={{ title: '' }} />
-        <Stack.Screen name="add" options={{ title: 'Add garment', presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="edit/[id]" options={{ title: 'Edit garment', presentation: 'fullScreenModal' }} />
+        {/* These draw their own header. Never toggle headerShown on a modal: it remounts the screen. */}
+        <Stack.Screen name="add" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="edit/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="lab/index" options={{ title: 'Cutout lab' }} />
         <Stack.Screen name="lab/capture" options={{ title: 'New garment', presentation: 'modal' }} />

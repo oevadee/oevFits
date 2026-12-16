@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
-import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, StepHeader } from '@/components';
 
 import { draftDetails } from '../form/details';
 import { GarmentForm } from '../form/GarmentForm';
@@ -66,18 +66,15 @@ export function AddScreen() {
   };
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: STEP_TITLES[step],
-          headerShown: step !== 'camera',
-          headerLeft: () => (
-            <Button label="Close" variant="quiet" onPress={leave} disabled={step === 'saving'} />
-          ),
-        }}
-      />
+    <View style={styles.fill}>
+      {step === 'camera' ? null : (
+        <StepHeader
+          title={STEP_TITLES[step]}
+          left={<Button label="Close" variant="quiet" onPress={leave} disabled={step === 'saving'} />}
+        />
+      )}
       <CurrentStep state={state} flow={flow} onCloseCamera={closeCamera} />
-    </>
+    </View>
   );
 }
 
@@ -132,3 +129,5 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
     </FooterScreen>
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

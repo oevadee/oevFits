@@ -1,8 +1,8 @@
-import { Stack, usePreventRemove } from 'expo-router';
+import { usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, StepHeader, Text } from '@/components';
 
 import { replacePhoto } from '../storage';
 import type { Category, GarmentColor } from '../types';
@@ -53,14 +53,13 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
   };
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: step === 'review' || saving ? 'New photo' : STEP_TITLES[step],
-          headerShown: step !== 'camera',
-          headerLeft: () => <Button label="Cancel" variant="quiet" onPress={cancel} disabled={saving} />,
-        }}
-      />
+    <View style={styles.fill}>
+      {step === 'camera' ? null : (
+        <StepHeader
+          title={step === 'review' || saving ? 'New photo' : STEP_TITLES[step]}
+          left={<Button label="Cancel" variant="quiet" onPress={cancel} disabled={saving} />}
+        />
+      )}
       {state.step === 'review' || state.step === 'saving' ? (
         <FooterScreen
           error={state.step === 'review' ? state.saveError : null}
@@ -85,7 +84,7 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
           onCloseCamera={state.step === 'camera' && state.back ? flow.closeCamera : onCancel}
         />
       )}
-    </>
+    </View>
   );
 }
 
@@ -95,3 +94,5 @@ function confirmDiscard(title: string, message: string, onDiscard: () => void) {
     { text: 'Discard', style: 'destructive', onPress: onDiscard },
   ]);
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });

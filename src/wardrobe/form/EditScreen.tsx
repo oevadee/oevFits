@@ -1,8 +1,8 @@
-import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen } from '@/components';
+import { Button, EmptyState, Screen, StepHeader } from '@/components';
 import { useTheme } from '@/theme';
 
 import { FooterScreen } from '../add/FooterScreen';
@@ -22,13 +22,10 @@ export function EditScreen() {
   // A failed refresh does not matter while there is still a garment to edit.
   if (garment) return <Editor key={id} garment={garment} />;
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'Edit garment',
-          headerShown: true,
-          headerLeft: () => <Button label="Close" variant="quiet" onPress={leave} />,
-        }}
+    <View style={styles.fill}>
+      <StepHeader
+        title="Edit garment"
+        left={<Button label="Close" variant="quiet" onPress={leave} />}
       />
       <Screen>
         {loading ? (
@@ -41,7 +38,7 @@ export function EditScreen() {
           />
         )}
       </Screen>
-    </>
+    </View>
   );
 }
 
@@ -136,13 +133,10 @@ function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
   };
 
   return (
-    <>
-      <Stack.Screen
-        options={{
-          title: 'Edit garment',
-          headerShown: true,
-          headerLeft: () => <Button label="Cancel" variant="quiet" onPress={leave} disabled={saving} />,
-        }}
+    <View style={styles.fill}>
+      <StepHeader
+        title="Edit garment"
+        left={<Button label="Cancel" variant="quiet" onPress={leave} disabled={saving} />}
       />
       <FooterScreen
         error={problem}
@@ -173,7 +167,7 @@ function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
           disabled={saving}
         />
       </FooterScreen>
-    </>
+    </View>
   );
 }
 
@@ -184,3 +178,5 @@ function useLeave() {
     else router.replace('/');
   };
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1 } });
