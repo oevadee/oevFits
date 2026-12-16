@@ -10,47 +10,9 @@ const mockOpen = jest.fn();
 
 jest.mock('expo-sqlite', () => ({ openDatabaseAsync: (name: string) => mockOpen(name) }));
 
-// Real files in a temp folder, with the same rules as the native module:
-// copying onto an existing file and deleting a missing one both throw.
 jest.mock('expo-file-system', () => {
-  const fs = jest.requireActual<typeof import('node:fs')>('node:fs');
-  class Entry {
-    uri: string;
-    constructor(...parts: (string | Entry)[]) {
-      this.uri = parts.map((p) => (typeof p === 'string' ? p : p.uri).replace(/\/+$/, '')).join('/');
-    }
-    get path() {
-      return this.uri.replace('file://', '');
-    }
-    get exists() {
-      return fs.existsSync(this.path);
-    }
-    delete() {
-      fs.rmSync(this.path, { recursive: true });
-    }
-  }
-  class File extends Entry {
-    async copy(to: Entry) {
-      fs.copyFileSync(this.path, to.path, fs.constants.COPYFILE_EXCL);
-    }
-  }
-  class Directory extends Entry {
-    create(options: { intermediates?: boolean }) {
-      fs.mkdirSync(this.path, { recursive: options.intermediates });
-    }
-  }
-  return {
-    File,
-    Directory,
-    Paths: {
-      get document() {
-        return new Directory(`file://${mockRoot.current}/Documents`);
-      },
-      get cache() {
-        return new Directory(`file://${mockRoot.current}/Caches`);
-      },
-    },
-  };
+  const testing = jest.requireActual<typeof import('@/db/testing')>('@/db/testing');
+  return testing.createFakeFileSystem(mockRoot);
 });
 
 type Storage = typeof import('./index');
@@ -89,7 +51,7 @@ beforeEach(() => {
   mkdirSync(join(mockRoot.current, 'Documents'), { recursive: true });
   mkdirSync(join(mockRoot.current, 'Caches'));
   mockOpen.mockReset().mockImplementation(async (name: string) => {
-    const { createNodeDb } = jest.requireActual<typeof import('./testing')>('./testing');
+    const { createNodeDb } = jest.requireActual<typeof import('@/db/testing')>('@/db/testing');
     return createNodeDb(join(mockRoot.current, 'Documents', name));
   });
   storage = launchApp();

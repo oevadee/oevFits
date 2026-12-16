@@ -1,5 +1,6 @@
+import type { SqlDb, SqlValue } from '@/db/sql';
+
 import type { LabItem } from '../types';
-import type { SqlDb, SqlValue } from './sql';
 
 export type LabItemPatch = Partial<Pick<LabItem, 'verdict' | 'note' | 'scenario'>>;
 

@@ -1,55 +1,16 @@
+import { migrate } from '@/db/migrations';
+import type { SqlDb } from '@/db/sql';
+import { createNodeDb } from '@/db/testing';
+
 import { deleteItem, insertItem, selectItem, selectItems, updateItem } from './items';
 import { readLaunches, writeLaunch } from './launches';
-import { migrate, MIGRATIONS } from './migrations';
-import type { SqlDb } from './sql';
-import { createNodeDb, makeItem } from './testing';
+import { makeItem } from './testing';
 
 let db: SqlDb;
-const version = async () =>
-  (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version', []))?.user_version;
 
 beforeEach(async () => {
   db = createNodeDb();
   await migrate(db);
-});
-
-describe('migrate', () => {
-  it('creates the tables and records the version', async () => {
-    const tables = await db.getAllAsync<{ name: string }>(
-      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
-      [],
-    );
-    expect(tables.map((t) => t.name)).toEqual(['lab_items', 'meta']);
-    expect(await version()).toBe(MIGRATIONS.length);
-  });
-
-  it('keeps data when run twice', async () => {
-    await insertItem(db, makeItem());
-    await migrate(db);
-    expect(await selectItems(db)).toHaveLength(1);
-    expect(await version()).toBe(MIGRATIONS.length);
-  });
-
-  it('runs only new steps', async () => {
-    await insertItem(db, makeItem());
-    const next = [...MIGRATIONS, 'ALTER TABLE lab_items ADD COLUMN extra TEXT'];
-    await migrate(db, next);
-    await migrate(db, next);
-    expect(await version()).toBe(MIGRATIONS.length + 1);
-    expect(await selectItems(db)).toHaveLength(1);
-  });
-
-  it('rolls a failing step back completely', async () => {
-    const broken = [...MIGRATIONS, 'CREATE TABLE half (id TEXT); INSERT INTO nope VALUES (1)'];
-    await expect(migrate(db, broken)).rejects.toThrow('nope');
-    expect(await version()).toBe(MIGRATIONS.length);
-    await expect(db.getAllAsync('SELECT * FROM half', [])).rejects.toThrow('no such table');
-  });
-
-  it('refuses a database from a newer build', async () => {
-    await db.execAsync('PRAGMA user_version = 99');
-    await expect(migrate(db)).rejects.toThrow('newer build');
-  });
 });
 
 describe('items', () => {

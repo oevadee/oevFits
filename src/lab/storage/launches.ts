@@ -1,5 +1,6 @@
+import type { SqlDb } from '@/db/sql';
+
 import type { SurvivalReport } from '../types';
-import type { SqlDb } from './sql';
 
 export type LaunchStats = Pick<SurvivalReport, 'firstLaunchAt' | 'launchCount' | 'containerMoves'>;
 
