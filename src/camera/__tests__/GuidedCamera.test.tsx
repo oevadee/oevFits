@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { AppState, Linking, type AppStateStatus } from 'react-native';
 
 import { fitPreview, GuidedCamera } from '../GuidedCamera';
 
@@ -21,10 +21,13 @@ jest.mock('expo-camera', () => {
     useCameraPermissions: () => [mockPermission, mockAsk, refresh],
     CameraView: ({ ref, ...props }: { ref: unknown }) => {
       useImperativeHandle(ref, () => ({ takePictureAsync: mockTake }));
-      mockCameraProps = props as unknown as typeof mockCameraProps;
-      useEffect(() => () => {
-        mockCameraProps = null;
-      }, []);
+      // Not while rendering: a replaced view unmounts after its successor has rendered.
+      useEffect(() => {
+        mockCameraProps = props as unknown as typeof mockCameraProps;
+        return () => {
+          mockCameraProps = null;
+        };
+      });
       return null;
     },
   };
@@ -110,6 +113,61 @@ test('drops a photo that arrives after closing', async () => {
   await view.unmount();
   await act(async () => finish({ uri: 'file:///photo.jpg' }));
   expect(props.onPhoto).not.toHaveBeenCalled();
+});
+
+test('does not leave for the library while a photo is on its way', async () => {
+  let finish = (_: { uri: string }) => {};
+  mockTake.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  await open();
+  await userEvent.press(shutter());
+  const library = screen.getByRole('button', { name: 'Library' });
+  expect(library).toBeDisabled();
+  await userEvent.press(library);
+  expect(props.onPickLibrary).not.toHaveBeenCalled();
+  await act(async () => finish({ uri: 'file:///photo.jpg' }));
+  expect(props.onPhoto).toHaveBeenCalledTimes(1);
+  expect(library).toBeEnabled();
+});
+
+test('can shoot again after the app went to the background mid-capture', async () => {
+  const listeners: ((state: AppStateStatus) => void)[] = [];
+  jest.mocked(AppState.addEventListener).mockImplementationOnce((_, listener) => {
+    listeners.push(listener);
+    return { remove: () => {} } as ReturnType<typeof AppState.addEventListener>;
+  });
+  let finishLate = (_: { uri: string }) => {};
+  mockTake.mockReturnValueOnce(new Promise((resolve) => (finishLate = resolve)));
+  await open();
+  await userEvent.press(shutter());
+  await act(async () => listeners.forEach((listener) => listener('background')));
+  expect(mockCameraProps).toBeNull();
+  await act(async () => listeners.forEach((listener) => listener('active')));
+  await act(async () => mockCameraProps?.onCameraReady());
+  expect(screen.getByText('That photo did not work. Try again.')).toBeTruthy();
+
+  await act(async () => finishLate({ uri: 'file:///late.jpg' }));
+  expect(props.onPhoto).not.toHaveBeenCalled();
+  await userEvent.press(shutter());
+  expect(props.onPhoto).toHaveBeenCalledWith({ uri: 'file:///photo.jpg' });
+});
+
+test('gives up on a photo that never arrives and starts the camera again', async () => {
+  await open();
+  jest.useFakeTimers();
+  try {
+    mockTake.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => shutter().props.onClick({}));
+    await act(async () => jest.advanceTimersByTime(7900));
+    expect(screen.queryByText('That photo did not work. Try again.')).toBeNull();
+    await act(async () => jest.advanceTimersByTime(200));
+  } finally {
+    jest.useRealTimers();
+  }
+  expect(screen.getByText('That photo did not work. Try again.')).toBeTruthy();
+  expect(shutter()).toBeDisabled();
+  await act(async () => mockCameraProps?.onCameraReady());
+  await userEvent.press(shutter());
+  expect(props.onPhoto).toHaveBeenCalledTimes(1);
 });
 
 test('says so when a photo fails, and can try again', async () => {

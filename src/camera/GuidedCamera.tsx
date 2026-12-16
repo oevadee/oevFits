@@ -30,6 +30,9 @@ const colors = palettes.dark;
 // Nearly lossless, at a third of the size of quality 1.
 const JPEG_QUALITY = 0.95;
 
+/** Longer than any photo takes. After this the native session is stuck and gets replaced. */
+const CAPTURE_TIMEOUT_MS = 8000;
+
 type Status = 'starting' | 'ready' | 'failed';
 
 export function GuidedCamera({ category, onPhoto, onClose, onPickLibrary }: GuidedCameraProps) {
@@ -48,9 +51,10 @@ export function GuidedCamera({ category, onPhoto, onClose, onPickLibrary }: Guid
   const [space, setSpace] = useState({ width: 0, height: 0 });
 
   const camera = useRef<CameraView>(null);
-  // State is too slow to stop the second tap of a double tap.
-  const busy = useRef(false);
-  const wanted = useRef(false);
+  // The capture in progress. A ref, because state is too slow to stop the second tap of a double tap.
+  // Results of any other capture are late and get ignored.
+  const current = useRef<{ timer: ReturnType<typeof setTimeout> } | null>(null);
+  const [session, setSession] = useState(0);
 
   const { label, tip } = CATEGORY_INFO[category];
   const hasCamera = isCutoutSupported();
@@ -59,19 +63,18 @@ export function GuidedCamera({ category, onPhoto, onClose, onPickLibrary }: Guid
   const canShoot = live && running && status === 'ready';
 
   useEffect(() => {
-    wanted.current = focused;
-    return () => {
-      wanted.current = false;
-    };
-  }, [focused]);
-
-  useEffect(() => {
     if (!running) return;
     // The user may just have come back from Settings.
     refreshPermission().catch(() => {});
     return () => {
       setStatus('starting');
       setTorchOn(false);
+      if (!current.current) return;
+      // iOS may never deliver the photo of a session that stopped.
+      clearTimeout(current.current.timer);
+      current.current = null;
+      setCapturing(false);
+      setCaptureFailed(true);
     };
   }, [running, refreshPermission]);
 
@@ -81,23 +84,41 @@ export function GuidedCamera({ category, onPhoto, onClose, onPickLibrary }: Guid
   };
 
   const shoot = async () => {
-    if (busy.current || !canShoot) return;
-    busy.current = true;
+    if (current.current || !canShoot) return;
+    const capture = {
+      timer: setTimeout(() => {
+        finish(null);
+        // expo-camera refuses new photos while one is pending, so start over with a new view.
+        setTorchOn(false);
+        setStatus('starting');
+        setSession((now) => now + 1);
+      }, CAPTURE_TIMEOUT_MS),
+    };
+    const finish = (uri: string | null) => {
+      if (current.current !== capture) return;
+      clearTimeout(capture.timer);
+      current.current = null;
+      setCapturing(false);
+      if (uri) onPhoto({ uri });
+      else setCaptureFailed(true);
+    };
+
+    current.current = capture;
     setCapturing(true);
     setCaptureFailed(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    let uri: string | undefined;
     try {
-      uri = (await camera.current?.takePictureAsync({ quality: JPEG_QUALITY }))?.uri;
+      const photo = await camera.current?.takePictureAsync({ quality: JPEG_QUALITY });
+      finish(photo?.uri ?? null);
     } catch (error) {
       console.warn('Could not take the photo', error);
+      finish(null);
     }
-    busy.current = false;
-    setCapturing(false);
-    // Closed or left while the photo was being processed.
-    if (!wanted.current) return;
-    if (uri) onPhoto({ uri });
-    else setCaptureFailed(true);
+  };
+
+  const pickLibrary = () => {
+    // Leaving now would lose the photo that is on its way.
+    if (!current.current) onPickLibrary();
   };
 
   const preview = fitPreview(space.width, space.height);
@@ -136,9 +157,13 @@ export function GuidedCamera({ category, onPhoto, onClose, onPickLibrary }: Guid
       <View style={[styles.preview, preview]}>
         {running && preview.width > 0 ? (
           <CameraView
+            key={session}
             ref={camera}
             style={StyleSheet.absoluteFill}
             facing="back"
+            // The app is portrait only, and so are the preview and its guide. Following the phone's
+            // own rotation would turn photos taken flat or sideways against them.
+            responsiveOrientationWhenOrientationLocked={false}
             enableTorch={torchOn}
             onCameraReady={() => setStatus((now) => (now === 'starting' ? 'ready' : now))}
             // Later errors are about a session that has already recovered.
@@ -188,7 +213,14 @@ export function GuidedCamera({ category, onPhoto, onClose, onPickLibrary }: Guid
       ) : null}
 
       <View style={styles.bottomBar}>
-        <RoundButton icon="library" label="Library" hint="Choose a photo instead" caption onPress={onPickLibrary} />
+        <RoundButton
+          icon="library"
+          label="Library"
+          hint="Choose a photo instead"
+          caption
+          disabled={capturing}
+          onPress={pickLibrary}
+        />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Take photo"
