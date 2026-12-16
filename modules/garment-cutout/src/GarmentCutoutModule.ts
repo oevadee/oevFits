@@ -1,6 +1,13 @@
 import { NativeModule, requireOptionalNativeModule } from 'expo';
 
-import type { AlphaReport, AnalyzeResult, RenderOptions, RenderResult } from './GarmentCutout.types';
+import type {
+  AlphaReport,
+  AnalyzeResult,
+  ExtractedColor,
+  RenderOptions,
+  RenderResult,
+  ZipResult,
+} from './GarmentCutout.types';
 
 declare class GarmentCutoutModule extends NativeModule<{}> {
   isCutoutSupported(): boolean;
@@ -8,6 +15,8 @@ declare class GarmentCutoutModule extends NativeModule<{}> {
   render(sessionId: string, options: Required<RenderOptions>): Promise<RenderResult>;
   instanceAt(sessionId: string, x: number, y: number): Promise<number | null | undefined>;
   inspectAlpha(uri: string): Promise<AlphaReport>;
+  extractColors(uri: string, maxColors: number): Promise<ExtractedColor[]>;
+  zipDirectory(directoryUri: string, fileName: string): Promise<ZipResult>;
   release(sessionId: string): Promise<void>;
 }
 

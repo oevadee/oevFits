@@ -4,10 +4,11 @@ import ExpoModulesCore
 import Foundation
 import UniformTypeIdentifiers
 
-/// The work behind the module's functions. Call it on one serial queue only.
+/// The work behind the module's functions. Call it on one serial queue only, except where noted.
 internal final class CutoutProcessor: @unchecked Sendable {
   private static let maxImageSize = 2048
   private static let maxMaskSize = 1024.0
+  private static let colorSampleSize = 128.0
 
   private let sessions = CutoutSessionStore()
   private lazy var ciContext = CIContext(options: [.cacheIntermediates: false])
@@ -128,6 +129,48 @@ internal final class CutoutProcessor: @unchecked Sendable {
       return report
     } catch {
       throw CutoutLoadException("Could not inspect the image").causedBy(error)
+    }
+  }
+
+  func extractColors(uri: String, maxColors: Int) throws -> [ColorRecord] {
+    do {
+      let image = try ImageFiles.loadFull(ImageFiles.fileURL(from: uri))
+      let sample = try Bitmap.pixels(of: image, maxSize: Self.colorSampleSize)
+      let swatches = ColorExtraction.swatches(
+        pixels: sample.bytes,
+        width: sample.width,
+        height: sample.height,
+        maxColors: maxColors
+      )
+      return swatches.map { swatch in
+        var record = ColorRecord()
+        record.hex = swatch.hex
+        record.share = swatch.share
+        return record
+      }
+    } catch {
+      throw CutoutLoadException("Could not read the colours of the image").causedBy(error)
+    }
+  }
+
+  /// Touches no session, so unlike the rest it may run on any queue, one call at a time.
+  func zipDirectory(uri: String, fileName: String, cacheDirectory: URL?) throws -> ZipResultRecord {
+    guard let name = DirectoryArchive.archiveName(from: fileName) else {
+      throw CutoutZipException("'\(fileName)' is not a valid file name")
+    }
+    do {
+      let source = try ImageFiles.fileURL(from: uri)
+      // Archives can be large. Only the newest one is worth its space.
+      let archives = try Self.makeDirectory("archives", in: cacheDirectory)
+      try FileManager.default.removeItem(at: archives)
+      let destination = try Self.makeDirectory("archives", in: cacheDirectory).appendingPathComponent(name)
+
+      var result = ZipResultRecord()
+      result.bytes = try DirectoryArchive.zip(source, to: destination)
+      result.uri = destination.absoluteString
+      return result
+    } catch {
+      throw CutoutZipException("Could not create the zip file").causedBy(error)
     }
   }
 

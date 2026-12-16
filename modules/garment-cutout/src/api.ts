@@ -4,8 +4,10 @@ import type {
   AlphaReport,
   AnalyzeResult,
   CutoutErrorCode,
+  ExtractedColor,
   RenderOptions,
   RenderResult,
+  ZipResult,
 } from './GarmentCutout.types';
 import GarmentCutoutModule from './GarmentCutoutModule';
 
@@ -55,6 +57,23 @@ export async function instanceAt(sessionId: string, x: number, y: number): Promi
 /** Measures the transparency of a local image, e.g. to check that a converted file kept its alpha. */
 export async function inspectAlpha(uri: string): Promise<AlphaReport> {
   return native().inspectAlpha(uri);
+}
+
+/**
+ * The main colours of a local image, largest share first. Only looks at opaque pixels, joins shades
+ * of one colour and leaves out anything under 8%. Empty when the image has no opaque pixels.
+ */
+export async function extractColors(uri: string, maxColors = 3): Promise<ExtractedColor[]> {
+  // Swift traps on converting NaN to Int.
+  if (!Number.isSafeInteger(maxColors) || maxColors < 1) {
+    throw new RangeError('maxColors must be a whole number of at least 1');
+  }
+  return native().extractColors(uri, maxColors);
+}
+
+/** Zips a local folder into the cache directory. Adds '.zip' to `fileName` when it is missing. */
+export async function zipDirectory(directoryUri: string, fileName: string): Promise<ZipResult> {
+  return native().zipDirectory(directoryUri, fileName);
 }
 
 /** Frees the session's memory. Its files stay in the cache directory. */

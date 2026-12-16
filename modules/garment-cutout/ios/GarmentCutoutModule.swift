@@ -4,6 +4,8 @@ import Foundation
 public class GarmentCutoutModule: Module {
   // One job at a time: Vision and full-size bitmaps in parallel would multiply peak memory.
   private let queue = DispatchQueue(label: "garment-cutout", qos: .userInitiated)
+  // Zipping waits on the disk for a long time and needs little memory, so it must not hold up cutouts.
+  private let archiveQueue = DispatchQueue(label: "garment-cutout.archive", qos: .userInitiated)
   private let processor = CutoutProcessor()
 
   public func definition() -> ModuleDefinition {
@@ -45,6 +47,21 @@ public class GarmentCutoutModule: Module {
       }
     }
     .runOnQueue(queue)
+
+    AsyncFunction("extractColors") { (uri: String, maxColors: Int) throws -> [ColorRecord] in
+      return try autoreleasepool {
+        try self.processor.extractColors(uri: uri, maxColors: maxColors)
+      }
+    }
+    .runOnQueue(queue)
+
+    AsyncFunction("zipDirectory") { (directoryUri: String, fileName: String) throws -> ZipResultRecord in
+      let cacheDirectory = self.appContext?.config.cacheDirectory
+      return try autoreleasepool {
+        try self.processor.zipDirectory(uri: directoryUri, fileName: fileName, cacheDirectory: cacheDirectory)
+      }
+    }
+    .runOnQueue(archiveQueue)
 
     AsyncFunction("release") { (sessionId: String) -> Void in
       self.processor.release(sessionId: sessionId)
