@@ -1,7 +1,8 @@
+import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CutoutImage } from '@/components';
-import { useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 
 import { CATEGORY_INFO } from './categories';
 import { FRAME_RATIO, placeInFrame } from './framing';
@@ -16,11 +17,12 @@ type Props = {
   width: number;
   /** Shown until `uri` has loaded, so a large cutout never starts as an empty area. */
   thumbnailUri?: string;
-  /**
-   * What keeps dark clothes visible. `full` is a backdrop plus a glow along the outline. The glow
-   * is slow to draw, so grids use `backdrop`. The pager uses `glow` over one fixed backdrop.
-   */
-  halo?: 'full' | 'backdrop' | 'glow';
+  /** Turn off when the garment already lies on a `GarmentTile`, as in the pager. */
+  tile?: boolean;
+  /** Fades the garment, not its tile. Say why in words as well. */
+  dimmed?: boolean;
+  /** Drawn on the tile, behind the garment. */
+  behind?: ReactNode;
   accessibilityLabel?: string;
 };
 
@@ -31,45 +33,44 @@ export function FramedGarment({
   category,
   width,
   thumbnailUri,
-  halo = 'full',
+  tile = true,
+  dimmed = false,
+  behind,
   accessibilityLabel,
 }: Props) {
-  const place = placeInFrame(cutout, CATEGORY_INFO[category].frame, width);
   return (
     <View style={{ width, height: width / FRAME_RATIO }}>
-      {halo === 'glow' ? null : <FrameBackdrop />}
-      <CutoutImage
-        exact
-        uri={uri}
-        placeholderUri={thumbnailUri}
-        glow={halo !== 'backdrop'}
+      {tile ? <GarmentTile /> : null}
+      {behind}
+      <Image
+        source={{ uri }}
+        placeholder={thumbnailUri === undefined ? undefined : { uri: thumbnailUri }}
+        contentFit="contain"
+        placeholderContentFit="contain"
+        recyclingKey={uri}
         // Fading from the thumbnail to the same picture would make it blink.
         transition={thumbnailUri === undefined ? 150 : 0}
-        style={[styles.garment, place]}
+        accessible={accessibilityLabel !== undefined}
+        accessibilityRole="image"
         accessibilityLabel={accessibilityLabel}
+        style={[
+          styles.garment,
+          placeInFrame(cutout, CATEGORY_INFO[category].frame, width),
+          dimmed && styles.dimmed,
+        ]}
       />
     </View>
   );
 }
 
-/** Soft light that fills its parent and fades out before the edges, so no box shows. */
-export function FrameBackdrop() {
+/** Fills its parent with the one colour on which both black and white clothes stand out. */
+export function GarmentTile() {
   const { colors } = useTheme();
-  const halo = colors.cutoutHalo;
-  const clear = `${halo.slice(0, 7)}00`;
-  return (
-    <View
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        {
-          backgroundImage: `radial-gradient(ellipse closest-side at center, ${halo} 0%, ${halo} 60%, ${clear} 100%)`,
-        },
-      ]}
-    />
-  );
+  return <View style={[StyleSheet.absoluteFill, styles.tile, { backgroundColor: colors.garmentTile }]} />;
 }
 
 const styles = StyleSheet.create({
+  tile: { borderRadius: radius.md },
   garment: { position: 'absolute' },
+  dimmed: { opacity: 0.45 },
 });

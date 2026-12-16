@@ -36,6 +36,10 @@ describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
   });
 
+  test.each([['black', '#1A1A1C'], ['white', '#F5F3EE']])('%s clothes stand out on the tile', (_, garment) => {
+    expect(contrast(garment, palettes[scheme].garmentTile)).toBeGreaterThanOrEqual(1.6);
+  });
+
   test('halo has an alpha channel to fade', () => {
     expect(palettes[scheme].cutoutHalo).toMatch(/^#[0-9A-F]{8}$/i);
   });

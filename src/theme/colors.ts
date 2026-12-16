@@ -14,6 +14,7 @@ export const palettes: Record<ColorScheme, Colors> = {
     accent: '#B4C1D1',
     onAccent: '#0B0B0C',
     danger: '#FF8A80',
+    garmentTile: '#4A4A4C',
     cutoutHalo: '#FFFFFF42',
   },
   light: {
@@ -25,6 +26,7 @@ export const palettes: Record<ColorScheme, Colors> = {
     accent: '#3F5268',
     onAccent: '#FFFFFF',
     danger: '#B3261E',
+    garmentTile: '#C0C0BD',
     cutoutHalo: '#0000001F',
   },
 };

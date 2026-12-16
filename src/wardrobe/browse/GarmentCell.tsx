@@ -22,15 +22,13 @@ export const GarmentCell = memo(function GarmentCell({ garment, width, onPress }
       onPress={() => onPress(garment)}
       style={({ pressed }) => ({ width, opacity: pressed ? 0.6 : 1 })}
     >
-      <View style={status !== 'available' && styles.away}>
-        <FramedGarment
-          uri={resolveUri(photo.thumbnailPath)}
-          cutout={photo}
-          category={category}
-          width={width}
-          halo="backdrop"
-        />
-      </View>
+      <FramedGarment
+        uri={resolveUri(photo.thumbnailPath)}
+        cutout={photo}
+        category={category}
+        width={width}
+        dimmed={status !== 'available'}
+      />
       {status === 'available' ? null : <StatusTag status={status} />}
     </Pressable>
   );
@@ -56,7 +54,6 @@ function StatusTag({ status }: { status: Exclude<Status, 'available'> }) {
 }
 
 const styles = StyleSheet.create({
-  away: { opacity: 0.45 },
   tagLine: { position: 'absolute', left: spacing.xs, right: spacing.xs, bottom: spacing.xs, alignItems: 'center' },
   tag: {
     flexDirection: 'row',

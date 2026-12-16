@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { ThemeProvider } from '@/theme';
+import { palettes, ThemeProvider } from '@/theme';
 
 import { CATEGORY_INFO } from '../../categories';
 import { FramedGarment } from '../../FramedGarment';
@@ -12,10 +12,6 @@ jest.mock('expo-sqlite/kv-store', () => ({
   default: { getItemSync: () => null, setItemSync: () => {} },
 }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
-
-const { default: processBackgroundImage } = jest.requireActual<{
-  default: (gradient: unknown) => unknown[];
-}>('react-native/Libraries/StyleSheet/processBackgroundImage');
 
 type Node = { props: { style?: unknown }; children?: unknown[] | null };
 
@@ -29,9 +25,9 @@ function stylesIn(node: unknown): Record<string, unknown>[] {
 
 const cutout = { width: 900, height: 500 };
 
-async function styles(halo?: 'full' | 'backdrop' | 'glow') {
+async function styles(tile?: boolean) {
   await render(
-    <FramedGarment uri="file:///a.webp" cutout={cutout} category="shoes" width={300} halo={halo} />,
+    <FramedGarment uri="file:///a.webp" cutout={cutout} category="shoes" width={300} tile={tile} />,
     { wrapper: ThemeProvider },
   );
   return stylesIn(screen.toJSON());
@@ -51,16 +47,8 @@ test('draws the image exactly at its place in the frame', async () => {
   }
 });
 
-test('grids get the backdrop without the slow glow', async () => {
-  const grid = await styles('backdrop');
-  expect(grid.some((style) => style.shadowRadius)).toBe(false);
-  const gradient = grid.find((style) => style.backgroundImage)?.backgroundImage;
-  // React Native drops a gradient that it cannot parse without any warning.
-  expect(processBackgroundImage(gradient)).toHaveLength(1);
-});
-
-test('pager pages glow over a backdrop that does not move', async () => {
-  const page = await styles('glow');
-  expect(page.some((style) => style.shadowRadius)).toBe(true);
-  expect(page.some((style) => style.backgroundImage)).toBe(false);
+test('lies on a tile, unless the pager already shows one', async () => {
+  const onTile = (style: Record<string, unknown>) => style.backgroundColor === palettes.dark.garmentTile;
+  expect((await styles()).some(onTile)).toBe(true);
+  expect((await styles(false)).some(onTile)).toBe(false);
 });

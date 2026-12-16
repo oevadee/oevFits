@@ -9,7 +9,9 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
-import { FrameBackdrop, FramedGarment } from '../FramedGarment';
+import { radius } from '@/theme';
+
+import { FramedGarment, GarmentTile } from '../FramedGarment';
 import { FRAME_RATIO } from '../framing';
 import { resolveUri } from '../storage';
 import type { Garment } from '../types';
@@ -20,11 +22,12 @@ type Props = {
   pages: Garment[];
   /** Page on screen. */
   index: number;
+  /** Of the panel, which is also one page. */
   width: number;
   onShow: (id: string) => void;
 };
 
-/** Swipes through garments in one fixed area. The light stays put; only the garments move. */
+/** Swipes through garments over one fixed panel. Only the garments move. */
 export function GarmentPager({ pages, index, width, onShow }: Props) {
   const list = useRef<FlatList<Garment>>(null);
   // The page the list is scrolled to, which lags behind `index` after a delete or an action.
@@ -68,11 +71,9 @@ export function GarmentPager({ pages, index, width, onShow }: Props) {
         ...(previous ? [{ name: 'previous', label: 'Previous garment' }] : []),
       ]}
       onAccessibilityAction={act}
-      style={{ width, height: width / FRAME_RATIO }}
+      style={[styles.panel, { width, height: width / FRAME_RATIO }]}
     >
-      <View style={StyleSheet.absoluteFill}>
-        <FrameBackdrop />
-      </View>
+      <GarmentTile />
       <FlatList
         ref={list}
         testID="garment-pager"
@@ -98,10 +99,15 @@ export function GarmentPager({ pages, index, width, onShow }: Props) {
             cutout={item.photo}
             category={item.category}
             width={width}
-            halo="glow"
+            tile={false}
           />
         )}
       />
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Garments slide in from behind the edge of the panel.
+  panel: { alignSelf: 'center', overflow: 'hidden', borderRadius: radius.md },
+});
