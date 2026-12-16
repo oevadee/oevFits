@@ -2,10 +2,7 @@
 
 A personal iPhone wardrobe app: photograph your clothes, get daily outfit suggestions, rate what you wore.
 
-**Current stage: phase 0.** The app is a small "cutout lab" that answers two questions before the real app gets built:
-
-1. Does on-device background removal work well enough on real clothes? Goal: at least 80% of 20 to 30 garments are worth keeping.
-2. Does the app's data survive the weekly reinstall that a free Apple account needs?
+**Current stage: phase 1.** A fully offline wardrobe: a guided camera with an outline per category, browsing and swiping by category, editing, and a backup export. Daily outfit suggestions come next.
 
 ## What you need
 
@@ -34,12 +31,14 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 
 **Do not delete the app first. Deleting it erases its data.** Keep the same bundle ID and team every time.
 
-## Run the phase 0 test
+## Add your clothes
 
-1. Add 20 to 30 garments. Include white on a light surface, black, patterned, on a hanger, and shoes.
-2. Mark each cutout as keep, needs fixing or reject.
-3. Check the score on the main screen.
-4. After 7 days, reinstall over the app and open **Settings**. Your garments should all be there with no missing files.
+1. Pick a category and line the garment up with the outline.
+2. Use a plain surface in a contrasting colour, in even light, shooting straight down.
+3. Tap **Save and add another** to stay in the same category.
+4. Go to **Settings > Export backup** after every batch. Until cloud sync arrives, the phone holds the only copy. The app cannot restore a backup yet.
+
+The phase 0 test screens are still there, under **Settings > Cutout lab**.
 
 Background removal does not run in the iOS simulator. The simulator uses a stand-in shape so you can still work on screens.
 
