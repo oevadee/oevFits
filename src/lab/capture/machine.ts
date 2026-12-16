@@ -8,8 +8,9 @@ export type PickProblem = 'permission-denied' | 'camera-unavailable' | 'picker-f
 export type Photo = { uri: string; source: Source };
 export type Draft = { verdict: Verdict | null; scenario: Scenario; note: string };
 
-type Selection = { photo: Photo; analysis: AnalyzeResult; selected: number[] };
-type Reviewed = Selection & { render: RenderResult; draft: Draft };
+/** The draft travels along, so choosing other objects does not lose the verdict or note. */
+type Selection = { photo: Photo; analysis: AnalyzeResult; selected: number[]; draft: Draft };
+type Reviewed = Selection & { render: RenderResult };
 
 /**
  * `run` names the async job a state is waiting for. Results carry the run they were started
@@ -78,7 +79,7 @@ export function reduce(state: CaptureState, event: CaptureEvent): CaptureState {
       const { analysis } = event;
       const selected = analysis.instances.map((instance) => instance.id);
       if (selected.length === 0) return { step: 'empty', run, photo, analysis };
-      return { step: selected.length === 1 ? 'rendering' : 'select', run, photo, analysis, selected };
+      return { step: selected.length === 1 ? 'rendering' : 'select', run, photo, analysis, selected, draft: EMPTY_DRAFT };
     }
 
     case 'toggled': {
@@ -106,7 +107,6 @@ export function reduce(state: CaptureState, event: CaptureEvent): CaptureState {
         step: 'review',
         run,
         render: event.render,
-        draft: EMPTY_DRAFT,
         saveError: null,
       };
 
@@ -121,7 +121,6 @@ export function reduce(state: CaptureState, event: CaptureEvent): CaptureState {
         step: 'saving',
         run,
         render: state.render,
-        draft: state.draft,
         another: event.another,
       };
 
@@ -141,7 +140,6 @@ export function reduce(state: CaptureState, event: CaptureEvent): CaptureState {
             step: 'review',
             run,
             render: state.render,
-            draft: state.draft,
             saveError: event.message,
           };
         default:
@@ -155,8 +153,14 @@ export function reduce(state: CaptureState, event: CaptureEvent): CaptureState {
   }
 }
 
-function selectionOf({ photo, analysis, selected }: Selection): Selection {
-  return { photo, analysis, selected };
+function selectionOf({ photo, analysis, selected, draft }: Selection): Selection {
+  return { photo, analysis, selected, draft };
+}
+
+/** True when leaving would lose something the user would have to redo. */
+export function hasUnsavedWork(state: CaptureState): boolean {
+  if (state.step === 'review' || state.step === 'saving') return true;
+  return 'draft' in state && (state.draft.verdict !== null || state.draft.note.trim() !== '');
 }
 
 /** The native session a state still needs, if any. */

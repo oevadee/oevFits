@@ -1,4 +1,4 @@
-import { initialState, reduce, sessionOf, type CaptureEvent, type CaptureState } from '../machine';
+import { hasUnsavedWork, initialState, reduce, sessionOf, type CaptureEvent, type CaptureState } from '../machine';
 import { analysis, rendered } from '../testFixtures';
 
 /** Fills in the current run, as the controller does for results that arrive in time. */
@@ -113,6 +113,18 @@ describe('review', () => {
   it('goes back to selection only when there was a choice', () => {
     expect(play([...reviewed(1, 2), { type: 'reselect' }])).toMatchObject({ step: 'select', selected: [1, 2] });
     expect(play([...reviewed(1), { type: 'reselect' }]).step).toBe('review');
+  });
+
+  it('keeps the verdict and note while other objects are chosen', () => {
+    const draft = { verdict: 'fix', scenario: 'black', note: 'sleeve cut off' } as const;
+    const reselecting: Step[] = [...reviewed(1, 2), { type: 'edited', change: draft }, { type: 'reselect' }];
+    expect(hasUnsavedWork(play(reselecting))).toBe(true);
+    const again: Step = (run) => ({ type: 'rendered', run, render: rendered });
+    expect(play([...reselecting, { type: 'confirmed' }, again])).toMatchObject({ step: 'review', draft });
+  });
+
+  it('has nothing to lose before the first review', () => {
+    expect(hasUnsavedWork(play(analyzed(1, 2)))).toBe(false);
   });
 });
 

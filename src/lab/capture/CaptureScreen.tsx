@@ -9,7 +9,7 @@ import { spacing, useTheme } from '@/theme';
 
 import type { CaptureController } from './controller';
 import { GarmentPreview } from './GarmentPreview';
-import type { CaptureState, Source } from './machine';
+import { hasUnsavedWork, type CaptureState, type Source } from './machine';
 import { PICK_MESSAGES } from './messages';
 import { ObjectPicker } from './ObjectPicker';
 import { useCapture } from './useCapture';
@@ -39,9 +39,9 @@ export function CaptureScreen() {
   const { step } = state;
   const title = TITLES[step];
 
-  const allowLeaving = usePreventRemove(step === 'review' || step === 'saving', ({ repeat }) => {
+  const allowLeaving = usePreventRemove(hasUnsavedWork(state), ({ repeat }) => {
     // While saving there is nothing to ask: the screen closes or resets by itself.
-    if (step !== 'review') return;
+    if (step === 'saving') return;
     confirmDiscard(() => {
       capture.reset();
       repeat();
