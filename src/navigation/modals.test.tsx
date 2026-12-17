@@ -31,6 +31,9 @@ jest.mock('@/wardrobe/storage', () => {
     useGarment: () => ({ garment, loading: false, error: null }),
   };
 });
+jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
+jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
+jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
 }));
@@ -45,8 +48,9 @@ const Empty = () => null;
 const routes = {
   _layout: RootLayout, '(tabs)/_layout': TabsLayout,
   '(tabs)/(today)/_layout': TodayLayout, '(tabs)/(today)/index': Empty,
+  '(tabs)/history/_layout': () => null, '(tabs)/history/index': () => null,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Empty,
-  weather: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
+  'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
   settings: Empty,
 };
 
