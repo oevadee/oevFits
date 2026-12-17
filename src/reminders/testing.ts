@@ -2,6 +2,7 @@ import type { NotificationRequestInput, NotificationResponse } from 'expo-notifi
 
 // An in-memory stand-in for 'expo-notifications'. Like iOS it keeps one request per identifier.
 let waiting = new Map<string, NotificationRequestInput>();
+let delivered: NotificationRequestInput[] = [];
 let granted = false;
 let answer = true;
 let last: NotificationResponse | null = null;
@@ -10,6 +11,12 @@ const asked = { count: 0, scheduled: 0 };
 
 export const phone = {
   waiting: () => [...waiting.values()],
+  delivered: () => delivered,
+  /** Its time has come. */
+  deliver: () => {
+    delivered = phone.waiting();
+    waiting = new Map();
+  },
   asked,
   /** What the owner has allowed, and what they say when asked. */
   allow: (now: boolean, whenAsked = now) => {
@@ -18,6 +25,7 @@ export const phone = {
   },
   reset: () => {
     waiting = new Map();
+    delivered = [];
     last = null;
     taps.clear();
     asked.count = 0;
@@ -59,6 +67,10 @@ export const notifications = {
   cancelScheduledNotificationAsync: async (identifier: string) => {
     await aMoment();
     waiting.delete(identifier);
+  },
+  getPresentedNotificationsAsync: async () => delivered.map((request) => ({ date: 1, request })),
+  dismissNotificationAsync: async (identifier: string) => {
+    delivered = delivered.filter((request) => request.identifier !== identifier);
   },
   addNotificationResponseReceivedListener: (listener: (response: NotificationResponse) => void) => {
     taps.add(listener);

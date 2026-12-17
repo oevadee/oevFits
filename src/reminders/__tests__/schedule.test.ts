@@ -130,6 +130,19 @@ test('leaves the notifications of others alone, and says nothing personal', asyn
   expect(texts).toEqual(['Your outfits for today are ready', 'How was today\u2019s outfit?']);
 });
 
+test('takes a delivered question away once that day is rated, and not before', async () => {
+  resetRatings([worn]);
+  await syncReminders();
+  phone.deliver();
+  clock('20:30');
+  await syncReminders();
+  expect(phone.delivered()).toHaveLength(1);
+  await ratingStorage.saveRating(worn.wearId, rated());
+  jest.setSystemTime(new Date('2026-12-18T08:00:00'));
+  await syncReminders();
+  expect(phone.delivered()).toEqual([]);
+});
+
 test('reads only its own targets', () => {
   expect(readTarget({ to: 'today', at: '7:30' })).toEqual({ to: 'today' });
   expect(readTarget({ to: 'rate', date: DAY })).toEqual({ to: 'rate', date: DAY });

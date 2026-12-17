@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { getWornDay } from '@/ratings/storage';
 import { calendarDate } from '@/weather';
 
-import { ID_PREFIX, planReminders, type PlannedReminder } from './plan';
+import { ID_PREFIX, planReminders, readTarget, type PlannedReminder } from './plan';
 import { getReminderSettings } from './settings';
 
 let running: Promise<void> | null = null;
@@ -20,6 +20,7 @@ export function syncReminders(): Promise<void> {
       again = false;
       try {
         await sync();
+        await dismissRated();
       } catch (error) {
         console.warn('Could not set the reminders', error);
       }
@@ -53,6 +54,16 @@ async function sync(): Promise<void> {
       content: { title, sound: 'default', data: { ...target, at } },
       trigger,
     });
+  }
+}
+
+/** A question that has been answered should not stay on the lock screen. */
+async function dismissRated(): Promise<void> {
+  for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
+    const target = request.identifier.startsWith(ID_PREFIX) ? readTarget(request.content.data) : null;
+    if (target?.to === 'rate' && (await getWornDay(target.date))?.rating) {
+      await Notifications.dismissNotificationAsync(request.identifier);
+    }
   }
 }
 
