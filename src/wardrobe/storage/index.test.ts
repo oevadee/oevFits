@@ -229,6 +229,18 @@ it('tells listeners about real changes only, until they unsubscribe', async () =
   expect(listener).toHaveBeenCalledTimes(3);
 });
 
+it('makes every change newer than what it changes, also after the clock was set back', async () => {
+  const { id } = await storage.addGarment(makeInput());
+  const db = await (require('@/db/db') as typeof import('@/db/db')).getDb();
+  await db.execAsync('UPDATE garments SET updated_at = 9000000000000; UPDATE garment_photos SET updated_at = 9000000000000');
+  await storage.updateGarment(id, { note: 'x' });
+  await storage.deleteGarment(id);
+  expect(sql('SELECT updated_at, deleted_at FROM garments UNION ALL SELECT updated_at, deleted_at FROM garment_photos')).toEqual([
+    { updated_at: 9000000000002, deleted_at: 9000000000002 },
+    { updated_at: 9000000000001, deleted_at: 9000000000001 },
+  ]);
+});
+
 describe('sweepOrphans', () => {
   const makeFolder = (ageHours: number, ...path: string[]) => {
     mkdirSync(docs('garments', ...path), { recursive: true });
@@ -266,6 +278,23 @@ describe('sweepOrphans', () => {
     await storage.sweepOrphans();
     expect(folders(id).sort()).toEqual([currentId, 'recent'].sort());
     expect(await storage.getMissingPhotoCount()).toBe(0);
+  });
+
+  it('keeps older photos while the current one is still arriving from the cloud', async () => {
+    const { id, photo } = await storage.addGarment(makeInput());
+    const photoId = photo.cutoutPath.split('/')[2] ?? '';
+    const db = await (require('@/db/db') as typeof import('@/db/db')).getDb();
+    const { markPhoto } = require('./marks') as typeof import('./marks');
+    makeFolder(48, id, 'older');
+    rmSync(docs(photo.cutoutPath));
+    await markPhoto(db, photoId, 'arriving');
+    await storage.sweepOrphans();
+    expect(folders(id).sort()).toEqual([photoId, 'older'].sort());
+    expect(await storage.getMissingPhotoCount()).toBe(0);
+    await markPhoto(db, photoId, null);
+    await storage.sweepOrphans();
+    expect(folders(id)).toEqual([photoId]);
+    expect(await storage.getMissingPhotoCount()).toBe(1);
   });
 
   it('deletes the files of the old cutout lab, and nothing else', async () => {

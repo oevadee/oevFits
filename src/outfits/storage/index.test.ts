@@ -163,3 +163,21 @@ it('tells listeners about real changes only', async () => {
   await storage.rejectOutfit(a);
   expect(listener).toHaveBeenCalledTimes(3);
 });
+
+it('makes every change newer than what it changes, also after the clock was set back', async () => {
+  const [a = '', b = ''] = await save(DAY, 'a', 'b');
+  const versions = () => sql(`SELECT id, MAX(updated_at, COALESCE(deleted_at, 0)) AS at FROM outfits
+    UNION ALL SELECT id, MAX(updated_at, COALESCE(deleted_at, 0)) FROM wears ORDER BY id`);
+  await sql('UPDATE outfits SET updated_at = 9000000000000');
+  await storage.chooseOutfit(a, null);
+  await sql('UPDATE wears SET updated_at = 9000000000000');
+  await storage.chooseOutfit(b, null);
+  await storage.rejectOutfit(a);
+  const at = Object.fromEntries((await versions()).map((row) => [row.id, row.at]));
+  expect(at[a]).toBe(9000000000003);
+  expect(at[b]).toBe(9000000000001);
+  expect(Object.values(at)).toContain(9000000000001);
+  await storage.restoreRejected();
+  await storage.saveDayOutfits(DAY, [], 'replace');
+  expect(await versions()).toContainEqual({ id: a, at: 9000000000005 });
+});

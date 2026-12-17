@@ -1,6 +1,7 @@
 import { createChanges } from '@/db/changes';
 import { getDb } from '@/db/db';
 import { createId } from '@/db/id';
+import { NEXT_VERSION } from '@/db/version';
 import type { DayWeather } from '@/weather/types';
 
 import type { DayOutfit, OutfitHistory, OutfitPlan } from '../types';
@@ -27,7 +28,7 @@ export async function saveDayOutfits(
   const day = await db.transaction(async (tx) => {
     if (mode === 'replace') {
       await tx.runAsync(
-        `UPDATE outfits SET deleted_at = ?, updated_at = ?
+        `UPDATE outfits SET deleted_at = ${NEXT_VERSION}, updated_at = ${NEXT_VERSION}
          WHERE date = ? AND outcome = 'shown' AND deleted_at IS NULL`,
         [now, now, date],
       );
@@ -118,7 +119,8 @@ export async function countRejected(): Promise<number> {
 /** Takes back every "Not for me", those of today included. */
 export async function restoreRejected(): Promise<void> {
   const { changes } = await (await getDb()).runAsync(
-    "UPDATE outfits SET outcome = 'shown', updated_at = ? WHERE outcome = 'rejected' AND deleted_at IS NULL",
+    `UPDATE outfits SET outcome = 'shown', updated_at = ${NEXT_VERSION}
+     WHERE outcome = 'rejected' AND deleted_at IS NULL`,
     [Date.now()],
   );
   if (changes > 0) notify();

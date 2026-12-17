@@ -1,4 +1,5 @@
 import type { SqlDb, SqlValue } from '@/db/sql';
+import { NEXT_VERSION } from '@/db/version';
 
 import {
   CATEGORIES, PATTERNS, SEASONS, STATUSES,
@@ -136,7 +137,7 @@ export async function updateDetails(
     return value === undefined ? [] : [{ column: DETAIL_COLUMNS[key], value: toSql(value) }];
   });
   const { changes } = await db.runAsync(
-    `UPDATE garments SET ${['updated_at', ...values.map((v) => v.column)].map((c) => `${c} = ?`).join(', ')}
+    `UPDATE garments SET ${[`updated_at = ${NEXT_VERSION}`, ...values.map((v) => `${v.column} = ?`)].join(', ')}
      WHERE id = ? AND deleted_at IS NULL`,
     [now, ...values.map((v) => v.value), id],
   );
@@ -206,16 +207,18 @@ export async function retirePhoto(
     [garmentId],
   );
   if (!row) return null;
-  await db.runAsync('UPDATE garment_photos SET deleted_at = ?, updated_at = ? WHERE id = ?', [
-    now, now, row.id,
-  ]);
+  await db.runAsync(
+    `UPDATE garment_photos SET deleted_at = ${NEXT_VERSION}, updated_at = ${NEXT_VERSION} WHERE id = ?`,
+    [now, now, row.id],
+  );
   return row.id;
 }
 
 /** Returns false when there is no such garment. */
 export async function softDeleteGarment(db: SqlDb, id: string, now: number): Promise<boolean> {
   const { changes } = await db.runAsync(
-    'UPDATE garments SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+    `UPDATE garments SET deleted_at = ${NEXT_VERSION}, updated_at = ${NEXT_VERSION}
+     WHERE id = ? AND deleted_at IS NULL`,
     [now, now, id],
   );
   return changes > 0;

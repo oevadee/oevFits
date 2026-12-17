@@ -1,4 +1,5 @@
 import type { SqlDb } from '@/db/sql';
+import { NEXT_VERSION } from '@/db/version';
 
 import { OUTFIT_SLOTS, type DayOutfit, type OutfitItem, type ScoreBreakdown } from '../types';
 
@@ -77,7 +78,7 @@ export async function selectDay(db: SqlDb, date: string): Promise<DayOutfit[]> {
 export async function setOutcome(
   db: SqlDb, id: string, outcome: Outcome, now: number,
 ): Promise<void> {
-  await db.runAsync('UPDATE outfits SET outcome = ?, updated_at = ? WHERE id = ?', [outcome, now, id]);
+  await db.runAsync(`UPDATE outfits SET outcome = ?, updated_at = ${NEXT_VERSION} WHERE id = ?`, [outcome, now, id]);
 }
 
 /** Takes back what was worn on a date. The outfit counts as offered again. */
@@ -87,7 +88,10 @@ export async function clearWear(db: SqlDb, date: string, now: number): Promise<b
     [date],
   );
   if (!wear) return false;
-  await db.runAsync('UPDATE wears SET deleted_at = ?, updated_at = ? WHERE id = ?', [now, now, wear.id]);
+  await db.runAsync(
+    `UPDATE wears SET deleted_at = ${NEXT_VERSION}, updated_at = ${NEXT_VERSION} WHERE id = ?`,
+    [now, now, wear.id],
+  );
   await setOutcome(db, wear.outfit_id, 'shown', now);
   return true;
 }

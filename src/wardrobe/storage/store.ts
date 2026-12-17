@@ -7,6 +7,7 @@ import { STATUSES, type Category, type Garment, type GarmentDetails, type Garmen
 import { garmentDir, photoDir, storePhoto } from './files';
 import { createMatcher, DEFAULT_STATUSES, type GarmentFilter } from './filter';
 import { photoPaths } from './manifest';
+import { listPhotoMarks } from './marks';
 import {
   emptyCounts,
   insertGarment,
@@ -122,8 +123,10 @@ export async function countGarments(
   return counts;
 }
 
-/** How many photo files of saved garments are gone. Each garment has three. */
+/** How many photo files of saved garments are gone. Each garment has three. Those on their way from the cloud are not. */
 export async function getMissingPhotoCount(): Promise<number> {
   const garments = await listGarments({ statuses: [...STATUSES] });
-  return countMissing(photoPaths(garments));
+  const marks = await listPhotoMarks(await getDb());
+  const isArriving = ({ photo }: Garment) => marks.get(photo.cutoutPath.split('/')[2] ?? '') === 'arriving';
+  return countMissing(photoPaths(garments.filter((garment) => !isArriving(garment))));
 }
