@@ -1,7 +1,8 @@
 import type { Garment } from '@/wardrobe/types';
 
+import { dayNumber } from '../../engine';
 import { garment, weather } from '../../engine/testing';
-import { layOut } from '../layout';
+import { layOut, touchAreas } from '../layout';
 import { colourName, phrase, spokenName } from '../names';
 import { reason } from '../reason';
 
@@ -17,27 +18,32 @@ const ago = (days: number, garmentIds: string[]) => ({
 });
 const say = (garments: Garment[], feels: number, options: {
   worn?: ReturnType<typeof ago>[]; wet?: boolean; rare?: boolean; colour?: number; tooLight?: boolean;
+  /** 0 for the most notable reason, 1 for the next one. */
+  choice?: 0 | 1;
 } = {}) =>
   reason({
-    plan: { breakdown: { ...breakdown, colour: options.colour ?? 0.5 }, rare: options.rare ?? false },
+    plan: { breakdown: { ...breakdown, colour: options.colour ?? 0.9 }, rare: options.rare ?? false },
     garments, weather: weather(feels, { wet: options.wet ?? false }),
     history: { worn: options.worn ?? [], passed: [], rejected: [] }, tooLight: options.tooLight ?? false,
+    position: (dayNumber('2026-12-17') % 2) + (options.choice ?? 0),
   });
 
 test('says how the outfit fits the day, and one thing more', () => {
-  expect(say(outfit, 3, { worn: [ago(12, ['hoodie', 'shoes']), ago(8, ['tee'])] })).toBe(
-    'Warm enough for 3 degrees, and you have not worn the grey hoodie for 12 days.',
+  const worn = [ago(12, ['hoodie', 'shoes']), ago(8, ['tee'])];
+  expect(say(outfit, 5, { worn })).toBe(
+    'Warm enough for 5 degrees, and you have not worn the grey hoodie for 12 days.',
   );
-  expect(say(outfit, 3, { worn: [ago(3, ['hoodie'])], colour: 0.9 })).toBe(
-    'Warm enough for 3 degrees, and the colours go well together.',
+  // The next day, or on the next page, another reason or none.
+  expect(say(outfit, 5, { worn, colour: 1, choice: 1 })).toBe(
+    'Warm enough for 5 degrees, and the colours go well together.',
   );
-  const jacket = garment('parka', 'jacket', { warmth: 4 });
-  expect(say([jacket, ...outfit.slice(1)], 1)).toBe('Warm enough for 1 degree.');
+  expect(say(outfit, 5, { worn: [ago(1, ['tee']), ago(12, ['hoodie'])], choice: 1 })).toBe('Warm enough for 5 degrees.');
+  expect(say(outfit, 5, { worn: [ago(3, ['hoodie'])] })).toMatch(/and it is nothing you wore in the last two days\.$/);
 });
 
-test('is honest about clothes that are too light or too warm', () => {
-  expect(say(outfit, -15, { tooLight: true })).toBe('One of your warmest for \u221215 degrees.');
-  expect(say(outfit.slice(1), 2)).toBe('A little light for 2 degrees.');
+test('is honest about clothes that are too light or too warm, and about the colours', () => {
+  expect(say(outfit, -15, { tooLight: true })).toBe('Your warmest clothes, but still light for \u221215 degrees.');
+  expect(say(outfit, 1)).toBe('A little light for 1 degree.');
   expect(say(outfit.slice(1), 22)).toBe('On the warm side for 22 degrees.');
   expect(say(outfit.slice(2), 24)).toBe('Light enough for 24 degrees.');
 });
@@ -68,7 +74,7 @@ test('every garment of an outfit fits on the tile, and none is covered', () => {
   for (const garments of [outfit, outfit.slice(1), outfit.slice(2), [...extra, ...outfit], summer]) {
     const placed = layOut(garments, tile);
     expect(placed).toHaveLength(garments.length);
-    placed.forEach(({ touch: t }, index) => {
+    placed.forEach(({ shape: t }, index) => {
       expect(Math.min(t.left, t.top)).toBeGreaterThanOrEqual(0);
       expect(t.left + t.width).toBeLessThanOrEqual(tile.width);
       expect(t.top + t.height).toBeLessThanOrEqual(tile.height);
@@ -76,9 +82,18 @@ test('every garment of an outfit fits on the tile, and none is covered', () => {
       const free = Array.from({ length: 400 }, (_, i) => ({
         x: t.left + ((i % 20) + 0.5) * (t.width / 20), y: t.top + (Math.floor(i / 20) + 0.5) * (t.height / 20),
       })).filter(({ x, y }) =>
-        placed.slice(index + 1).every(({ touch: o }) =>
+        placed.slice(index + 1).every(({ shape: o }) =>
           x < o.left || x > o.left + o.width || y < o.top || y > o.top + o.height));
       expect(free.length / 400).toBeGreaterThan(0.45);
     });
   }
+});
+
+test('garments are read and tapped from top to bottom', () => {
+  const placed = layOut([garment('beanie', 'beanie'), ...outfit], { width: 358, height: 410 });
+  const areas = touchAreas(placed);
+  expect(areas.map(({ garment: { id } }) => id)).toEqual(['beanie', 'jacket', 'hoodie', 'tee', 'jeans', 'shoes']);
+  const [tee, jeans] = [areas[3]!.area, areas[4]!.area];
+  expect(jeans.top).toBeGreaterThanOrEqual(tee.top + tee.height - 0.001);
+  expect(jeans.height).toBeGreaterThan(44);
 });

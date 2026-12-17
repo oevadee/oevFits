@@ -11,6 +11,7 @@ import Wardrobe from '@/app/(tabs)/wardrobe/index';
 import AddRoute from '@/app/add';
 import WeatherRoute from '@/app/weather';
 import { resetOutfits, stored } from '@/outfits/today/testing';
+import { setManualWeather } from '@/weather';
 
 // The real navigator with the real screens; only the phone and the database are stand-ins.
 
@@ -75,8 +76,11 @@ it('opens on Today, and chooses an outfit after saying how it feels outside', as
 });
 
 it('opens a garment and the weather above the tabs, and comes back', async () => {
+  setManualWeather('cold');
   const user = await start();
-  await user.press((await screen.findAllByRole('button', { name: 'Hoodie' }))[0]!);
+  // Both tabs are mounted, and the wardrobe has a hoodie too.
+  const garments = await screen.findAllByHintText('Opens this garment');
+  await user.press(garments.find(({ props }) => props.accessibilityLabel === 'Hoodie')!);
   expect(screen).toHavePathname('/garment/hoodie');
   await act(async () => router.back());
   expect(screen).toHavePathname('/');

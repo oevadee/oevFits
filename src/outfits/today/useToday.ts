@@ -14,7 +14,7 @@ const EVERY_STATUS = [...STATUSES];
 
 export function useToday() {
   const { date, weather, place, loading: weatherLoading, failed: weatherFailed } = useDayWeather();
-  const { garments, loading: garmentsLoading, error: garmentsError } = useGarments({ statuses: EVERY_STATUS });
+  const { garments, loading: garmentsLoading, error: garmentsError, retry: reloadGarments } = useGarments({ statuses: EVERY_STATUS });
   const count = useOutfitCount();
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [error, setError] = useState(false);
@@ -75,6 +75,7 @@ export function useToday() {
   // After midnight the old plan is not today's any more.
   const today = plan?.date === date ? plan : null;
   const failed = error || garmentsError !== null;
+  const changed = today?.basis != null && weather !== null && weatherChanged(today.basis, weather);
   return {
     weather,
     place,
@@ -86,8 +87,14 @@ export function useToday() {
     failed,
     busy,
     /** The outfits were made for other weather. */
-    outdated: today?.basis != null && !today.chosen && weather !== null && weatherChanged(today.basis, weather),
-    retry: () => void run('fill'),
+    outdated: changed,
+    tooLight: today?.basis?.tooLight === true && !changed,
+    retry: () => {
+      setError(false);
+      // Outfits follow as soon as the garments are there.
+      if (garmentsError !== null) reloadGarments();
+      else void run('fill');
+    },
     showOthers: () => act(() => run('more')),
     startAgain: () => act(() => run('restart')),
     wear: (outfit: DayOutfit) => act(() => chooseOutfit(outfit.id, weather)),

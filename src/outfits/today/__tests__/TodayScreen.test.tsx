@@ -1,4 +1,5 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
 import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
@@ -9,6 +10,7 @@ import { resetOutfits, storage, stored } from '../testing';
 import { TodayScreen } from '../TodayScreen';
 
 const mockNavigate = jest.fn();
+const mockState = { error: null as string | null, retry: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('@/outfits/storage', () => jest.requireActual('../testing').storage);
 // The real hook keeps its list until something changes, and so must this one.
@@ -20,7 +22,7 @@ jest.mock('@/wardrobe/storage', () => {
     useGarments: (filter: object) => {
       const result = actual.useGarments(filter);
       const garments = useMemo(() => result.garments, [JSON.stringify(result.garments)]);
-      return { ...result, garments };
+      return { ...result, garments, error: mockState.error, retry: mockState.retry };
     },
   };
 });
@@ -50,11 +52,19 @@ async function open(garments = clothes) {
   return userEvent.setup();
 }
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
+/** Changes to clothes or weather, and time for the storage to follow. */
+const change = async (work: () => void) => {
+  await act(async () => {
+    work();
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  });
+};
 const ids = () => stored().map(({ id }) => id);
 
 beforeEach(() => {
   resetOutfits();
   mockNavigate.mockClear();
+  mockState.error = null;
   setManualWeather('cold');
 });
 
@@ -74,10 +84,10 @@ test('keeps the shown outfits when clothes are added, and replaces one that went
   await open();
   await button('Wear this');
   const before = ids();
-  await act(async () => setGarments([...clothes, item('Tee D', 'tshirt')]));
+  await change(() => setGarments([...clothes, item('Tee D', 'tshirt')]));
   expect(ids()).toEqual(before);
   const worn = stored()[0]!.items.find(({ slot }) => slot === 'base')!.garmentId;
-  await act(async () => setGarments(clothes.map((g) => (g.id === worn ? { ...g, status: 'laundry' } : g))));
+  await change(() => setGarments(clothes.map((g) => (g.id === worn ? { ...g, status: 'laundry' } : g))));
   expect(ids().slice(0, 4)).toEqual(before);
   const added = stored().slice(4);
   expect(added.length).toBeGreaterThan(0);
@@ -87,20 +97,78 @@ test('keeps the shown outfits when clothes are added, and replaces one that went
 test('"Not for me" drops the outfit and brings another', async () => {
   const user = await open();
   await user.press(await button('Not for me'));
-  await button('Wear this');
+  await waitFor(() => expect(stored()).toHaveLength(5));
   expect(stored()[0]!.outcome).toBe('rejected');
-  expect(stored()).toHaveLength(5);
 });
 
-test('"Show others" adds new ones until there are none left', async () => {
+/** What VoiceOver reads for the page on screen. */
+const page = () => screen.getByLabelText(/^Outfit \d+ of \d+:/).props.accessibilityLabel as string;
+const namesOf = (index: number) => stored()[index]!.items.map(({ garmentId }) => garmentId);
+
+const position = () => screen.getByLabelText('Outfit').props.accessibilityValue.text as string;
+const { width } = Dimensions.get('window');
+/** What iOS reports when the list has stopped at a page. */
+const stopAt = (index: number) =>
+  fireEvent(screen.getByTestId('outfit-pager'), 'momentumScrollEnd', {
+    nativeEvent: { contentOffset: { x: index * width, y: 0 } },
+  });
+const chosen = () => stored().findIndex(({ outcome }) => outcome === 'chosen');
+
+test('"Show others" goes to the first new outfit, and wears that one', async () => {
   const user = await open();
-  for (let i = 0; i < 4 && !screen.queryByText('That is everything that fits today.'); i++) {
+  await button('Wear this');
+  expect(position()).toBe('1 of 4');
+  await user.press(await button('Show others'));
+  await waitFor(() => expect(position()).toMatch(/^5 of /));
+  await stopAt(4);
+  expect(position()).toBe(`5 of ${stored().length}`);
+  await user.press(await button('Wear this'));
+  await screen.findByText('Today\u2019s outfit');
+  expect(chosen()).toBe(4);
+});
+
+test('wears the outfit on screen when iOS stopped at another page', async () => {
+  const user = await open();
+  await user.press(await button('Show others'));
+  await waitFor(() => expect(position()).toMatch(/^5 of /));
+  await stopAt(3);
+  expect(position()).toMatch(/^4 of /);
+  await user.press(await button('Wear this'));
+  await screen.findByText('Today\u2019s outfit');
+  expect(chosen()).toBe(3);
+});
+
+test('stays with the outfit on screen when one before it goes', async () => {
+  const user = await open();
+  await button('Wear this');
+  await stopAt(3);
+  expect(position()).toBe('4 of 4');
+  const { id } = stored()[3]!;
+  await change(() => void storage.rejectOutfit(stored()[0]!.id));
+  expect(position()).toMatch(/^3 of /);
+  await user.press(await button('Wear this'));
+  await screen.findByText('Today\u2019s outfit');
+  expect(stored()[chosen()]!.id).toBe(id);
+});
+
+test('"Show others" ends when there are none left', async () => {
+  const user = await open();
+  for (let i = 0; i < 8 && !screen.queryByText('That is everything that fits today.'); i++) {
     await user.press(await button('Show others'));
+    await change(() => {});
   }
-  expect(await screen.findByText('That is everything that fits today.')).toBeTruthy();
+  expect(screen.getByText('That is everything that fits today.')).toBeTruthy();
   const keys = stored().map(({ items }) => items.map(({ garmentId }) => garmentId).join());
   expect(new Set(keys).size).toBe(keys.length);
-  expect(keys.length).toBeGreaterThan(4);
+});
+
+test('reads the outfit first, then its garments from top to bottom', async () => {
+  await open();
+  await button('Wear this');
+  const labels = within(screen.getByTestId('outfit-pager'))
+    .getAllByLabelText(/./)
+    .map(({ props }) => props.accessibilityLabel as string);
+  expect(labels).toEqual([page(), ...namesOf(0)]);
 });
 
 test('opens the garment that was tapped', async () => {
@@ -113,24 +181,30 @@ test('other weather asks first, and never changes the outfits by itself', async 
   const user = await open();
   await button('Wear this');
   const before = ids();
-  await act(async () => setManualWeather('hot'));
+  await change(() => setManualWeather('hot'));
   expect(ids()).toEqual(before);
   await user.press(await button('Update outfits'));
-  await button('Wear this');
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Update outfits' })).toBeNull());
   expect(ids().some((id) => before.includes(id))).toBe(false);
-  expect(screen.queryByRole('button', { name: 'Update outfits' })).toBeNull();
 });
 
-test('says when the warmest clothes are light', async () => {
+test('says when the warmest clothes are light, but nothing about them for other weather', async () => {
   setManualWeather('freezing');
   await open(clothes.map((g) => ({ ...g, warmth: 1 })));
-  expect(await screen.findByText('Your warmest clothes are light for today.')).toBeTruthy();
+  expect(await screen.findByText(/^Your warmest clothes, but still light for /)).toBeTruthy();
+  await change(() => setManualWeather('mild'));
+  expect(screen.getByText('The weather is different from when these were chosen.')).toBeTruthy();
+  expect(screen.queryByText(/ degrees?[,.]/)).toBeNull();
+  // Adding more does not make the first ones right for this weather.
+  await userEvent.setup().press(await button('Show others'));
+  await change(() => {});
+  expect(screen.getByRole('button', { name: 'Update outfits' })).toBeTruthy();
 });
 
 test('explains an empty day', async () => {
   const user = await open([]);
   expect(await screen.findByText('No clothes yet')).toBeTruthy();
-  await act(async () => setGarments([item('Tee', 'tshirt'), item('Boots', 'shoes', { status: 'laundry' })]));
+  await change(() => setGarments([item('Tee', 'tshirt'), item('Boots', 'shoes', { status: 'laundry' })]));
   expect(await screen.findByText('Your shoes are put away or out of season.')).toBeTruthy();
   await user.press(await button('Add pants'));
   expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/add', params: { category: 'pants' } });
@@ -150,4 +224,11 @@ test('offers to try again when saving fails', async () => {
   expect(await button('Wear this')).toBeTruthy();
   choose.mockRestore();
   jest.restoreAllMocks();
+});
+
+test('reads the garments again after they could not be loaded', async () => {
+  mockState.error = 'locked';
+  const user = await open();
+  await user.press(await button('Try again'));
+  expect(mockState.retry).toHaveBeenCalledTimes(1);
 });

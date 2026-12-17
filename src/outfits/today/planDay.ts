@@ -1,8 +1,10 @@
 import { getDayOutfits, getHistory, saveDayOutfits } from '@/outfits/storage';
+import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 import type { DayWeather } from '@/weather/types';
 
-import { isDetail, suggest } from '../engine';
+import { lookKey, suggest } from '../engine';
+import { coversBase } from '../engine/look';
 import type { DayOutfit, OutfitHistory, SuggestProblem } from '../types';
 import { readBasis, writeBasis, type Basis } from './basis';
 
@@ -27,8 +29,8 @@ export type DayPlan = {
   outfits: DayOutfit[];
   /** Why there are no more. Only known when more were needed. */
   problem: SuggestProblem | null;
-  /** How many were added just now. They are last in `outfits`. */
-  added: number;
+  /** The ones that were added just now, in order. */
+  addedIds: string[];
   basis: Basis | null;
   history: OutfitHistory;
 };
@@ -39,13 +41,22 @@ const idsOf = ({ items }: Pick<DayOutfit, 'items'>) => items.map(({ garmentId })
 export async function planDay({ date, garments, weather, count, mode }: PlanRequest): Promise<DayPlan> {
   const available = garments.filter(({ status }) => status === 'available');
   const ready = new Set(available.map(({ id }) => id));
-  const visible = (day: DayOutfit[]) => day.filter((outfit) => idsOf(outfit).every((id) => ready.has(id)));
+  const categories = new Map(garments.map(({ id, category }) => [id, category]));
+  const keyOf = (ids: string[]) => lookKey(ids, (id) => categories.get(id));
 
   const stored = await getDayOutfits(date);
-  const history = withoutMissingDetails(await getHistory(date), garments);
+  const past = await getHistory(date);
+  const rejected = new Set(past.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
+  // "Not for me" also takes away the same look with another T-shirt underneath.
+  const visible = (day: DayOutfit[]) =>
+    day.filter((outfit) => idsOf(outfit).every((id) => ready.has(id)) && !rejected.has(keyOf(idsOf(outfit))));
+  const clean = withoutUnseen(garments);
+  const history: OutfitHistory = {
+    worn: past.worn.map(clean), passed: past.passed.map(clean), rejected: past.rejected.map(clean),
+  };
   const plan: DayPlan = {
     date, chosen: stored.find(({ outcome }) => outcome === 'chosen') ?? null, outfits: visible(stored),
-    problem: null, added: 0, basis: readBasis(date), history,
+    problem: null, addedIds: [], basis: readBasis(date), history,
   };
   const wanted = mode === 'fill' ? count - plan.outfits.length : count;
   // The weather may still be that of yesterday, just after midnight.
@@ -53,17 +64,38 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
 
   const { outfits, problem, tooLight } = suggest({
     garments: available, weather, history, count: wanted, warmthOffset: 0, taste: {},
-    exclude: mode === 'restart' ? [] : stored.map(idsOf),
+    exclude: mode === 'restart' ? [] : stored.map((outfit) => clean({ date, garmentIds: idsOf(outfit) }).garmentIds),
   });
-  if (outfits.length === 0) return { ...plan, problem };
+  // After a restart the old outfits go, even when nothing takes their place.
+  if (outfits.length === 0 && mode !== 'restart') return { ...plan, problem };
   const day = await saveDayOutfits(date, outfits, mode === 'restart' ? 'replace' : 'append');
-  return { ...plan, outfits: visible(day), problem, added: outfits.length, basis: writeBasis(weather, tooLight) };
+  const before = new Set(stored.map(({ id }) => id));
+  return {
+    ...plan,
+    outfits: visible(day),
+    problem,
+    addedIds: day.filter(({ id }) => !before.has(id)).map(({ id }) => id),
+    // Outfits added later do not make the earlier ones fit other weather.
+    basis: mode === 'restart' || plan.outfits.length === 0 || plan.basis === null
+      ? writeBasis(weather, tooLight)
+      : plan.basis,
+  };
 }
 
-/** The engine compares outfits without socks and headwear, but cannot recognise those in the laundry. */
-function withoutMissingDetails(history: OutfitHistory, garments: Garment[]): OutfitHistory {
-  const details = new Set(garments.filter((g) => g.status !== 'available' && isDetail(g)).map(({ id }) => id));
-  const clean = (entries: OutfitHistory['worn']) =>
-    entries.map(({ date, garmentIds }) => ({ date, garmentIds: garmentIds.filter((id) => !details.has(id)) }));
-  return { worn: clean(history.worn), passed: clean(history.passed), rejected: clean(history.rejected) };
+/**
+ * The engine compares looks, and only knows garments that are available. So this leaves out what
+ * nobody sees and is away now: socks, headwear, and a T-shirt that was covered.
+ */
+function withoutUnseen(garments: Garment[]) {
+  const all = new Map(garments.map((garment) => [garment.id, garment]));
+  return (entry: OutfitHistory['worn'][number]) => {
+    const covered = entry.garmentIds.some((id) => coversBase(all.get(id)?.category ?? 'tshirt'));
+    const garmentIds = entry.garmentIds.filter((id) => {
+      const garment = all.get(id);
+      if (!garment || garment.status === 'available') return true;
+      const { slot } = CATEGORY_INFO[garment.category];
+      return slot !== 'socks' && slot !== 'head' && !(slot === 'base' && covered);
+    });
+    return { ...entry, garmentIds };
+  };
 }

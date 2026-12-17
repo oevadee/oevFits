@@ -5,19 +5,23 @@ import { FramedGarment, GarmentTile } from '@/wardrobe/FramedGarment';
 import { resolveUri } from '@/wardrobe/storage';
 import type { Garment } from '@/wardrobe/types';
 
-import { layOut } from './layout';
+import { layOut, touchAreas } from './layout';
 import { spokenName } from './names';
 
 type Props = {
   garments: readonly Garment[];
   width: number;
   height: number;
+  /** Read before the garments, such as 'Outfit 1 of 4'. */
+  title: string;
   onOpen: (garment: Garment) => void;
 };
 
 /** A whole outfit on one calm tile. Every garment opens its own page. */
-export function OutfitTile({ garments, width, height, onOpen }: Props) {
+export function OutfitTile({ garments, width, height, title, onOpen }: Props) {
   const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
+  const touch = touchAreas(placed);
+  const summary = `${title}: ${touch.map(({ garment }) => spokenName(garment)).join(', ')}`;
   return (
     <View style={[styles.tile, { width, height }]}>
       <GarmentTile />
@@ -33,14 +37,15 @@ export function OutfitTile({ garments, width, height, onOpen }: Props) {
           />
         </View>
       ))}
-      {placed.map(({ garment, touch }) => (
+      <View accessible accessibilityLabel={summary} style={StyleSheet.absoluteFill} />
+      {touch.map(({ garment, area }) => (
         <Pressable
           key={garment.id}
           accessibilityRole="button"
           accessibilityLabel={spokenName(garment)}
           accessibilityHint="Opens this garment"
           onPress={() => onOpen(garment)}
-          style={[styles.piece, touch]}
+          style={[styles.piece, area]}
         />
       ))}
     </View>

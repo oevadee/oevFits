@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
 import { spacing, useTheme } from '@/theme';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Category, Garment } from '@/wardrobe/types';
+import { refreshWeather } from '@/weather';
 import { ManualPicker } from '@/weather/ManualPicker';
 
 import type { DayOutfit, SuggestProblem } from '../types';
@@ -15,14 +17,23 @@ import { reason } from './reason';
 import { useToday } from './useToday';
 import { WeatherLine } from './WeatherLine';
 
-/** What the header, the tab bar, the sentence and the buttons need at the default text size. */
-const AROUND_TILE = 430;
-const MIN_TILE = 300;
+/** Header and tab bar. */
+const BARS = 44 + 49;
+/** The weather line, dots, sentence and buttons, at the default text size. */
+const AROUND_TILE = 270;
+const MIN_TILE = 200;
+
+/** Leaves room for the buttons, also on a small phone and with larger text. */
+function tileHeightFor(width: number, height: number, fontScale: number): number {
+  const { top, bottom } = initialWindowMetrics?.insets ?? { top: 47, bottom: 34 };
+  const room = height - top - bottom - BARS - AROUND_TILE * Math.max(1, fontScale);
+  return Math.round(Math.min(width * 1.3, Math.max(MIN_TILE, room)));
+}
 
 export function TodayScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { width, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   const today = useToday();
   const { plan, weather, garments } = today;
 
@@ -30,11 +41,14 @@ export function TodayScreen() {
   const garmentsOf = (outfit: DayOutfit) => outfit.items.flatMap(({ garmentId }) => byId.get(garmentId) ?? []);
 
   const tileWidth = width - 2 * spacing.md;
-  const tileHeight = Math.round(Math.min(tileWidth * 1.3, Math.max(MIN_TILE, height - AROUND_TILE)));
-  const tooLight = plan?.basis?.tooLight === true;
-  const sentenceOf = (outfit: DayOutfit) =>
-    weather && plan
-      ? reason({ plan: outfit, garments: garmentsOf(outfit), weather, history: plan.history, tooLight })
+  const tileHeight = tileHeightFor(tileWidth, height, fontScale);
+  // Outfits made for other weather may be wrong for this one, so then say nothing about it.
+  const sentenceOf = (outfit: DayOutfit, position: number) =>
+    weather && plan && !today.outdated
+      ? reason({
+          plan: outfit, garments: garmentsOf(outfit), weather, history: plan.history,
+          tooLight: today.tooLight, position,
+        })
       : null;
 
   const openWeather = () => router.navigate('/weather');
@@ -65,11 +79,17 @@ export function TodayScreen() {
     }
     if (plan.chosen) {
       const { chosen } = plan;
-      const sentence = sentenceOf(chosen);
+      const sentence = sentenceOf(chosen, 0);
       return (
         <View style={styles.padded}>
           <Text variant="heading">{'Today\u2019s outfit'}</Text>
-          <OutfitTile garments={garmentsOf(chosen)} width={tileWidth} height={tileHeight} onOpen={open} />
+          <OutfitTile
+            garments={garmentsOf(chosen)}
+            width={tileWidth}
+            height={tileHeight}
+            title={'Today\u2019s outfit'}
+            onOpen={open}
+          />
           {sentence ? <Text>{sentence}</Text> : null}
           <Button label="Change" variant="secondary" disabled={today.busy} onPress={() => void today.change()} />
         </View>
@@ -89,7 +109,6 @@ export function TodayScreen() {
               />
             </View>
           ) : null}
-          {tooLight ? <Note>Your warmest clothes are light for today.</Note> : null}
           <OutfitPager
             outfits={plan.outfits}
             garmentsOf={garmentsOf}
@@ -100,7 +119,7 @@ export function TodayScreen() {
             onOpen={open}
             onWear={(outfit) => void today.wear(outfit)}
             onReject={(outfit) => void today.reject(outfit)}
-            onMore={async () => (await today.showOthers())?.added ?? 0}
+            onMore={async () => (await today.showOthers())?.addedIds ?? null}
           />
           {plan.problem ? (
             <Note>
@@ -115,7 +134,7 @@ export function TodayScreen() {
       if (today.weatherLoading) {
         return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading the weather" style={styles.fill} />;
       }
-      return <AskWeather hasPlace={today.place !== null} onForecast={openWeather} />;
+      return <AskWeather hasPlace={today.place !== null} onPlace={openWeather} />;
     }
     if (plan.problem?.kind === 'missing') {
       return <Missing needs={plan.problem.needs} garments={garments} onAdd={add} />;
@@ -149,17 +168,24 @@ function Note({ children }: { children: ReactNode }) {
   );
 }
 
-function AskWeather({ hasPlace, onForecast }: { hasPlace: boolean; onForecast: () => void }) {
+function AskWeather({ hasPlace, onPlace }: { hasPlace: boolean; onPlace: () => void }) {
   return (
     <View style={styles.padded}>
       <Text variant="heading">How does it feel outside?</Text>
       <Text color="textMuted">
         {hasPlace
-          ? 'The forecast could not be loaded, so tell me yourself.'
+          ? 'The forecast could not be loaded. Try again, or pick one for today.'
           : 'Pick one for today, or use the forecast for where you are.'}
       </Text>
       <ManualPicker weather={null} />
-      <Button label={hasPlace ? 'Change the place' : 'Use the forecast'} variant="secondary" onPress={onForecast} />
+      {hasPlace ? (
+        <>
+          <Button label="Try again" variant="secondary" onPress={() => void refreshWeather({ force: true })} />
+          <Button label="Change the place" variant="quiet" onPress={onPlace} />
+        </>
+      ) : (
+        <Button label="Use the forecast" variant="secondary" onPress={onPlace} />
+      )}
     </View>
   );
 }

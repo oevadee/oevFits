@@ -2,7 +2,7 @@ import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 import type { DayWeather } from '@/weather/types';
 
-import { daysBetween, isDetail, targetClo, totalClo } from '../engine';
+import { dayNumber, daysBetween, isDetail, targetClo, totalClo } from '../engine';
 import type { OutfitHistory, OutfitPlan } from '../types';
 import { phrase } from './names';
 
@@ -13,41 +13,54 @@ type Facts = {
   weather: DayWeather;
   history: OutfitHistory;
   tooLight: boolean;
+  /** Its place among the outfits of the day, so that neighbours differ. */
+  position: number;
 };
 
 /** One sentence on why this outfit: how it fits the weather, and what speaks for it. */
 export function reason(facts: Facts): string {
-  const second = secondHalf(facts);
-  return second ? `${firstHalf(facts)}, and ${second}.` : `${firstHalf(facts)}.`;
+  const first = firstHalf(facts);
+  if (facts.tooLight) return `${first}.`;
+  // The most notable reason one day, the next one the other day, or none.
+  const reasons = notable(facts);
+  const second = reasons[(dayNumber(facts.weather.date) + facts.position) % 2];
+  return second ? `${first}, and ${second}.` : `${first}.`;
 }
 
 function firstHalf({ garments, weather, tooLight }: Facts): string {
   const value = Math.round(weather.feelsDay);
   const temperature = `${value < 0 ? '\u2212' : ''}${Math.abs(value)} ${Math.abs(value) === 1 ? 'degree' : 'degrees'}`;
-  if (tooLight) return `One of your warmest for ${temperature}`;
+  if (tooLight) return `Your warmest clothes, but still light for ${temperature}`;
   const difference = totalClo(garments) - targetClo(weather.feelsDay);
-  if (difference < -0.4) return `A little light for ${temperature}`;
+  if (difference < -0.25) return `A little light for ${temperature}`;
   if (difference > 0.2) return `On the warm side for ${temperature}`;
   if (value >= 20) return `Light enough for ${temperature}`;
   return value < 15 ? `Warm enough for ${temperature}` : `Right for ${temperature}`;
 }
 
-function secondHalf({ plan, garments, weather, history }: Facts): string | null {
+/** What speaks for the outfit, most notable first. */
+function notable({ plan, garments, weather, history }: Facts): string[] {
+  const reasons: string[] = [];
   const shoes = garments.find(({ category }) => category === 'shoes');
-  if (weather.wet && shoes?.rainOk) return `${phrase(shoes)} can take the rain`;
+  if (weather.wet && shoes?.rainOk) reasons.push(`${phrase(shoes)} can take the rain`);
 
-  const rested = garments
-    .filter((garment) => garment !== shoes && !isDetail(garment))
+  const clothes = garments.filter((garment) => garment !== shoes && !isDetail(garment));
+  const rested = clothes
     .map((garment) => ({ garment, days: daysSinceWorn(garment.id, weather.date, history) }))
     // The layer you notice most comes first when two rested equally long.
     .sort((a, b) => (b.days ?? -1) - (a.days ?? -1) || rankOf(a.garment) - rankOf(b.garment));
   const unworn = plan.rare ? rested.find(({ days }) => days === null) : undefined;
-  if (unworn) return `you have not worn ${phrase(unworn.garment)} for a long time`;
+  if (unworn) reasons.push(`you have not worn ${phrase(unworn.garment)} for a long time`);
   const longest = rested[0];
   if (longest?.days != null && longest.days >= 7) {
-    return `you have not worn ${phrase(longest.garment)} for ${longest.days} days`;
+    reasons.push(`you have not worn ${phrase(longest.garment)} for ${longest.days} days`);
   }
-  return plan.breakdown.colour >= 0.9 ? 'the colours go well together' : null;
+  // Neutral or one colour, with a clear contrast. Anything less is nothing to point out.
+  if (plan.breakdown.colour >= 0.95) reasons.push('the colours go well together');
+  if (history.worn.length > 0 && rested.every(({ days }) => days === null || days > 2)) {
+    reasons.push('it is nothing you wore in the last two days');
+  }
+  return reasons;
 }
 
 const ORDER = ['outer', 'mid', 'base', 'bottom'];

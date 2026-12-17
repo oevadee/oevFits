@@ -2,6 +2,8 @@ import { CATEGORY_INFO } from '@/wardrobe/categories';
 import { FRAME_RATIO, placeInFrame, type Placement } from '@/wardrobe/framing';
 import type { Category, Garment, Slot } from '@/wardrobe/types';
 
+import { OUTFIT_SLOTS } from '../types';
+
 /**
  * Width of the display area per category, in centimetres, so that clothes keep believable
  * proportions. Pants are a little short and shoes and hats a little large, to read well.
@@ -17,8 +19,8 @@ export type PlacedGarment = {
   garment: Garment;
   /** Where its display area goes on the tile, in points. */
   area: { left: number; top: number; width: number };
-  /** Where the garment itself is, for taps. */
-  touch: Placement;
+  /** Where the garment itself is. */
+  shape: Placement;
 };
 
 /** The part of the display area that a category fills, in centimetres. */
@@ -80,6 +82,22 @@ export function layOut(garments: readonly Garment[], tile: { width: number; heig
       width: AREA_CM[garment.category] * scale,
     };
     const inside = placeInFrame(garment.photo, CATEGORY_INFO[garment.category].frame, area.width);
-    return { garment, area, touch: { ...inside, left: area.left + inside.left, top: area.top + inside.top } };
+    return { garment, area, shape: { ...inside, left: area.left + inside.left, top: area.top + inside.top } };
   });
+}
+
+/**
+ * Where to tap, top to bottom as VoiceOver reads them. A later one lies over an earlier one, so the
+ * bottom starts below the base that covers its waist.
+ */
+export function touchAreas(placed: readonly PlacedGarment[]): { garment: Garment; area: Placement }[] {
+  const slotOf = ({ garment }: PlacedGarment) => CATEGORY_INFO[garment.category].slot;
+  const base = placed.find((item) => slotOf(item) === 'base')?.shape;
+  return [...placed]
+    .sort((a, b) => OUTFIT_SLOTS.indexOf(slotOf(a)) - OUTFIT_SLOTS.indexOf(slotOf(b)))
+    .map((item) => {
+      const { garment, shape } = item;
+      const covered = base && slotOf(item) === 'bottom' ? Math.max(0, base.top + base.height - shape.top) : 0;
+      return { garment, area: { ...shape, top: shape.top + covered, height: shape.height - covered } };
+    });
 }
