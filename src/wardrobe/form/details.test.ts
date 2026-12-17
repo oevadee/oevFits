@@ -1,8 +1,10 @@
 import { defaultDetails } from '../categories';
-import { changedFields, draftDetails, hasEdits, makeMain, newDetails, toggled, withoutEdit } from './details';
+import { changedFields, draftDetails, editedDetails, hasEdits, makeMain, newDetails, toggled, withoutEdit } from './details';
 
 const navy = { hex: '#1A2233', share: 0.7 };
 const white = { hex: '#FFFFFF', share: 0.3 };
+
+const YEAR = ['spring', 'summer', 'autumn', 'winter'];
 
 describe('newDetails', () => {
   it('uses category defaults and detected colours', () => {
@@ -11,7 +13,7 @@ describe('newDetails', () => {
 
   it('updates only untouched fields when the category changes', () => {
     const edits = { warmth: 2, name: ' Blue one ' } as const;
-    expect(newDetails('tshirt', [navy], edits)).toMatchObject({ warmth: 2, seasons: ['spring', 'summer', 'autumn'] });
+    expect(newDetails('tshirt', [navy], edits)).toMatchObject({ warmth: 2, seasons: YEAR });
     expect(newDetails('jacket', [navy], edits)).toMatchObject({
       name: 'Blue one', warmth: 2, seasons: ['spring', 'autumn', 'winter'], colors: [navy], category: 'jacket',
     });
@@ -51,6 +53,22 @@ describe('changedFields', () => {
   it('notices removed and reordered colours', () => {
     expect(changedFields(saved, { colors: [white, navy] })).toEqual({ colors: [white, navy] });
     expect(changedFields(saved, { colors: [navy] })).toEqual({ colors: [navy] });
+  });
+});
+
+describe('a T-shirt', () => {
+  const tee = defaultDetails('tshirt');
+
+  it('is always for the whole year', () => {
+    expect(newDetails('tshirt', [], { seasons: ['summer'] }).seasons).toEqual(YEAR);
+    expect(changedFields(defaultDetails('shorts'), { category: 'tshirt' })).toEqual({ category: 'tshirt', seasons: YEAR });
+  });
+
+  it('gets the seasons of another category when it becomes one, unless they were chosen', () => {
+    expect(editedDetails(tee, { category: 'shorts' }).seasons).toEqual(['summer']);
+    expect(changedFields(tee, { category: 'shorts' })).toEqual({ category: 'shorts', seasons: ['summer'] });
+    expect(changedFields(tee, { category: 'pants' })).toEqual({ category: 'pants', seasons: YEAR });
+    expect(changedFields(tee, { category: 'shorts', seasons: ['spring'] }).seasons).toEqual(['spring']);
   });
 });
 

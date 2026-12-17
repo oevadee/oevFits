@@ -1,4 +1,4 @@
-import { defaultDetails } from '../categories';
+import { defaultDetails, isAllYear, seasonsFor } from '../categories';
 import type { Category, GarmentColor, GarmentDetails } from '../types';
 
 /**
@@ -9,7 +9,8 @@ export type Edits = Partial<GarmentDetails>;
 
 /** What the form shows: category defaults, then detected colours, then the user's own changes. */
 export function draftDetails(category: Category, detected: GarmentColor[], edits: Edits): GarmentDetails {
-  return { ...defaultDetails(category), colors: detected, ...edits, category };
+  const draft = { ...defaultDetails(category), colors: detected, ...edits, category };
+  return { ...draft, seasons: seasonsFor(category, draft.seasons) };
 }
 
 /** What gets stored. Trimmed only here, or the form would swallow spaces while typing. */
@@ -17,12 +18,24 @@ export function newDetails(category: Category, detected: GarmentColor[], edits: 
   return tidy(draftDetails(category, detected, edits));
 }
 
+/** What the form shows for a saved garment. */
+export function editedDetails(saved: GarmentDetails, edits: Edits): GarmentDetails {
+  const next = { ...saved, ...edits };
+  // Nobody chose seasons for a T-shirt, so another category starts with its own.
+  const seasons = isAllYear(saved.category) && !edits.seasons ? defaultDetails(next.category).seasons : next.seasons;
+  return { ...next, seasons: seasonsFor(next.category, seasons) };
+}
+
 /** The edits that really differ from what is stored. */
 export function changedFields(saved: GarmentDetails, edits: Edits): Edits {
-  const next = tidy({ ...saved, ...edits });
+  const next = tidy(editedDetails(saved, edits));
   const changed = (Object.keys(edits) as (keyof GarmentDetails)[]).filter(
     (field) => !sameValue(field, saved[field], next[field]),
   );
+  // An older app may have stored other seasons for a T-shirt than it shows.
+  if (next.category !== saved.category && (isAllYear(next.category) || isAllYear(saved.category)) && !changed.includes('seasons')) {
+    changed.push('seasons');
+  }
   return Object.fromEntries(changed.map((field) => [field, next[field]]));
 }
 

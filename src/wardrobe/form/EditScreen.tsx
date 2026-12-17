@@ -10,7 +10,7 @@ import { GarmentStage } from '../add/GarmentStage';
 import { ReplacePhoto } from '../add/ReplacePhoto';
 import { resolveUri, updateGarment, useGarment } from '../storage';
 import type { Garment } from '../types';
-import { changedFields, withoutEdit, type Edits } from './details';
+import { changedFields, editedDetails, withoutEdit, type Edits } from './details';
 import { GarmentForm } from './GarmentForm';
 
 export function EditScreen() {
@@ -159,7 +159,7 @@ function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
           <Button label="Replace photo" variant="quiet" onPress={onReplace} disabled={saving} />
         </GarmentStage>
         <GarmentForm
-          value={{ ...garment, ...edits }}
+          value={editedDetails(garment, edits)}
           onChange={(change) => setEdits((current) => ({ ...current, ...change }))}
           onResetColors={
             changes.colors ? () => setEdits((current) => withoutEdit(current, 'colors')) : undefined
