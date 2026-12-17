@@ -104,3 +104,8 @@ test('judges warmth for this owner, as learned from ratings', () => {
   expect(say(light, 14)).toMatch(/^Warm enough for/);
   expect(say(light, 14, { warmthOffset: 0.4 })).toMatch(/^A little light for/);
 });
+
+test('a beanie makes no outfit too warm', () => {
+  const warm = [...outfit, garment('beanie', 'beanie', { warmth: 5 })];
+  for (const feels of [-5, 0, 3, 6]) expect(say(warm, feels)).toBe(say(outfit, feels));
+});

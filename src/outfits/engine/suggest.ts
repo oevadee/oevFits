@@ -441,17 +441,18 @@ const value = ({ rank, overlap }: Candidate): number => 0.7 * rank - 0.3 * overl
 /** Adds socks to shorts, and headwear where it suits. */
 function dress(chosen: Candidate[], pools: Pools, window: Window, target: Target): OutfitPlan[] {
   const usedHeads = new Set<Piece>();
+  const needsBeanie = pools.head.some(({ garment }) => garment.category === 'beanie');
   // At most one is presented as the rare one.
   const rareOne = chosen.findLast(({ combo }) => isRare(combo));
   return chosen.map((candidate, index) => {
     const socks = isShorts(candidate.combo.bottom) && pools.socks.length > 0 ? [...pools.socks, null] : [null];
     let best: { combo: Combo; value: number } | null = null;
     for (const sock of socks) {
-      for (const head of [null, ...pools.head]) {
+      for (const head of needsBeanie ? pools.head : [null, ...pools.head]) {
         const clo = candidate.clo + (sock?.clo ?? 0) + (head?.clo ?? 0);
         const combo = { ...candidate.combo, socks: sock, head };
-        // A beanie must not make the hoodie needless.
-        if (!within(clo, window) || hasNeedlessLayer(combo, clo, target)) continue;
+        // A cap must not make the hoodie needless. A beanie is never left out for that.
+        if (!needsBeanie && (!within(clo, window) || hasNeedlessLayer(combo, clo, target))) continue;
         let score = weighted(breakdownOf(combo, target.clo));
         // Shorts go with socks if there are any.
         if (sock) score += 1;

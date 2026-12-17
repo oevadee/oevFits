@@ -2,6 +2,8 @@ import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useBackdrop } from '@/backdrop/backdrop';
+import { BackdropView } from '@/backdrop/BackdropView';
 import { radius, useTheme } from '@/theme';
 
 import { CATEGORY_INFO } from './categories';
@@ -17,9 +19,9 @@ type Props = {
   width: number;
   /** Shown until `uri` has loaded, so a large cutout never starts as an empty area. */
   thumbnailUri?: string;
-  /** Turn off when the garment already lies on a `GarmentTile`, as in the pager. */
-  tile?: boolean;
-  /** Fades the garment, not its tile. Say why in words as well. */
+  /** Turn off when the garment already lies on a `GarmentTile`, as in the pager. 'plain' is without the chosen background. */
+  tile?: boolean | 'plain';
+  /** Fades the garment, and a scene behind it too, or that would shine through. Say why in words as well. */
   dimmed?: boolean;
   /** Drawn on the tile, behind the garment. */
   behind?: ReactNode;
@@ -38,9 +40,10 @@ export function FramedGarment({
   behind,
   accessibilityLabel,
 }: Props) {
+  const hasScene = useBackdrop().scene !== undefined && tile === true;
   return (
-    <View style={{ width, height: width / FRAME_RATIO }}>
-      {tile ? <GarmentTile /> : null}
+    <View style={[{ width, height: width / FRAME_RATIO }, dimmed && hasScene && styles.dimmed]}>
+      {tile ? <GarmentTile plain={tile === 'plain'} /> : null}
       {behind}
       <Image
         source={{ uri }}
@@ -56,16 +59,21 @@ export function FramedGarment({
         style={[
           styles.garment,
           placeInFrame(cutout, CATEGORY_INFO[category].frame, width),
-          dimmed && styles.dimmed,
+          dimmed && !hasScene && styles.dimmed,
         ]}
       />
     </View>
   );
 }
 
-/** Fills its parent with the one colour on which both black and white clothes stand out. */
-export function GarmentTile() {
+/**
+ * Fills its parent with the background that was chosen in Settings. `plain` is for where the clothes
+ * themselves are judged, or missing: the one colour on which both black and white stand out.
+ */
+export function GarmentTile({ plain = false }: { plain?: boolean }) {
   const { colors } = useTheme();
+  const backdrop = useBackdrop();
+  if (!plain) return <BackdropView backdrop={backdrop} />;
   return <View style={[StyleSheet.absoluteFill, styles.tile, { backgroundColor: colors.garmentTile }]} />;
 }
 

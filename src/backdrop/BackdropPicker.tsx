@@ -17,7 +17,7 @@ export function BackdropPicker() {
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="radiogroup"
-      accessibilityLabel="Background behind outfits"
+      accessibilityLabel="Background behind your clothes"
       style={styles.row}
       contentContainerStyle={styles.content}
     >

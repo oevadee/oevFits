@@ -1,6 +1,6 @@
+import { Image } from 'expo-image';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 
 import { radius, useTheme } from '@/theme';
 
@@ -16,7 +16,9 @@ export const BackdropView = memo(function BackdropView({ backdrop }: { backdrop:
       accessibilityElementsHidden
       style={[styles.fill, { backgroundColor: backdrop.color ?? colors.garmentTile }]}
     >
-      {backdrop.scene ? <SvgXml xml={SCENES[backdrop.scene]} width="100%" height="100%" /> : null}
+      {backdrop.scene ? (
+        <Image source={SCENES[backdrop.scene]} contentFit="cover" contentPosition="bottom" style={StyleSheet.absoluteFill} />
+      ) : null}
     </View>
   );
 });
