@@ -8,7 +8,7 @@ type CategoryInfo = {
   frame: Frame;
   /** How to lay it down for the photo, shown next to the outline. */
   tip: string;
-  defaults: { warmth: Level; formality: Level; seasons: Season[]; rainOk?: boolean };
+  defaults: { warmth: Level; seasons: Season[]; rainOk?: boolean };
 };
 
 const ALL: Season[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -20,71 +20,71 @@ const TOP: Frame = { x: 0.07, y: 0.12, width: 0.86, height: 0.76, anchor: 'top' 
 const TEE: Frame = { x: 0.07, y: 0.19, width: 0.86, height: 0.62, anchor: 'top' };
 const LONG: Frame = { x: 0.12, y: 0.06, width: 0.76, height: 0.88, anchor: 'top' };
 const SHORT: Frame = { x: 0.14, y: 0.2, width: 0.72, height: 0.6, anchor: 'top' };
-const SHOES: Frame = { x: 0.17, y: 0.18, width: 0.66, height: 0.64, anchor: 'bottom' };
+const SHOES: Frame = { x: 0.1, y: 0.2, width: 0.8, height: 0.58, anchor: 'bottom' };
 const SMALL: Frame = { x: 0.17, y: 0.18, width: 0.66, height: 0.64, anchor: 'center' };
 
 export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
   tshirt: {
     label: 'T-shirt', plural: 'T-shirts', slot: 'base', frame: TEE,
     tip: 'Lay it flat, collar at the top, sleeves out to the sides. Tank tops go here too.',
-    defaults: { warmth: 1, formality: 2, seasons: ['spring', 'summer', 'autumn'] },
+    defaults: { warmth: 1, seasons: ['spring', 'summer', 'autumn'] },
   },
   shirt: {
     label: 'Shirt', plural: 'Shirts', slot: 'mid', frame: TOP,
     tip: 'Button it up, collar at the top, sleeves straight down beside the body.',
-    defaults: { warmth: 2, formality: 4, seasons: ALL },
+    defaults: { warmth: 2, seasons: ALL },
   },
   sweater: {
     label: 'Sweater', plural: 'Sweaters', slot: 'mid', frame: TOP,
     tip: 'Collar at the top, sleeves straight down beside the body.',
-    defaults: { warmth: 4, formality: 3, seasons: COLD },
+    defaults: { warmth: 4, seasons: COLD },
   },
   hoodie: {
     label: 'Hoodie', plural: 'Hoodies', slot: 'mid', frame: TOP,
     tip: 'Hood flat at the top, sleeves straight down beside the body.',
-    defaults: { warmth: 3, formality: 1, seasons: ['spring', 'autumn', 'winter'] },
+    defaults: { warmth: 3, seasons: ['spring', 'autumn', 'winter'] },
   },
   jacket: {
     label: 'Jacket', plural: 'Jackets', slot: 'outer', frame: TOP,
     tip: 'Close it, collar at the top, sleeves straight down beside the body.',
-    defaults: { warmth: 3, formality: 3, seasons: ['spring', 'autumn', 'winter'] },
+    defaults: { warmth: 3, seasons: ['spring', 'autumn', 'winter'] },
   },
   pants: {
     label: 'Pants', plural: 'Pants', slot: 'bottom', frame: LONG,
     tip: 'Waist at the top, legs straight and slightly apart.',
-    defaults: { warmth: 3, formality: 3, seasons: ALL },
+    defaults: { warmth: 3, seasons: ALL },
   },
   shorts: {
     label: 'Shorts', plural: 'Shorts', slot: 'bottom', frame: SHORT,
     tip: 'Waist at the top, legs slightly apart.',
-    defaults: { warmth: 1, formality: 1, seasons: ['summer'] },
+    defaults: { warmth: 1, seasons: ['summer'] },
   },
   socks: {
     label: 'Socks', plural: 'Socks', slot: 'socks', frame: SMALL,
     tip: 'Both socks side by side, openings at the top, toes pointing the same way.',
-    defaults: { warmth: 2, formality: 2, seasons: ALL },
+    defaults: { warmth: 2, seasons: ALL },
   },
   shoes: {
     label: 'Shoes', plural: 'Shoes', slot: 'shoes', frame: SHOES,
-    tip: 'Both shoes side by side, toes at the top, seen from above.',
-    defaults: { warmth: 2, formality: 2, seasons: ALL },
+    tip: 'Stand both shoes next to each other, toes to the lower right. Shoot from the front, slightly above.',
+    defaults: { warmth: 2, seasons: ALL },
   },
   hat: {
     label: 'Hat', plural: 'Hats', slot: 'head', frame: SMALL,
     tip: 'Seen from above, brim at the bottom.',
-    defaults: { warmth: 1, formality: 1, seasons: ['spring', 'summer', 'autumn'] },
+    defaults: { warmth: 1, seasons: ['spring', 'summer', 'autumn'] },
   },
   beanie: {
     label: 'Beanie', plural: 'Beanies', slot: 'head', frame: SMALL,
     tip: 'Lay it flat with the opening at the bottom.',
-    defaults: { warmth: 4, formality: 1, seasons: COLD },
+    defaults: { warmth: 4, seasons: COLD },
   },
 };
 
 export function defaultDetails(category: Category): GarmentDetails {
-  const { warmth, formality, seasons, rainOk = false } = CATEGORY_INFO[category].defaults;
+  const { warmth, seasons, rainOk = false } = CATEGORY_INFO[category].defaults;
   return {
-    name: '', category, seasons: [...seasons], warmth, formality, pattern: 'solid',
+    name: '', category, seasons: [...seasons], warmth, pattern: 'solid',
     colors: [], rainOk, status: 'available', note: '',
   };
 }

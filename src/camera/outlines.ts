@@ -2,7 +2,7 @@ import type { Category } from '@/wardrobe/types';
 
 /**
  * A line drawing of one garment. Only the left half is drawn (x from 0 to width / 2); the right half
- * is its mirror image, which keeps every guide symmetric. Or, with `shift`, an exact copy.
+ * is its mirror image, which keeps the guide symmetric. `shift` and `whole` are the exceptions.
  *
  * The drawing touches all sides of its width x height box, like a trimmed cutout does, and has the
  * proportions of a real garment. So `placeInFrame` puts both in the same place.
@@ -13,6 +13,8 @@ export type Outline = {
   height: number;
   /** Draws the second of a pair this far to the right instead of mirroring it. */
   shift?: number;
+  /** The drawing is complete as it is, because the garment is seen at an angle. */
+  whole?: boolean;
   /** The silhouette. */
   shape: string;
   /** Seams and edges that make it recognisable, drawn thinner. */
@@ -93,13 +95,15 @@ const socks: Outline = {
     'M 2 22 L 42 22 M 12 1 L 12 21 M 22 1 L 22 21 M 32 1 L 32 21 M 1 102 C 18 104 27 122 20 146 M 65 118 C 54 128 50 146 56 162',
 };
 
+/** Seen from the front at an angle, as in a shop: toes to the lower right, the far shoe behind. */
 const shoes: Outline = {
-  width: 160,
-  height: 200,
+  width: 200,
+  height: 177.5,
+  whole: true,
   shape:
-    'M 42 0 C 60 0 71 18 72 46 C 72 72 65 90 65 118 C 65 136 67 150 66 166 C 65 188 54 200 38 200 C 21 200 10 188 8 166 C 6 146 7 128 5 108 C 3 88 0 76 0 54 C 0 22 18 0 42 0 Z',
+    'M 0 27.5 C 1.1 16.1 11.4 11.5 25.2 12.1 C 37.7 13.2 44.6 24.1 53.8 30.9 C 60.6 35.5 70.9 33.2 78.9 34.4 C 88.1 36.7 92.6 42.4 98.4 48.1 C 113.2 64.1 135 83.6 155 99.6 C 164.7 106.4 175 113.3 181.9 124.7 C 189.9 133.9 191 143 186.4 153.3 C 179.6 168.2 162.4 176.2 140.7 177.4 C 115.5 178.5 92.6 169.3 72.1 155.6 C 60.6 146.5 53.8 132.7 44.6 122.5 C 35.5 113.3 18.3 107.6 9.2 98.4 C 5.7 80.1 0 51.5 0 27.5 Z M 47.5 26.4 C 44.6 12.6 51.5 -1.1 65.2 0.1 C 75.5 2.4 77.8 16.1 88.1 19.5 C 97.2 20.7 104.1 14.9 113.2 18.4 C 121.2 21.8 124.7 30.9 131.5 39 C 144.1 51.5 163.6 61.8 184.2 72.1 C 196.7 79 202.5 88.1 199 98.4 C 195.6 108.7 186.4 113.3 176.7 116.7',
   detail:
-    'M 37 106 C 51 106 56 118 56 140 C 57 168 52 186 38 186 C 24 186 18 168 17 140 C 17 118 22 106 37 106 Z M 8 46 C 20 32 52 30 66 42 M 18 120 C 16 98 16 76 22 58 C 30 52 46 52 53 57 C 59 76 58 98 55 120 M 22 64 L 54 72 M 54 64 L 22 72 M 20 79 L 56 87 M 56 79 L 20 87 M 20 94 L 56 102 M 56 94 L 20 102',
+    'M 53.8 30.9 C 44.6 37.8 42.3 43.5 44.6 49.2 C 35.5 47 26.3 56.1 17.2 52.7 C 9.2 48.1 4.6 36.7 6.3 24.1 M 4.6 63 C 13.7 80.1 32 98.4 50.3 115.6 C 60.6 132.7 67.5 141.9 78.9 147.6 C 100.7 161.3 123.5 168.2 146.4 167.1 C 169.3 165.9 181.9 156.8 189.3 141.9 M 68.6 141.9 C 94.9 137.3 117.8 149.9 146.4 151 C 164.7 151 163.6 125.9 170.4 112.2 M 44.6 49.2 C 60.6 56.1 67.5 67.6 76.6 81.3 C 89.2 99.6 102.9 114.4 121.2 125.9 M 64.1 63 L 97.2 53.8 M 76.6 79 L 109.8 67.6 M 90.4 95 L 123.5 81.3 M 105.2 109.9 L 137.3 93.9 M 120.1 123.6 L 151 105.3 M 52.6 9.2 C 51.5 21.8 61.8 32.1 74.3 32.1 M 143 89.3 C 167 96.1 189.9 92.7 199.5 85.9 M 116.7 51.5 L 135 43.5 M 128.1 60.7 L 147.5 51.5 M 140.7 69.8 L 161.3 59.5',
 };
 
 /** A 5-panel cap: one wide front panel, so no seam runs down the middle to the brim. */
