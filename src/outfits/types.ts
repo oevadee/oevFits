@@ -54,7 +54,9 @@ export type SuggestInput = {
 export type SuggestProblem =
   /** These essential categories have nothing available that fits the season. */
   | { kind: 'missing'; needs: ('base' | 'bottom' | 'shoes')[] }
-  /** Everything that fits has been offered or worn recently. */
+  /** There would be more, but the owner said "Not for me" to them. */
+  | { kind: 'rejected' }
+  /** Everything that fits has been offered. */
   | { kind: 'exhausted' };
 
 export type SuggestResult = {

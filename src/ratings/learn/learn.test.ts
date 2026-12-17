@@ -196,6 +196,31 @@ describe('with the engine', () => {
     expect(rank(after.slice(0, 3))).toBe(-1);
   });
 
+  it('answers ten days of "too cold" at 1 degree with the jacket over the hoodie', () => {
+    const jacket = item('jacket', 'jacket', '#222222', { warmth: 4 });
+    const shoes2 = item('shoes2', 'shoes');
+    const before = [tee, hoodie, jeans, shoes, shoes2];
+    const days: RatedDay[] = [];
+    const history: SuggestInput['history'] = { worn: [], passed: [], rejected: [] };
+    for (let n = 0; n < 13; n++) {
+      // Three days without a jacket, then ten with it.
+      const owned = n < 3 ? before : [...before, jacket];
+      const date = dateOf(n);
+      const learned = learn(days, [...before, jacket]);
+      if (n <= 3) expect(learned.warmthOffset).toBe(0);
+      const { outfits } = suggest(input(owned, weather(1, { date }), { history, ...learned }));
+      const worn = ids(outfits[0]!);
+      expect(worn).toContain('hoodie');
+      if (n >= 3) expect(worn).toContain('jacket');
+      const choice = owned.filter(({ id }) => worn.includes(id));
+      days.push(day(n, choice, { ...scores(3), warmth: 'cold' }, 1));
+      history.worn.unshift({ date, garmentIds: worn });
+    }
+    const { warmthOffset } = learn(days, [...before, jacket]);
+    expect(warmthOffset).toBeGreaterThan(0);
+    expect(warmthOffset).toBeLessThanOrEqual(0.4);
+  });
+
   it('brings favourites forward over 30 days, and keeps the variety', () => {
     const liked = new Set(['hoodie1', 'pants2', 'tee2']);
     const disliked = new Set(['hoodie0', 'pants1']);
