@@ -45,6 +45,8 @@ export type SuggestInput = {
   warmthOffset: number;
   /** Learned liking per garment, 0..1. Missing means no ratings yet. */
   taste: Record<string, number>;
+  /** Learned liking of two garments together, 0..1, keyed by pairKey. Missing means unknown. */
+  pairs: Record<string, number>;
   /** Combinations already offered today, so "Show others" brings new ones. */
   exclude: string[][];
 };

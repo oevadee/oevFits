@@ -63,7 +63,7 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
   if (plan.chosen || weather?.date !== date || wanted <= 0) return plan;
 
   const { outfits, problem, tooLight } = suggest({
-    garments: available, weather, history, count: wanted, warmthOffset: 0, taste: {},
+    garments: available, weather, history, count: wanted, warmthOffset: 0, taste: {}, pairs: {},
     exclude: mode === 'restart' ? [] : stored.map((outfit) => clean({ date, garmentIds: idsOf(outfit) }).garmentIds),
   });
   // After a restart the old outfits go, even when nothing takes their place.

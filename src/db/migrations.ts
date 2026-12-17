@@ -104,6 +104,25 @@ export const MIGRATIONS: readonly string[] = [
      fetched_at INTEGER NOT NULL,
      weather TEXT NOT NULL CHECK (json_valid(weather))
    );`,
+
+  // The cutout lab is gone, and with it the launch counter that only its data check used.
+  `DROP TABLE lab_items;
+   DROP TABLE meta;`,
+
+  // At most one rating per wear. Scores are 1 to 5.
+  `CREATE TABLE ratings (
+     id TEXT PRIMARY KEY NOT NULL CHECK (id <> ''),
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted_at INTEGER,
+     wear_id TEXT NOT NULL REFERENCES wears (id),
+     look INTEGER NOT NULL CHECK (look BETWEEN 1 AND 5),
+     feel INTEGER NOT NULL CHECK (feel BETWEEN 1 AND 5),
+     comfort INTEGER NOT NULL CHECK (comfort BETWEEN 1 AND 5),
+     warmth TEXT NOT NULL CHECK (warmth IN ('cold', 'right', 'hot')),
+     note TEXT NOT NULL DEFAULT ''
+   );
+   CREATE UNIQUE INDEX ratings_wear ON ratings (wear_id) WHERE deleted_at IS NULL;`,
 ];
 
 /** Brings the schema up to date. Each step commits together with its version number. */
