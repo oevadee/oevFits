@@ -124,6 +124,21 @@ async function uploadFiles(run: Run, row: LocalRow): Promise<void> {
   }
 }
 
+/**
+ * Without the photos that another one replaces, as long as that one cannot go along: it was refused,
+ * there is no room, or it waits for the next round. Until then the cloud keeps the old photo.
+ */
+async function withoutReplaced(run: Run, queued: Queued[]): Promise<Queued[]> {
+  const going = new Set(queued.filter(({ row }) => row.deleted_at === null).map(({ row }) => row.id));
+  const waiting = await run.db.getAllAsync<{ id: string; garment: string }>(
+    `SELECT p.id, p.garment_id AS garment FROM garment_photos p
+     JOIN outbox o ON o.kind = 'garment_photos' AND o.row_id = p.id WHERE p.deleted_at IS NULL`,
+    [],
+  );
+  const held = new Set(waiting.filter(({ id }) => !going.has(id)).map(({ garment }) => garment));
+  return queued.filter(({ row }) => row.deleted_at === null || !held.has(String(row.garment_id)));
+}
+
 /** Files first, so that a photo in the cloud is complete. Returns true when there may be more to send. */
 async function pushPhotos(run: Run): Promise<boolean> {
   const kind = 'garment_photos';
@@ -142,7 +157,7 @@ async function pushPhotos(run: Run): Promise<boolean> {
   }
   // Read again: a photo may have been replaced meanwhile. The old one and the new one travel together,
   // so that the garment is never without a photo in the cloud.
-  const sent = await send(run, kind, await readQueued(run, kind, [...deleted, ...ready]));
+  const sent = await send(run, kind, await withoutReplaced(run, await readQueued(run, kind, [...deleted, ...ready])));
   const gone = sent.filter(({ row }) => row.deleted_at !== null);
   if (gone.length > 0) {
     run.checkpoint();
@@ -155,7 +170,7 @@ async function pushPhotos(run: Run): Promise<boolean> {
     }
   }
   await finish(run, kind, sent);
-  return deleted.length === BATCH || (!run.isFull && live.length === PHOTOS);
+  return (deleted.length === BATCH && sent.length > 0) || (!run.isFull && live.length === PHOTOS);
 }
 
 async function pushRows(run: Run, kind: SyncKind): Promise<void> {

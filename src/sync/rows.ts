@@ -3,6 +3,7 @@ import { parseOutfit, parseWear } from '@/outfits/storage/backup';
 import type { OutfitItem } from '@/outfits/types';
 import { parseRating } from '@/ratings/storage/backup';
 import { toDetails } from '@/wardrobe/storage/rows';
+import { CATEGORIES, PATTERNS, STATUSES } from '@/wardrobe/types';
 import { isId, isTime, toPhoto, type Fields } from '@/wardrobe/storage/validate';
 
 import type { SyncKind } from './types';
@@ -50,12 +51,16 @@ function isPathOf(path: string, name: string, garmentId: string, photoId: string
   return match?.[1] === garmentId && match[2] === photoId && path.includes(`/${name}.`);
 }
 
+const isOneOf = (known: readonly string[], value: unknown) => known.some((item) => item === value);
+
 /** The columns of a kind as the phone stores them, or null when the row cannot be used. */
 function parse(kind: SyncKind, value: Fields): { columns: Record<string, SqlValue>; items?: OutfitItem[] } | null {
   const { id, created_at: createdAt, updated_at: updatedAt } = value;
   const base = { id, createdAt, updatedAt };
   switch (kind) {
     case 'garments': {
+      // Written by a newer app. Replacing what this one does not know would spoil it for that app.
+      if (!isOneOf(CATEGORIES, value.category) || !isOneOf(PATTERNS, value.pattern) || !isOneOf(STATUSES, value.status)) return null;
       const { rainOk, seasons, colors, ...rest } = toDetails({ ...value, rainOk: value.rain_ok });
       return {
         columns: { ...rest, seasons: JSON.stringify(seasons), colors: JSON.stringify(colors), rain_ok: Number(rainOk) },
@@ -114,6 +119,8 @@ export function fromCloud(kind: SyncKind, value: Fields): Entry | null {
 
 /** Whether two versions of a row with the same time say the same. */
 export function isSame(kind: SyncKind, local: Entry, remote: Entry): boolean {
+  // Nobody sees what a deleted row says, and a backup keeps only part of it.
+  if (local.row.deleted_at !== null && remote.row.deleted_at !== null) return true;
   // What the phone holds goes through the same checks, so that only a real difference counts.
   const own = fromCloud(kind, toCloud(kind, local));
   if (!own) return true;

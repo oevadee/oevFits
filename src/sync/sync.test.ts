@@ -428,3 +428,96 @@ it('stops where it is told to, and goes on from there', async () => {
   await app.sync();
   expect((await app.all()).map(({ photo }) => app.read(photo)[2]).sort()).toEqual(['a', 'b']);
 });
+
+describe('a photo that was replaced after the backup', () => {
+  async function replaceAfterBackup() {
+    const first = await newPhone();
+    const { id } = await first.add('old');
+    await first.sync();
+    const { uri } = await first.wardrobe.exportBackup();
+    await first.wardrobe.replacePhoto(id, first.photo('new'));
+    await first.sync();
+    return uri;
+  }
+  const restore = async (app: App, uri: string) =>
+    app.wardrobe.restoreBackup(await app.wardrobe.inspectBackup(uri));
+  const photosOn = async (app: App) => (await app.all()).map(({ photo }) => app.read(photo));
+
+  it('survives restoring the backup on an empty phone before signing in', async () => {
+    const uri = await replaceAfterBackup();
+    const phone = new Phone(cloud);
+    const app = use(openApp(phone));
+    await restore(app, uri);
+    await app.signIn();
+    await app.sync();
+    await app.sync();
+    expect(await photosOn(app)).toEqual([['new', 'new', 'new']]);
+    expect(cloud.objects.size).toBe(3);
+  });
+
+  it('survives restoring the backup while it is still arriving', async () => {
+    const uri = await replaceAfterBackup();
+    const app = await newPhone();
+    app.phone.freeBytes = 1;
+    await app.sync();
+    await restore(app, uri);
+    app.phone.freeBytes = 1e10;
+    await app.sync();
+    expect(await photosOn(app)).toEqual([['new', 'new', 'new']]);
+  });
+});
+
+describe('the photo in the cloud stays until its replacement is there', () => {
+  const covered = () => new Set(cloud.rows('garment_photos').filter((row) => row.deleted_at === null).map((row) => row.garment_id)).size;
+
+  it('when there is no room', async () => {
+    const app = await newPhone();
+    const { id } = await app.add('a');
+    await app.sync();
+    await app.wardrobe.replacePhoto(id, app.photo('b'));
+    cloud.hasRoom = false;
+    await app.sync();
+    expect([covered(), cloud.objects.size]).toEqual([1, 3]);
+    cloud.hasRoom = true;
+    await app.sync();
+    expect([covered(), cloud.objects.size, await app.waiting()]).toEqual([1, 3, []]);
+  });
+
+  it('when syncing ends after the first round', async () => {
+    const app = await newPhone();
+    for (let i = 0; i < 8; i += 1) await app.add(`a${i}`);
+    await app.sync();
+    for (const { id } of await app.all()) await app.wardrobe.replacePhoto(id, app.photo('b'));
+    let count = 0;
+    cloud.fault = ({ method, url }) =>
+      method === 'POST' && url.includes('/rest/v1/garment_photos') && ++count > 1 ? 'lost-request' : null;
+    await app.sync().catch(() => {});
+    expect(covered()).toBe(8);
+    cloud.fault = () => null;
+    await app.sync();
+    expect([covered(), cloud.objects.size, await app.waiting()]).toEqual([8, 24, []]);
+  });
+});
+
+it('leaves a garment with a category from a newer app alone', async () => {
+  const app = await newPhone();
+  await app.add('a');
+  await app.sync();
+  const [row] = cloud.rows('garments');
+  cloud.put('garments', { ...row, category: 'scarf', updated_at: Number(row!.updated_at) + 5 } as never);
+  await app.sync();
+  await app.sync();
+  expect(await app.all()).toHaveLength(1);
+  expect(cloud.rows('garments')[0]!.category).toBe('scarf');
+});
+
+it('a new photo is the newest, also after the clock went back', async () => {
+  const app = await newPhone();
+  const { id } = await app.add('a');
+  elapsed += 60_000;
+  await app.wardrobe.replacePhoto(id, app.photo('b'));
+  jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+  await app.wardrobe.replacePhoto(id, app.photo('c'));
+  const rows = (await app.rows('SELECT updated_at, deleted_at FROM garment_photos ORDER BY updated_at')) as { deleted_at: number | null }[];
+  expect(rows.map(({ deleted_at }) => deleted_at === null)).toEqual([false, false, true]);
+});

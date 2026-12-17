@@ -12,6 +12,7 @@ import {
   emptyCounts,
   insertGarment,
   insertPhoto,
+  photoTime,
   retirePhoto,
   selectGarment,
   selectGarments,
@@ -72,7 +73,7 @@ export async function replacePhoto(id: string, photo: NewGarment['photo']): Prom
       // The garment may have been deleted while the files were copied.
       if (!(await updateDetails(tx, id, {}, now))) return null;
       const oldPhotoId = await retirePhoto(tx, id, now);
-      await insertPhoto(tx, photoId, id, stored, now);
+      await insertPhoto(tx, photoId, id, stored, await photoTime(tx, id, now));
       return { oldPhotoId };
     });
   } catch (error) {

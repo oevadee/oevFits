@@ -179,12 +179,14 @@ export type GarmentState = {
   /** Deleting counts as a change. */
   updatedAt: number;
   deleted: boolean;
-  photo: Pick<GarmentPhoto, 'cutoutPath' | 'thumbnailPath' | 'originalPath'> | null;
+  /** `isArriving`: its files are still on their way from the cloud. */
+  photo: (Pick<GarmentPhoto, 'cutoutPath' | 'thumbnailPath' | 'originalPath'> & { isArriving: boolean }) | null;
 };
 
 export async function selectState(db: SqlDb, id: string): Promise<GarmentState | null> {
   const row = await db.getFirstAsync<Record<string, SqlValue>>(
-    `SELECT g.updated_at, g.deleted_at, p.cutout_path, p.thumbnail_path, p.original_path
+    `SELECT g.updated_at, g.deleted_at, p.cutout_path, p.thumbnail_path, p.original_path,
+       EXISTS (SELECT 1 FROM sync_state WHERE key = 'photo:' || p.id AND value = 'arriving') AS is_arriving
      FROM garments g LEFT JOIN garment_photos p ON p.garment_id = g.id AND p.deleted_at IS NULL
      WHERE g.id = ?`,
     [id],
@@ -196,8 +198,23 @@ export async function selectState(db: SqlDb, id: string): Promise<GarmentState |
       cutoutPath: String(row.cutout_path),
       thumbnailPath: String(row.thumbnail_path),
       originalPath: String(row.original_path),
+      isArriving: row.is_arriving === 1,
     },
   };
+}
+
+/**
+ * A time for a new photo, also when the clock went back. It is later than that of every other one, and
+ * not before the last edit of the garment, which is the time that a photo from a backup gets.
+ */
+export async function photoTime(db: SqlDb, garmentId: string, now: number): Promise<number> {
+  const row = await db.getFirstAsync<{ last: number | null }>(
+    `SELECT MAX(at) AS last FROM (
+       SELECT MAX(updated_at, COALESCE(deleted_at, 0)) AS at FROM garment_photos WHERE garment_id = ?
+       UNION ALL SELECT updated_at FROM garments WHERE id = ?)`,
+    [garmentId, garmentId],
+  );
+  return Math.max(now, Number(row?.last ?? 0) + 1);
 }
 
 /** Marks the current photo as deleted and returns its id. */
