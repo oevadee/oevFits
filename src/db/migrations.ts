@@ -123,6 +123,34 @@ export const MIGRATIONS: readonly string[] = [
      note TEXT NOT NULL DEFAULT ''
    );
    CREATE UNIQUE INDEX ratings_wear ON ratings (wear_id) WHERE deleted_at IS NULL;`,
+
+  // Every change to a synced table lands in the outbox within its own transaction, whichever code
+  // made it. version tells an upload whether the row changed again in the meantime.
+  // An outfit is written together with its items, which never change, so they need no trigger.
+  `CREATE TABLE outbox (
+     kind TEXT NOT NULL CHECK (kind IN ('garments', 'garment_photos', 'outfits', 'wears', 'ratings')),
+     row_id TEXT NOT NULL,
+     version INTEGER NOT NULL DEFAULT 1,
+     attempts INTEGER NOT NULL DEFAULT 0,
+     next_at INTEGER NOT NULL DEFAULT 0,
+     PRIMARY KEY (kind, row_id)
+   );
+   CREATE TABLE sync_state (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+   ${['garments', 'garment_photos', 'outfits', 'wears', 'ratings']
+     .map(
+       (kind) => `
+   INSERT INTO outbox (kind, row_id) SELECT '${kind}', id FROM ${kind};
+   ${['INSERT', 'UPDATE']
+     .map(
+       (event) => `
+   CREATE TRIGGER ${kind}_${event.toLowerCase()}_outbox AFTER ${event} ON ${kind} BEGIN
+     INSERT INTO outbox (kind, row_id) VALUES ('${kind}', NEW.id)
+       ON CONFLICT (kind, row_id) DO UPDATE SET version = version + 1, attempts = 0, next_at = 0;
+   END;`,
+     )
+     .join('')}`,
+     )
+     .join('')}`,
 ];
 
 /** Brings the schema up to date. Each step commits together with its version number. */
