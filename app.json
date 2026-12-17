@@ -2,7 +2,7 @@
   "expo": {
     "name": "oevFits",
     "slug": "oevfits",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "scheme": "oevfits",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -60,6 +60,12 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "oevFits uses your approximate location for the weather, so outfits fit the day."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
         }
       ]
     ],
