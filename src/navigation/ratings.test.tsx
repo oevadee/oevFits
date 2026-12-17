@@ -58,7 +58,7 @@ const routes = {
   '(tabs)/wardrobe/_layout': TodayLayout, '(tabs)/wardrobe/index': Empty,
   '(tabs)/history/_layout': HistoryLayout, '(tabs)/history/index': History,
   'rate/[date]': RateRoute, 'day/[date]': DayRoute,
-  add: Empty, weather: Empty, 'garment/[id]': Empty, 'edit/[id]': Empty, settings: Empty,
+  add: Empty, weather: Empty, 'garment/[id]': Empty, 'edit/[id]': Empty, settings: Empty, 'sign-in': Empty,
 };
 
 const now = new Date();

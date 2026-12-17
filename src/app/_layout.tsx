@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useHeaderOptions } from '@/navigation/headerOptions';
 import { useReminders } from '@/reminders/useReminders';
+import { startSync } from '@/sync';
 import { ThemeProvider, useTheme } from '@/theme';
 import { clearCaptureCache } from '@/wardrobe/photo/cache';
 import { sweepOrphans } from '@/wardrobe/storage';
@@ -55,6 +56,7 @@ function Navigation() {
 
   useEffect(() => {
     SplashScreen.hide();
+    startSync();
     // After the first screen, so cleaning up never delays the start. It handles its own errors.
     const cleanUp = setTimeout(() => void sweepOrphans(), 1000);
     return () => clearTimeout(cleanUp);
@@ -71,6 +73,7 @@ function Navigation() {
         <Stack.Screen name="add" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="edit/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="rate/[date]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="sign-in" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="day/[date]" options={{ title: '' }} />
         <Stack.Screen name="weather" options={{ title: 'Weather' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
