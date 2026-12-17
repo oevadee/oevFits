@@ -120,23 +120,25 @@ const stopAt = (index: number) =>
   });
 const chosen = () => stored().findIndex(({ outcome }) => outcome === 'chosen');
 
-test('"Show others" goes to the first new outfit, and wears that one', async () => {
+test('"Show others" brings a new set from its first page, and wears the one on screen', async () => {
   const user = await open();
   await button('Wear this');
-  expect(position()).toBe('1 of 4');
+  await stopAt(2);
+  const before = ids();
   await user.press(await button('Show others'));
-  await waitFor(() => expect(position()).toMatch(/^5 of /));
-  await stopAt(4);
-  expect(position()).toBe(`5 of ${stored().length}`);
+  await waitFor(() => expect(ids().some((id) => before.includes(id))).toBe(false));
+  expect(stored()).toHaveLength(4);
+  expect(position()).toBe('1 of 4');
+  await stopAt(1);
+  expect(position()).toBe('2 of 4');
   await user.press(await button('Wear this'));
   await screen.findByText('Today\u2019s outfit');
-  expect(chosen()).toBe(4);
+  expect(chosen()).toBe(1);
 });
 
 test('wears the outfit on screen when iOS stopped at another page', async () => {
   const user = await open();
-  await user.press(await button('Show others'));
-  await waitFor(() => expect(position()).toMatch(/^5 of /));
+  await button('Wear this');
   await stopAt(3);
   expect(position()).toMatch(/^4 of /);
   await user.press(await button('Wear this'));
@@ -145,7 +147,7 @@ test('wears the outfit on screen when iOS stopped at another page', async () => 
 });
 
 test('stays with the outfit on screen when one before it goes', async () => {
-  const user = await open();
+  const user = await open([...clothes, item('Sweater', 'sweater'), item('Cords', 'pants')]);
   await button('Wear this');
   await stopAt(3);
   expect(position()).toBe('4 of 4');
@@ -158,11 +160,12 @@ test('stays with the outfit on screen when one before it goes', async () => {
 });
 
 test('"Show others" ends when there are none left', async () => {
-  const user = await open();
-  for (let i = 0; i < 8 && !screen.queryByText('That is everything that fits today.'); i++) {
-    await user.press(await button('Show others'));
-    await change(() => {});
-  }
+  const user = await open(clothes.filter(({ id }) => !['Tee B', 'Tee C', 'Chinos'].includes(id)));
+  await button('Wear this');
+  const before = ids();
+  await user.press(await button('Show others'));
+  await change(() => {});
+  expect(ids()).toEqual(before);
   expect(screen.getByText('That is everything that fits today.')).toBeTruthy();
   const keys = stored().map(({ items }) => items.map(({ garmentId }) => garmentId).join());
   expect(new Set(keys).size).toBe(keys.length);
@@ -201,10 +204,10 @@ test('says when the warmest clothes are light, but nothing about them for other 
   await change(() => setManualWeather('mild'));
   expect(screen.getByText('The weather is different from when these were chosen.')).toBeTruthy();
   expect(screen.queryByText(/ degrees?[,.]/)).toBeNull();
-  // Adding more does not make the first ones right for this weather.
+  // Another set is made for this weather.
   await userEvent.setup().press(await button('Show others'));
   await change(() => {});
-  expect(screen.getByRole('button', { name: 'Update outfits' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Update outfits' })).toBeNull();
 });
 
 test('explains an empty day', async () => {

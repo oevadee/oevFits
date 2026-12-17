@@ -1,4 +1,4 @@
-import { getDayOutfits, getHistory, saveDayOutfits } from '@/outfits/storage';
+import { getDayOutfits, getHistory, getOffered, saveDayOutfits } from '@/outfits/storage';
 import { loadLearned } from '@/ratings/learn';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
@@ -7,7 +7,7 @@ import type { DayWeather } from '@/weather/types';
 
 import { lookKey, suggest } from '../engine';
 import { coversBase } from '../engine/look';
-import type { DayOutfit, OutfitHistory, SuggestProblem } from '../types';
+import type { DayOutfit, OutfitHistory, OutfitPlan, SuggestProblem } from '../types';
 import { readBasis, writeBasis, type Basis } from './basis';
 
 export type PlanRequest = {
@@ -18,20 +18,20 @@ export type PlanRequest = {
   count: number;
   /**
    * fill: keep today's outfits and only add what is missing.
-   * more: add new ones, for "Show others".
+   * others: a new set instead of this one, for "Show others". What was not offered yet comes first.
    * restart: make new ones, because the weather is different now.
    */
-  mode: 'fill' | 'more' | 'restart';
+  mode: 'fill' | 'others' | 'restart';
 };
 
 export type DayPlan = {
   date: string;
   chosen: DayOutfit | null;
-  /** The ones that can be worn now. */
+  /** The ones that can be worn now, never more than asked for. */
   outfits: DayOutfit[];
   /** Why there are no more. Only known when more were needed. */
   problem: SuggestProblem | null;
-  /** The ones that were added just now, in order. */
+  /** The ones that are new just now, in order. */
   addedIds: string[];
   /** Also has the `warmthOffset` that was used last. */
   basis: Basis | null;
@@ -58,7 +58,7 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
     worn: past.worn.map(clean), passed: past.passed.map(clean), rejected: past.rejected.map(clean),
   };
   const plan: DayPlan = {
-    date, chosen: stored.find(({ outcome }) => outcome === 'chosen') ?? null, outfits: visible(stored),
+    date, chosen: stored.find(({ outcome }) => outcome === 'chosen') ?? null, outfits: visible(stored).slice(0, count),
     problem: null, addedIds: [], basis: readBasis(date), history,
   };
   const wanted = mode === 'fill' ? count - plan.outfits.length : count;
@@ -66,23 +66,39 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
   if (plan.chosen || weather?.date !== date || wanted <= 0) return plan;
 
   const learned = await loadLearned();
-  const { outfits, problem, tooLight } = suggest({
-    garments: available, weather, history, count: wanted, ...learned,
-    added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
-    exclude: mode === 'restart' ? [] : stored.map((outfit) => clean({ date, garmentIds: idsOf(outfit) }).garmentIds),
-  });
+  const idsFor = (garmentIds: string[]) => clean({ date, garmentIds }).garmentIds;
+  const current = stored.map((outfit) => idsFor(idsOf(outfit)));
+  const offered = mode === 'restart' ? [] : (await getOffered(date)).map(idsFor);
+  // First what was not offered today, then what was offered before this set, then the set itself.
+  const stages = offered.length === 0 ? [[]] : mode === 'fill' ? [offered, current] : [offered, current, []];
+  const picked: OutfitPlan[] = [];
+  let problem: SuggestProblem | null = null;
+  let tooLight = false;
+  for (const exclude of stages) {
+    const result = suggest({
+      garments: available, weather, history, count: wanted - picked.length, ...learned,
+      added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
+      exclude: [...exclude, ...picked.map(idsOf)],
+    });
+    picked.push(...result.outfits);
+    problem = result.problem;
+    tooLight ||= result.tooLight;
+    if (picked.length >= wanted) break;
+  }
+  const keyOfSet = (sets: string[][]) => sets.map((ids) => [...ids].sort().join(' ')).sort().join();
+  const isSame = mode === 'others' && keyOfSet(picked.map(idsOf)) === keyOfSet(plan.outfits.map(idsOf));
   // After a restart the old outfits go, even when nothing takes their place.
-  if (outfits.length === 0 && mode !== 'restart') return { ...plan, problem };
-  const day = await saveDayOutfits(date, outfits, mode === 'restart' ? 'replace' : 'append');
+  if (isSame || (picked.length === 0 && mode !== 'restart')) return { ...plan, problem };
+  const day = await saveDayOutfits(date, picked, mode === 'fill' ? 'append' : 'replace');
   const before = new Set(stored.map(({ id }) => id));
   return {
     ...plan,
-    outfits: visible(day),
+    outfits: visible(day).slice(0, count),
     problem,
     addedIds: day.filter(({ id }) => !before.has(id)).map(({ id }) => id),
     // Outfits added later do not make the earlier ones fit other weather.
     basis: writeBasis({
-      ...(mode === 'restart' || plan.outfits.length === 0 || plan.basis === null
+      ...(mode !== 'fill' || plan.outfits.length === 0 || plan.basis === null
         ? { date, feelsDay: weather.feelsDay, wet: weather.wet, tooLight }
         : plan.basis),
       warmthOffset: learned.warmthOffset,

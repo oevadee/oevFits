@@ -5,6 +5,8 @@ import type { DayOutfit, OutfitHistory, OutfitPlan } from '../types';
 let outfits: DayOutfit[] = [];
 let history: OutfitHistory = { worn: [], passed: [], rejected: [] };
 let nextId = 1;
+/** Everything offered since the last reset, also what was replaced. */
+let offered: DayOutfit[] = [];
 const listeners = new Set<() => void>();
 
 const change = (next: DayOutfit[]) => {
@@ -17,6 +19,7 @@ const aMoment = () => new Promise<void>((resolve) => setTimeout(resolve, 2));
 export const stored = () => outfits;
 export function resetOutfits(past?: Partial<OutfitHistory>) {
   outfits = [];
+  offered = [];
   history = { worn: [], passed: [], rejected: [], ...past };
 }
 
@@ -25,10 +28,18 @@ export const storage = {
     await aMoment();
     return outfits.filter((o) => o.date === date && o.outcome !== 'rejected');
   },
+  getOffered: async (date: string) => {
+    const rejected = new Set(outfits.filter(({ outcome }) => outcome === 'rejected').map(({ id }) => id));
+    return offered
+      .filter((o) => o.date === date && !rejected.has(o.id))
+      .map(({ items }) => items.map(({ garmentId }) => garmentId));
+  },
   saveDayOutfits: async (date: string, plans: OutfitPlan[], mode: 'replace' | 'append') => {
     await aMoment();
     const kept = mode === 'replace' ? outfits.filter((o) => o.date !== date || o.outcome !== 'shown') : outfits;
-    change([...kept, ...plans.map((plan) => ({ ...plan, id: `o${nextId++}`, date, outcome: 'shown' as const }))]);
+    const added = plans.map((plan) => ({ ...plan, id: `o${nextId++}`, date, outcome: 'shown' as const }));
+    offered = [...offered, ...added];
+    change([...kept, ...added]);
     return storage.getDayOutfits(date);
   },
   chooseOutfit: async (id: string) => {

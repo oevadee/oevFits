@@ -21,7 +21,7 @@ type Props = {
   onOpen: (garment: Garment) => void;
   onWear: (outfit: DayOutfit) => void;
   onReject: (outfit: DayOutfit) => void;
-  /** Resolves to the ids of the outfits it added, or null when it could not look. */
+  /** Brings another set. Resolves to its ids, none when there are no others, or null when it could not look. */
   onMore: () => Promise<string[] | null>;
 };
 
@@ -61,8 +61,7 @@ export function OutfitPager({
     const added = await onMore();
     setNothingNew(added?.length === 0);
     const first = added?.[0];
-    // Keeps the current page until the list has the new one.
-    if (first !== undefined) setShown({ id: first, index });
+    if (first !== undefined) setShown({ id: first, index: 0 });
   };
 
   return (

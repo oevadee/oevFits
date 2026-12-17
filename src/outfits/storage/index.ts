@@ -3,6 +3,7 @@ export {
   countRejected,
   getDayOutfits,
   getHistory,
+  getOffered,
   rejectOutfit,
   restoreRejected,
   saveDayOutfits,

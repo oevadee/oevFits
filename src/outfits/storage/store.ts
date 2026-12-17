@@ -5,7 +5,7 @@ import { NEXT_VERSION } from '@/db/version';
 import type { DayWeather } from '@/weather/types';
 
 import type { DayOutfit, OutfitHistory, OutfitPlan } from '../types';
-import { clearWear, COMPLETE, selectDay, selectItems, setOutcome, type Outcome } from './rows';
+import { clearWear, COMPLETE, selectDay, selectItems, selectOffered, setOutcome, type Outcome } from './rows';
 
 const { subscribe, notify } = createChanges();
 /** Tells about changes to outfits and wears, not to garments: for those, subscribe to the wardrobe. */
@@ -14,6 +14,11 @@ export { subscribe as subscribeOutfits, notify as notifyOutfits };
 /** In order. Leaves out rejected outfits, and those with a garment that has been deleted. */
 export async function getDayOutfits(date: string): Promise<DayOutfit[]> {
   return selectDay(await getDb(), date);
+}
+
+/** Garment ids of everything that was offered on a day, also what is replaced by now. Oldest first. */
+export async function getOffered(date: string): Promise<string[][]> {
+  return selectOffered(await getDb(), date);
 }
 
 /**

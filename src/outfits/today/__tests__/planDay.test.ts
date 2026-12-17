@@ -34,11 +34,11 @@ it('remembers the warmth the outfits were made for', async () => {
   // Nothing is made now, so what is known comes from before.
   mockLearned.warmthOffset = 0.2;
   expect((await planDay(request)).basis).toEqual(basis);
-  // More outfits use what was learned since, and keep the weather of the first ones.
-  const more = await planDay({ ...request, weather: weather(2), mode: 'more' });
-  expect(more.addedIds).toHaveLength(1);
-  expect(more.basis).toEqual({ ...basis, warmthOffset: 0.2 });
-  expect(readBasis(day.date)).toEqual(more.basis);
+  // Another set is made for the weather of now, with what was learned since.
+  const others = await planDay({ ...request, weather: weather(2), mode: 'others' });
+  expect(others.addedIds).toHaveLength(1);
+  expect(others.basis).toEqual({ ...basis, feelsDay: 2, warmthOffset: 0.2 });
+  expect(readBasis(day.date)).toEqual(others.basis);
   expect(readBasis('2026-12-18')).toBeNull();
 });
 
@@ -52,9 +52,46 @@ it('brings a T-shirt that was added after the outfits were made', async () => {
   const first = await planDay({ ...request, garments: few, count: 4 });
   const [year, month, date] = day.date.split('-').map(Number);
   const tee = garment('new', 'tshirt', { createdAt: new Date(year!, month! - 1, date!, 12).getTime() });
-  const before = first.outfits.length;
-  const more = await planDay({ ...request, garments: [...few, tee], count: 4, mode: 'more' });
-  expect(more.outfits.length).toBeGreaterThan(before);
-  const added = more.outfits.find(({ id }) => id === more.addedIds[0])!;
-  expect(added.items).toContainEqual({ slot: 'base', garmentId: 'new' });
+  expect(first.outfits.length).toBeGreaterThan(0);
+  const others = await planDay({ ...request, garments: [...few, tee], count: 4, mode: 'others' });
+  expect(others.outfits[0]!.items).toContainEqual({ slot: 'base', garmentId: 'new' });
+});
+
+describe('"Show others"', () => {
+  const large = [
+    ...garments, garment('jeans', 'pants'), garment('chinos', 'pants'), garment('sweater', 'sweater'), garment('tee2', 'tshirt'),
+  ];
+  const lookOf = ({ items }: { items: { garmentId: string }[] }) => items.map(({ garmentId }) => garmentId).join();
+
+  it.each([3, 4, 5])('replaces the set of %i, tap after tap, and never grows', async (count) => {
+    const ask = { ...request, garments: large, count };
+    let shown = await planDay(ask);
+    const seen = new Set(shown.outfits.map(lookOf));
+    for (let tap = 0; tap < 12; tap += 1) {
+      const next = await planDay({ ...ask, mode: 'others' });
+      expect(next.outfits).toHaveLength(count);
+      expect(new Set(next.outfits.map(lookOf)).size).toBe(count);
+      // None of the old set stays.
+      const before = shown.outfits.map(lookOf);
+      expect(next.outfits.filter((outfit) => before.includes(lookOf(outfit)))).toEqual([]);
+      if (tap === 0) for (const outfit of next.outfits) expect(seen.has(lookOf(outfit))).toBe(false);
+      next.outfits.forEach((outfit) => seen.add(lookOf(outfit)));
+      shown = next;
+      // What the screen asks for right after it adds nothing.
+      expect((await planDay(ask)).outfits).toEqual(next.outfits);
+    }
+  });
+
+  it('keeps the set when there is nothing else', async () => {
+    const few = garments.filter(({ id }) => id !== 'shoes2');
+    const first = await planDay({ ...request, garments: few, count: 4 });
+    const next = await planDay({ ...request, garments: few, count: 4, mode: 'others' });
+    expect(next).toMatchObject({ outfits: first.outfits, addedIds: [], problem: { kind: 'exhausted' } });
+  });
+});
+
+it('shows no more than asked for, also when an older app has added more', async () => {
+  const many = [...garments, garment('jeans', 'pants'), garment('sweater', 'sweater')];
+  expect((await planDay({ ...request, garments: many, count: 5 })).outfits).toHaveLength(5);
+  expect((await planDay({ ...request, garments: many, count: 3 })).outfits).toHaveLength(3);
 });
