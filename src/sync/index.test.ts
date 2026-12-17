@@ -172,6 +172,8 @@ it('keeps the account while a start without network cannot renew the token', asy
 });
 
 it('tells a paused project from a lost request, and tries less and less often', async () => {
+  // Attempts are spread at random. By chance, one could be under way just when the test looks.
+  jest.spyOn(Math, 'random').mockReturnValue(0.5);
   await startSignedIn();
   cloud.fault = () => 'lost-request';
   await sync.syncNow();

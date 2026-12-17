@@ -79,7 +79,7 @@ export async function selectDay(db: SqlDb, date: string): Promise<DayOutfit[]> {
 export async function selectOffered(db: SqlDb, date: string): Promise<string[][]> {
   const rows = await db.getAllAsync<{ id: string }>(
     `SELECT o.id FROM outfits o WHERE o.date = ? AND o.outcome <> 'rejected' AND ${COMPLETE}
-     ORDER BY o.created_at, o.position, o.id`,
+     ORDER BY o.created_at, o.rowid`,
     [date],
   );
   const items = await selectItems(db, 'JOIN outfits o ON o.id = i.outfit_id WHERE o.date = ?', [date]);
