@@ -45,8 +45,10 @@ const numberOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 const round = (value: number, digits = 1) => Number(value.toFixed(digits)) + 0;
 
+export type Forecast = { hours: Hour[]; offsetSeconds: number | null };
+
 /** Throws when the answer does not look like a forecast. */
-export function parseForecast(json: unknown): Hour[] {
+export function parseForecast(json: unknown): Forecast {
   const hourly = isRecord(json) ? json.hourly : null;
   if (!isRecord(hourly) || !Array.isArray(hourly.time)) throw new Error('The forecast has no hours');
   const { time } = hourly;
@@ -55,27 +57,35 @@ export function parseForecast(json: unknown): Hour[] {
     if (!Array.isArray(column) || column.length !== time.length) throw new Error(`The forecast has no ${field}`);
     return column as unknown[];
   });
-  return time.map((value: unknown, index) => {
+  const hours = time.map((value: unknown, index) => {
     if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:/.test(value)) throw new Error('Unknown time in the forecast');
     const [feels, mm, chance, snow, code] = columns.map((column) => numberOrNull(column[index]));
     return { time: value, feels: feels!, mm: mm!, chance: chance!, snow: snow!, code: code! };
   });
+  return { hours, offsetSeconds: isRecord(json) ? numberOrNull(json.utc_offset_seconds) : null };
+}
+
+/** The clock of a place as 'YYYY-MM-DDTHH', like the times in its forecast. */
+export function clockAt(now: Date, offsetSeconds: number | null): string {
+  const offset = offsetSeconds ?? -now.getTimezoneOffset() * 60;
+  return new Date(now.getTime() + offset * 1000).toISOString().slice(0, 13);
 }
 
 /**
- * The weather of `date` for the hours people are out. With `fromHour`, only what is left of the day,
- * unless that is too little to say anything. Null when the forecast does not cover the day.
+ * The weather of `date` for the hours people are out. Skips the hours before `from`, a time like
+ * 'YYYY-MM-DDTHH', but keeps the last three of the day: fewer say too little.
+ * Null when the forecast does not cover the day.
  */
 export function summarizeDay(
-  hours: readonly Hour[], date: string, fetchedAt: number, fromHour = 0,
+  hours: readonly Hour[], date: string, fetchedAt: number, from = '',
 ): DayWeather | null {
   const day = hours.filter(({ time, feels }) => {
     const hour = Number(time.slice(11, 13));
     return time.startsWith(date) && feels !== null && hour >= FIRST_HOUR && hour <= LAST_HOUR;
   });
   if (day.length < MIN_HOURS) return null;
-  const ahead = day.filter(({ time }) => Number(time.slice(11, 13)) >= fromHour);
-  const used = ahead.length >= MIN_HOURS ? ahead : day;
+  const ahead = day.filter(({ time }) => time.slice(0, 13) >= from);
+  const used = ahead.length >= MIN_HOURS ? ahead : day.slice(-MIN_HOURS);
 
   const feels = used.map((hour) => hour.feels!);
   const sum = (values: (number | null)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
@@ -102,9 +112,12 @@ export function summarizeDay(
 export async function fetchForecast(
   { latitude, longitude }: Place, now: Date, dates: { today: string; tomorrow: string }, signal?: AbortSignal,
 ): Promise<DayWeather[]> {
-  const query = `latitude=${latitude}&longitude=${longitude}&hourly=${FIELDS.join(',')}&timezone=auto&forecast_days=2`;
-  const hours = parseForecast(await getJson(`${FORECAST_URL}?${query}`, signal));
-  const today = summarizeDay(hours, dates.today, now.getTime(), now.getHours());
+  // The phone's own dates: in another time zone it may already be tomorrow, or still yesterday.
+  const query =
+    `latitude=${latitude}&longitude=${longitude}&hourly=${FIELDS.join(',')}&timezone=auto` +
+    `&start_date=${dates.today}&end_date=${dates.tomorrow}`;
+  const { hours, offsetSeconds } = parseForecast(await getJson(`${FORECAST_URL}?${query}`, signal));
+  const today = summarizeDay(hours, dates.today, now.getTime(), clockAt(now, offsetSeconds));
   if (!today) throw new Error('The forecast does not cover today');
   const tomorrow = summarizeDay(hours, dates.tomorrow, now.getTime());
   return tomorrow ? [today, tomorrow] : [today];
