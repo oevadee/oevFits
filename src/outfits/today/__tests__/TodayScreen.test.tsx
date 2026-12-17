@@ -244,7 +244,7 @@ const yesterday = () => {
   const now = new Date();
   return calendarDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 };
-const QUESTION = 'How was yesterday\u2019s outfit?';
+const QUESTION = 'Rate yesterday\u2019s outfit?';
 
 test('asks about yesterday until it is skipped, and then never again', async () => {
   resetRatings([wornDay(yesterday(), clothes.slice(0, 1))]);
@@ -289,4 +289,25 @@ test('asks before another outfit takes the place of a rated one', async () => {
   expect(chosen()).toBeGreaterThanOrEqual(0);
   alert.mock.calls[0]![2]!.find(({ text }) => text === 'Change')!.onPress!();
   expect(await button('Wear this')).toBeTruthy();
+});
+
+test('asks too when the rated outfit is out of sight, since one of its garments was deleted', async () => {
+  resetRatings([wornDay(today(), clothes.slice(0, 1), { rating: rated() })]);
+  const user = await open();
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await user.press(await button('Wear this'));
+  await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+  expect(chosen()).toBe(-1);
+  await act(async () => alert.mock.calls[0]![2]!.find(({ text }) => text === 'Wear this')!.onPress!());
+  await screen.findByText('Today\u2019s outfit');
+});
+
+test('changes nothing when the rating cannot be checked', async () => {
+  const user = await open();
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  jest.spyOn(ratingStorage, 'getWornDay').mockRejectedValueOnce(new Error('disk'));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await user.press(await button('Wear this'));
+  await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not change the outfit', 'Please try again.'));
+  expect(chosen()).toBe(-1);
 });

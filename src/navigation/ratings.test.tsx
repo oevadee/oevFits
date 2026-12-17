@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Alert } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
 
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -19,6 +19,7 @@ import { calendarDate, setManualWeather } from '@/weather';
 
 // The real navigator with the real screens; only the phone and the database are stand-ins.
 
+const mockClothes = { failed: false, retry: jest.fn() };
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
 jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
@@ -30,17 +31,25 @@ jest.mock('@/wardrobe/storage', () => {
   return {
     resolveUri: (path: string) => `file:///${path}`,
     sweepOrphans: async () => {},
-    useGarments: () => ({ garments, loading: false, error: null }),
+    useGarments: () => mockClothes.failed
+      ? { garments: [], loading: false, error: 'disk', retry: mockClothes.retry }
+      : { garments, loading: false, error: null, retry: mockClothes.retry },
   };
 });
 jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
 jest.mock('expo-location', () => ({}));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
-jest.mock('expo-sqlite/kv-store', () => ({
-  __esModule: true,
-  default: { getItemSync: () => null, setItemSync: () => {} },
-}));
+jest.mock('expo-sqlite/kv-store', () => {
+  const values = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItemSync: (key: string) => values.get(key) ?? null,
+      setItemSync: (key: string, value: string) => void values.set(key, value),
+    },
+  };
+});
 
 const Empty = () => null;
 const routes = {
@@ -62,6 +71,7 @@ beforeEach(() => {
   resetOutfits();
   resetRatings();
   phone.reset();
+  mockClothes.failed = false;
   setManualWeather('cold');
   jest.restoreAllMocks();
 });
@@ -95,7 +105,14 @@ it('rates yesterday from Today in a few taps, and comes back without the card', 
   await press(user, 'button', 'Save');
   await waitFor(() => expect(screen).toHavePathname('/'));
   expect(wearOf(yesterday)).toMatchObject({ look: 4, feel: 5, comfort: 3, warmth: 'cold', note: '' });
-  expect(screen.queryByText('How was yesterday\u2019s outfit?')).toBeNull();
+  // Said after the first rating only.
+  expect(screen.getByText('This shapes your next outfits.')).toBeTruthy();
+  await act(async () => router.push(`/rate/${yesterday}`));
+  await press(user, 'radio', /^Look 5 of 5/);
+  await press(user, 'button', 'Save');
+  await waitFor(() => expect(screen).toHavePathname('/'));
+  expect(screen.queryByText('This shapes your next outfits.')).toBeNull();
+  expect(screen.queryByText('Rate yesterday\u2019s outfit?')).toBeNull();
 });
 
 it('asks before losing what was filled in', async () => {
@@ -205,4 +222,35 @@ it('says so when a link leads to a day without an outfit', async () => {
   expect(await screen.findByText('No outfit on this day')).toBeTruthy();
   await press(user, 'button', 'Go back');
   expect(screen).toHavePathname('/');
+});
+
+it('offers a way to close the keyboard while writing a note', async () => {
+  resetRatings([wornDay(yesterday, clothes)]);
+  const user = await start();
+  await press(user, 'button', 'Rate yesterday\u2019s outfit');
+  expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+  const note = screen.getByLabelText('Note, optional');
+  await fireEvent(note, 'focus');
+  const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+  await press(user, 'button', 'Done');
+  expect(dismiss).toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+  await fireEvent(note, 'blur');
+  expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+});
+
+it('never calls clothes deleted when they could not be loaded', async () => {
+  mockClothes.failed = true;
+  resetRatings([wornDay(yesterday, clothes)]);
+  const user = await start();
+  await act(async () => router.navigate('/history'));
+  expect(screen.getByText('Your history could not be loaded')).toBeTruthy();
+  for (const path of [`/day/${yesterday}`, `/rate/${yesterday}`] as const) {
+    await act(async () => router.push(path));
+    expect(screen.getAllByText(/^Your clothes could not be loaded\./).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/deleted/)).toBeNull();
+    expect(screen.queryByLabelText(/deleted/)).toBeNull();
+  }
+  await user.press(screen.getAllByRole('button', { name: 'Try again' }).at(-1)!);
+  expect(mockClothes.retry).toHaveBeenCalled();
 });

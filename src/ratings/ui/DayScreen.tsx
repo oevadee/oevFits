@@ -10,6 +10,7 @@ import { useCalendarDate } from '@/weather/date';
 
 import type { Rating, WornDay } from '../types';
 import { dateInWords, isDate } from './dates';
+import { RatedNote } from './RatedNote';
 import { useGarmentsOf } from './useGarmentsOf';
 import { SCALES, warmthLabel } from './words';
 
@@ -40,13 +41,18 @@ export function DayScreen() {
 function Day({ day, title }: { day: WornDay; title: string }) {
   const router = useRouter();
   const { width: screen } = useWindowDimensions();
-  const { garmentsOf, loading } = useGarmentsOf();
+  const { garmentsOf, status, retry } = useGarmentsOf();
   const garments = garmentsOf(day);
   const width = screen - 2 * spacing.md;
   const { weather, rating, date } = day;
   return (
     <>
-      {garments.length > 0 || loading ? (
+      {status === 'failed' ? (
+        <>
+          <Text color="textMuted">Your clothes could not be loaded.</Text>
+          <Button label="Try again" variant="secondary" onPress={retry} />
+        </>
+      ) : garments.length > 0 || status === 'loading' ? (
         <OutfitTile
           garments={garments}
           width={width}
@@ -59,6 +65,7 @@ function Day({ day, title }: { day: WornDay; title: string }) {
       )}
       {weather ? <Text color="textMuted">{`${describeFeels(weather)} \u00B7 ${describeRain(weather)}`}</Text> : null}
       {rating ? <RatingDetails rating={rating} /> : <Text color="textMuted">Not rated</Text>}
+      <RatedNote />
       <Button
         label={rating ? 'Edit rating' : 'Rate it'}
         variant={rating ? 'secondary' : 'primary'}

@@ -12,19 +12,21 @@ type Props = {
   garments: readonly Garment[];
   width: number;
   height: number;
+  /** When the clothes could not be shown, so that nobody hears they were deleted. */
+  label?: string;
 };
 
 export const outfitInWords = (garments: readonly Garment[]): string =>
   garments.length > 0 ? garments.map(spokenName).join(', ') : 'These clothes were deleted';
 
 /** A small picture of an outfit, from the thumbnails only, so a long list stays light. */
-export const OutfitPreview = memo(function OutfitPreview({ garments, width, height }: Props) {
+export const OutfitPreview = memo(function OutfitPreview({ garments, width, height, label }: Props) {
   const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={outfitInWords(garments)}
+      accessibilityLabel={label ?? outfitInWords(garments)}
       style={[styles.tile, { width, height }]}
     >
       <GarmentTile />

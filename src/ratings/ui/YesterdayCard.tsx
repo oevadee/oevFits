@@ -10,15 +10,15 @@ export function YesterdayCard({ onRate, onSkip }: Props) {
   const { colors } = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
-      <Text style={styles.question}>{'How was yesterday\u2019s outfit?'}</Text>
+      <Text style={styles.question}>{'Rate yesterday\u2019s outfit?'}</Text>
       <View style={styles.buttons}>
-        <Button label="Skip" variant="quiet" accessibilityHint="Does not ask about yesterday again" onPress={onSkip} />
+        <Button label="Skip" variant="quiet" accessibilityHint="Does not ask about yesterday again" onPress={onSkip} style={styles.button} />
         <Button
           label="Rate"
           variant="secondary"
           accessibilityLabel={'Rate yesterday\u2019s outfit'}
           onPress={onRate}
-          style={{ backgroundColor: colors.line }}
+          style={[styles.button, { backgroundColor: colors.line }]}
         />
       </View>
     </View>
@@ -35,9 +35,11 @@ const styles = StyleSheet.create({
     columnGap: spacing.sm,
     borderRadius: radius.md,
     paddingLeft: spacing.md,
-    paddingRight: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingRight: spacing.xs,
+    paddingVertical: spacing.xs,
   },
-  question: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
-  buttons: { flexDirection: 'row' },
+  question: { flexGrow: 1, flexShrink: 1 },
+  // Narrow, so that the question stays on one line on a small phone.
+  button: { paddingHorizontal: spacing.sm },
+  buttons: { flexDirection: 'row', gap: spacing.xs },
 });

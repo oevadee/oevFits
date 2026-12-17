@@ -15,18 +15,21 @@ export function HistoryScreen() {
   const { colors } = useTheme();
   const today = useCalendarDate();
   const { days, loading, error, retry, loadMore } = useWornDays();
-  const { garmentsOf, loading: garmentsLoading } = useGarmentsOf();
+  const { garmentsOf, status: clothes, retry: reloadClothes } = useGarmentsOf();
   const open = useCallback(
     (date: string) => router.navigate({ pathname: '/day/[date]', params: { date } }),
     [router],
   );
 
-  if (days.length === 0 || garmentsLoading) {
+  if (days.length === 0 || clothes !== 'ready') {
     return (
       <Screen>
-        {error ? (
-          <EmptyState title="Your history could not be loaded" action={{ label: 'Try again', onPress: retry }} />
-        ) : loading || garmentsLoading ? (
+        {error || clothes === 'failed' ? (
+          <EmptyState
+            title="Your history could not be loaded"
+            action={{ label: 'Try again', onPress: clothes === 'failed' ? reloadClothes : retry }}
+          />
+        ) : loading || clothes === 'loading' ? (
           <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your history" style={styles.fill} />
         ) : (
           <EmptyState

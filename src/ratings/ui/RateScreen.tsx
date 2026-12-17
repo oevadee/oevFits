@@ -1,19 +1,21 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Keyboard, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { 
+  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Segmented, StepHeader, Text } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
 import { radius, spacing, type, useTheme } from '@/theme';
-import type { Garment } from '@/wardrobe/types';
 
 import type { WornDay } from '../types';
 import { isDate } from './dates';
 import { DaySummary } from './DaySummary';
 import { complete, draftOf, isChanged } from './draft';
 import { ScoreScale } from './ScoreScale';
-import { useGarmentsOf } from './useGarmentsOf';
+import { tellOnce } from './told';
 import { SCALES, WARMTH } from './words';
 
 const MAX_NOTE = 500;
@@ -22,12 +24,11 @@ export function RateScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const date = isDate(params.date) ? params.date : '';
   const { day, loading, error, retry } = useWornDay(date);
-  const { garmentsOf } = useGarmentsOf();
   const { colors } = useTheme();
   const leave = useLeave();
 
   // Another outfit on the same day is another rating.
-  if (day) return <RatingForm key={day.wearId} day={day} garments={garmentsOf(day)} />;
+  if (day) return <RatingForm key={day.wearId} day={day} />;
   return (
     <Frame left={<Button label="Close" variant="quiet" onPress={leave} />}>
       {loading ? (
@@ -48,7 +49,7 @@ export function RateScreen() {
   );
 }
 
-function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garment[] }) {
+function RatingForm({ day }: { day: WornDay }) {
   const { colors, scheme } = useTheme();
   const leave = useLeave();
   const saved = draftOf(day.rating);
@@ -59,7 +60,7 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
   // State updates too late to stop a second tap in the same frame.
   const busy = useRef(false);
   const scroll = useRef<ScrollViewInstance>(null);
-  const writing = useRef(false);
+  const [writing, setWriting] = useState(false);
 
   const rating = complete(draft);
   const changed = isChanged(draft, saved);
@@ -87,14 +88,10 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
     // Runs once, after saving.
   }, [status]);
 
-  // The space for the keyboard comes first. Then the whole note can move above it.
+  /** Keeps the whole note in view, when the keyboard takes its space and when the note grows. */
   const showNote = () => {
-    if (writing.current) scroll.current?.scrollToEnd({ animated: true });
+    if (writing) scroll.current?.scrollToEnd({ animated: true });
   };
-  useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidShow', showNote);
-    return () => subscription.remove();
-  }, []);
 
   const run = async (next: 'saving' | 'removing', work: () => Promise<boolean>) => {
     if (busy.current) return;
@@ -103,6 +100,7 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
     setProblem(null);
     try {
       if (await work()) {
+        if (next === 'saving') tellOnce();
         setStatus('done');
         return;
       }
@@ -135,12 +133,12 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
     <Frame left={<Button label="Cancel" variant="quiet" onPress={leave} disabled={waiting} />}>
       <ScrollView
         ref={scroll}
-        automaticallyAdjustKeyboardInsets
+        onLayout={showNote}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}
       >
-        <DaySummary day={day} garments={garments} />
+        <DaySummary day={day} />
         {SCALES.map(({ key, label, words }) => (
           <ScoreScale
             key={key}
@@ -173,12 +171,8 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
           selectionColor={colors.accent}
           value={draft.note}
           onChangeText={(note) => setDraft((current) => ({ ...current, note }))}
-          onFocus={() => {
-            writing.current = true;
-          }}
-          onBlur={() => {
-            writing.current = false;
-          }}
+          onFocus={() => setWriting(true)}
+          onBlur={() => setWriting(false)}
           // It grows with the text.
           onContentSizeChange={showNote}
           style={[styles.note, { color: colors.text, backgroundColor: colors.surface }]}
@@ -193,21 +187,35 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
           />
         ) : null}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: colors.line }]}>
+      {/* Above the keyboard there is no home bar to stay away from. */}
+      <SafeAreaView edges={writing ? [] : ['bottom']} style={[styles.footer, { borderColor: colors.line }]}>
         {problem ? (
           <Text color="danger" accessibilityRole="alert">
             {problem}
           </Text>
         ) : null}
-        <Button
-          label="Save"
-          onPress={save}
-          loading={status === 'saving'}
-          disabled={status === 'removing' || (!waiting && (!rating || !changed))}
-          accessibilityHint={
-            !rating ? 'Choose look, feel, comfort and warmth first' : changed ? undefined : 'Nothing has changed yet'
-          }
-        />
+        <View style={styles.actions}>
+          {/* Return starts a new line in a note, so the keyboard needs another way out. */}
+          {writing ? (
+            <Button
+              label="Done"
+              variant="secondary"
+              accessibilityHint="Closes the keyboard"
+              onPress={() => Keyboard.dismiss()}
+              style={styles.action}
+            />
+          ) : null}
+          <Button
+            label="Save"
+            style={styles.action}
+            onPress={save}
+            loading={status === 'saving'}
+            disabled={status === 'removing' || (!waiting && (!rating || !changed))}
+            accessibilityHint={
+              !rating ? 'Choose look, feel, comfort and warmth first' : changed ? undefined : 'Nothing has changed yet'
+            }
+          />
+        </View>
       </SafeAreaView>
     </Frame>
   );
@@ -216,10 +224,11 @@ function RatingForm({ day, garments }: { day: WornDay; garments: readonly Garmen
 function Frame({ left, children }: { left: ReactNode; children: ReactNode }) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.fill, { backgroundColor: colors.background }]}>
+    // Covers the whole screen, as it compares its own place with that of the keyboard.
+    <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background }]}>
       <StepHeader title="Rate outfit" left={left} />
       {children}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -244,6 +253,8 @@ const styles = StyleSheet.create({
     fontSize: type.body.fontSize,
     textAlignVertical: 'top',
   },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
   footer: {
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
