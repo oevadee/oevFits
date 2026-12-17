@@ -12,6 +12,11 @@
       "ios"
     ],
     "ios": {
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "bundleIdentifier": "com.oevadee.oevfits",
       "supportsTablet": false
     },
