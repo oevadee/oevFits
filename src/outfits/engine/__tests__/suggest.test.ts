@@ -73,7 +73,12 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
     else expect(problem?.kind).not.toBe('missing');
     expect(new Set(outfits.map((plan) => ids(plan).join())).size).toBe(outfits.length);
     const looks = outfits.map((plan) => look(ids(plan), garments));
-    for (const banned of [...rejected, ...exclude]) expect(looks).not.toContain(look(banned, garments));
+    for (const banned of rejected) expect(looks).not.toContain(look(banned, garments));
+    for (const shown of exclude) {
+      // The same look only comes back with a T-shirt that was not offered yet.
+      const again = outfits.filter((plan) => look(ids(plan), garments) === look(shown, garments));
+      for (const plan of again) expect(shown).not.toContain(plan.items.find(({ slot }) => slot === 'base')!.garmentId);
+    }
 
     for (const plan of outfits) {
       const worn = ids(plan).map((id) => garments.find((g) => g.id === id)!);
@@ -132,13 +137,12 @@ test('a tiny wardrobe still gives three outfits at 2 degrees', () => {
   expect(tooLight).toBe(false);
 });
 
-test('spring to autumn T-shirts work in December, but only under a layer', () => {
+test('T-shirts work in December, under a layer as long as there is one', () => {
   const { outfits } = suggest(input(tiny, weather(2, { date: '2026-12-17' })));
   expect(outfits.every(({ items }) => items.some(({ slot }) => slot === 'mid' || slot === 'outer'))).toBe(true);
   const bare = tiny.filter(({ category }) => category !== 'hoodie' && category !== 'jacket');
-  expect(suggest(input(bare, weather(2)))).toEqual({
-    outfits: [], problem: { kind: 'missing', needs: ['base'] }, tooLight: false,
-  });
+  // T-shirts are for all year. With nothing to put over them, it says that they are light.
+  expect(suggest(input(bare, weather(2)))).toMatchObject({ problem: null, tooLight: true });
 });
 
 test('names everything that is missing', () => {
@@ -188,9 +192,31 @@ describe('history', () => {
     expect(outfits).toEqual([]);
     expect(problem).toEqual({ kind: 'rejected' });
     // Nothing to bring back when the same looks were offered today as well.
-    const exclude = rejected.map(({ garmentIds }) => garmentIds);
+    const exclude = rejected.map(({ garmentIds }) => ['tee1', 'tee2', ...garmentIds]);
     expect(suggest(input(tiny, weather(2), { history: { ...none, rejected }, exclude })).problem).toEqual({ kind: 'exhausted' });
     expect(suggest(input(tiny, weather(2), { exclude })).problem).toEqual({ kind: 'exhausted' });
+  });
+
+  test('offers a new T-shirt under the same hoodie, and then stops', () => {
+    const few = [garment('tee', 'tshirt'), garment('hoodie', 'hoodie'), garment('jeans', 'pants'), garment('shoes', 'shoes')];
+    const exclude = suggest(input(few, weather(2))).outfits.map(ids);
+    expect(exclude).toHaveLength(1);
+    const more = [...few, garment('new', 'tshirt')];
+    const { outfits } = suggest(input(more, weather(2), { exclude, added: ['new'] }));
+    expect(outfits.map(ids)).toEqual([expect.arrayContaining(['new', 'hoodie'])]);
+    const after = suggest(input(more, weather(2), { exclude: [...exclude, ...outfits.map(ids)] }));
+    expect(after).toMatchObject({ outfits: [], problem: { kind: 'exhausted' } });
+  });
+
+  test.each(['tshirt', 'hoodie', 'pants', 'shoes'] as const)('shows a new %s on the first tap, also in a large wardrobe', (category) => {
+    for (const feels of [2, 10]) {
+      const large = (['tshirt', 'hoodie', 'pants', 'shoes'] as const).flatMap((kind) =>
+        Array.from({ length: 20 }, (_, i) => garment(`${kind}${i}`, kind, { seasons: [] })));
+      const exclude = suggest(input(large, weather(feels))).outfits.map(ids);
+      const garments = [...large, garment('zz', category, { seasons: [] })];
+      const { outfits } = suggest(input(garments, weather(feels), { exclude, added: ['zz'] }));
+      expect(ids(outfits[0]!)).toContain('zz');
+    }
   });
 
   test('only prefers others over a passed combination', () => {
