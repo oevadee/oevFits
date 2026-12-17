@@ -110,12 +110,14 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
       const clo = totalClo(worn);
       expect([fail('needless layer'), needless(worn, target, day.wet, needsOf(garments, day))]).toEqual([fail('needless layer'), false]);
       // Socks and a beanie add at most 0.12 to the best of `cores`.
+      if (feels <= 6 && garments.some((h) => h.category === 'beanie' && inSeason(h, day))) expect([fail('beanie'), slots.includes('head')]).toEqual([fail('beanie'), true]);
       const needs = needsOf(garments, day);
       if (needs.mid) expect([fail('mid'), slots.includes('mid')]).toEqual([fail('mid'), true]);
       if (needs.outer) expect([fail('outer'), slots.includes('outer')]).toEqual([fail('outer'), true]);
       if (tooLight && !(isFreezing(day) && !needs.mid)) expect(clo).toBeGreaterThanOrEqual(Math.max(...clos) - NEAR_LIMIT - 1e-6);
       else expect([fail('cold'), clo >= target - MAX_UNDER - 1e-6]).toEqual([fail('cold'), true]);
-      if (clo > target + MAX_OVER + 1e-6) {
+      // A beanie is worn anyway, so it does not count as too warm.
+      if (totalClo(worn.filter((g) => g.category !== 'beanie')) > target + MAX_OVER + 1e-6) {
         const lighter = clos.filter((c) => c >= target - MAX_UNDER && c <= target + MAX_OVER);
         expect([fail('hot'), lighter.length]).toEqual([fail('hot'), 0]);
       }
@@ -163,6 +165,27 @@ test('never only a T-shirt and a jacket in the cold, however thick the jacket is
   const without = suggest(input(clothes.filter(({ id }) => id !== 'hoodie'), weather(1)));
   expect(without.outfits.length).toBeGreaterThan(0);
   expect(without.tooLight).toBe(true);
+});
+
+test('always a beanie in the cold, also over the warmest clothes of the owner, and a cap only now and then', () => {
+  const owned = [
+    garment('tee1', 'tshirt', { warmth: 2 }), garment('tee2', 'tshirt', { warmth: 2 }), garment('hoodie', 'hoodie', { warmth: 4 }),
+    garment('jacket', 'jacket', { warmth: 5 }), garment('pants', 'pants', { warmth: 3 }), garment('shoes1', 'shoes', { warmth: 3 }),
+    garment('shoes2', 'shoes', { warmth: 4 }), garment('beanie1', 'beanie', { warmth: 4 }), garment('beanie2', 'beanie', { warmth: 5 }),
+    garment('cap', 'hat'),
+  ];
+  const headsAt = (feels: number, date = '2026-12-17') =>
+    suggest(input(owned, weather(feels, { date }))).outfits.map((plan) => plan.items.find(({ slot }) => slot === 'head')?.garmentId);
+  for (const feels of [-10, 0, 3, 6]) {
+    const heads = headsAt(feels);
+    expect(heads).toHaveLength(4);
+    // Both take turns.
+    expect(new Set(heads)).toEqual(new Set(['beanie1', 'beanie2']));
+  }
+  expect(headsAt(8)).toEqual(headsAt(8).map(() => undefined));
+  const summer = headsAt(24, '2026-07-10');
+  expect(summer).toContain('cap');
+  expect(summer).toContain(undefined);
 });
 
 test('T-shirts work in December, under a layer as long as there is one', () => {

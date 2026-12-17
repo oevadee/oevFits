@@ -33,7 +33,9 @@ function firstHalf({ garments, weather, tooLight, warmthOffset }: Facts): string
   const value = Math.round(weather.feelsDay);
   const temperature = `${value < 0 ? '\u2212' : ''}${Math.abs(value)} ${Math.abs(value) === 1 ? 'degree' : 'degrees'}`;
   if (tooLight) return `Your warmest clothes, but still light for ${temperature}`;
-  const difference = totalClo(garments) - targetClo(weather.feelsDay, warmthOffset);
+  // A beanie belongs to a cold day, and makes no outfit too warm.
+  const clothes = garments.filter(({ category }) => category !== 'beanie');
+  const difference = totalClo(clothes) - targetClo(weather.feelsDay, warmthOffset);
   if (difference < -0.25) return `A little light for ${temperature}`;
   if (difference > 0.2) return `On the warm side for ${temperature}`;
   if (value >= 20) return `Light enough for ${temperature}`;

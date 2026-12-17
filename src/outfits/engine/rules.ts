@@ -43,8 +43,11 @@ export const isFreezing = ({ feelsDay }: DayWeather): boolean => feelsDay < 5;
 
 export const shortsAllowed = ({ feelsHigh }: DayWeather): boolean => feelsHigh >= 18;
 
-export function headwearAllowed({ category }: Pick<Garment, 'category'>, { feelsDay, wet }: DayWeather): boolean {
-  return category === 'beanie' ? feelsDay <= 6 : !wet && feelsDay >= 12;
+/** Not a matter of taste, as a cap is: whoever has a beanie wears one when it is this cold. */
+export const beanieNeeded = ({ feelsDay }: Pick<DayWeather, 'feelsDay'>): boolean => feelsDay <= 6;
+
+export function headwearAllowed({ category }: Pick<Garment, 'category'>, weather: DayWeather): boolean {
+  return category === 'beanie' ? beanieNeeded(weather) : !weather.wet && weather.feelsDay >= 12;
 }
 
 /** Socks and headwear do not make an outfit a different one. */

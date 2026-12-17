@@ -5,7 +5,7 @@ import { createChanges } from '@/db/changes';
 
 import { SCENES } from './scenes';
 
-/** What lies behind an outfit. Exactly one of `color` and `scene`, or neither for the usual tile. */
+/** What lies behind clothes: on Today, in the wardrobe and in the history. Exactly one of `color` and `scene`, or neither for the usual tile. */
 export type Backdrop = { id: string; label: string; color?: string; scene?: keyof typeof SCENES };
 
 /** Colours of middling brightness, so that black and white clothes both stand out. */

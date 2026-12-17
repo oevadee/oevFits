@@ -18,7 +18,7 @@ type Props = {
   children?: ReactNode;
 };
 
-/** The garment as the wardrobe will show it, so a bad photo is noticed before saving. */
+/** The garment as the wardrobe will show it, but on the plain tile, so that a bad photo is noticed before saving. */
 export function GarmentStage({ uri, cutout, category, children }: Props) {
   const { colors } = useTheme();
   const window = useWindowDimensions();
@@ -33,6 +33,7 @@ export function GarmentStage({ uri, cutout, category, children }: Props) {
         cutout={cutout}
         category={category}
         width={width}
+        tile="plain"
         behind={
           outlined ? (
             <View style={styles.outline}>
