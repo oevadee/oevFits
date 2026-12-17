@@ -128,7 +128,7 @@ test('"Show others" brings a new set from its first page, and wears the one on s
   await user.press(await button('Show others'));
   await waitFor(() => expect(ids().some((id) => before.includes(id))).toBe(false));
   expect(stored()).toHaveLength(4);
-  expect(position()).toBe('1 of 4');
+  await waitFor(() => expect(position()).toBe('1 of 4'));
   await stopAt(1);
   expect(position()).toBe('2 of 4');
   await user.press(await button('Wear this'));
