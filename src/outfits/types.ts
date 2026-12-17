@@ -41,7 +41,7 @@ export type SuggestInput = {
   history: OutfitHistory;
   /** 3 to 5. */
   count: number;
-  /** Learned warmth preference in clo, -0.4..0.4. Stays 0 until ratings exist. */
+  /** Learned warmth preference in clo, -0.4..0.4. 0 until ratings say otherwise. */
   warmthOffset: number;
   /** Learned liking per garment, 0..1. Missing means no ratings yet. */
   taste: Record<string, number>;

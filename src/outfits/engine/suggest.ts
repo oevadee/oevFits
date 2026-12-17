@@ -59,7 +59,8 @@ function finish({ outfits, tooLight, possible }: ReturnType<typeof run>, count: 
 }
 
 /** Everything that may be worn on this day, per slot. */
-function collect({ garments, weather, history, taste }: SuggestInput): Pools {
+function collect({ garments, weather, history, taste, pairs }: SuggestInput): Pools {
+  const likedWith = indexPairs(pairs);
   const lastWorn = new Map<string, number>();
   for (const { date, garmentIds } of history.worn) {
     const days = daysBetween(date, weather.date);
@@ -81,6 +82,7 @@ function collect({ garments, weather, history, taste }: SuggestInput): Pools {
       toPiece(garment, {
         inSeason: fits,
         taste: taste[garment.id],
+        pairs: likedWith.get(garment.id),
         daysSinceWorn: days ?? null,
         rare:
           slot !== 'shoes' && slot !== 'socks' && slot !== 'head' &&
@@ -91,6 +93,23 @@ function collect({ garments, weather, history, taste }: SuggestInput): Pools {
   if (weather.wet && pools.shoes.some(isRainproof)) pools.shoes = pools.shoes.filter(isRainproof);
   if (pools.mid.length + pools.outer.length === 0) pools.base = pools.base.filter((piece) => piece.inSeason);
   return pools;
+}
+
+/** Per garment, how it is liked with others. */
+function indexPairs(pairs: SuggestInput['pairs']): Map<string, Map<string, number>> {
+  const index = new Map<string, Map<string, number>>();
+  const add = (id: string, other: string, liking: number) => {
+    const likings = index.get(id);
+    if (likings) likings.set(other, liking);
+    else index.set(id, new Map([[other, liking]]));
+  };
+  for (const [key, liking] of Object.entries(pairs)) {
+    const [a, b] = key.split('|');
+    if (!a || !b) continue;
+    add(a, b, liking);
+    add(b, a, liking);
+  }
+  return index;
 }
 
 const isRainproof = ({ garment }: Piece): boolean => garment.rainOk;

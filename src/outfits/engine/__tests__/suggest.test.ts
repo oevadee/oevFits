@@ -1,3 +1,4 @@
+import { pairKey } from '@/ratings/types';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 
@@ -225,9 +226,13 @@ test('prefers a rainproof jacket and insists on rainproof shoes', () => {
 test('handles 300 garments quickly', () => {
   const garments = randomWardrobe(5, 300);
   suggest(input(garments, weather(0)));
+  const { chance, next } = random(5);
+  const pairs = Object.fromEntries(
+    garments.flatMap((a, i) => garments.slice(i + 1).flatMap((b) => (chance(0.1) ? [[pairKey(a.id, b.id), next()]] : []))),
+  );
   for (const feels of [-10, 2, 12, 20, 30]) {
     const start = performance.now();
-    const { outfits } = suggest(input(garments, weather(feels, { date: '2026-10-01' }), { count: 5 }));
+    const { outfits } = suggest(input(garments, weather(feels, { date: '2026-10-01' }), { count: 5, pairs }));
     const took = performance.now() - start;
     if (process.env.TIMINGS) console.log(feels, took);
     expect(outfits).toHaveLength(5);
