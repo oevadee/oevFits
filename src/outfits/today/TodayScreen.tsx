@@ -288,7 +288,7 @@ type Need = Extract<SuggestProblem, { kind: 'missing' }>['needs'][number];
 const ADD: Record<Need, { category: Category; label: string; none: string; resting: string }> = {
   base: {
     category: 'tshirt', label: 'Add T-shirt',
-    none: 'You have no T-shirt yet.', resting: 'Your T-shirts are in the laundry or out of season.',
+    none: 'You have no T-shirt yet.', resting: 'Your T-shirts are in the laundry or do not fit the day.',
   },
   bottom: {
     category: 'pants', label: 'Add pants',

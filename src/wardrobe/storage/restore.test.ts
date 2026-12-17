@@ -328,7 +328,7 @@ it('refuses hostile entries and repairs harmless ones', async () => {
   expect(result).toMatchObject({ added: 1, failed: bad.length + 1 });
   expect(readdirSync(docs('garments'))).toEqual(['old-1']);
   expect(await list(app)).toEqual([expect.objectContaining({
-    name: '', category: 'tshirt', seasons: ['winter'], warmth: 5, pattern: 'solid', colors: [], rainOk: false,
+    name: '', category: 'tshirt', seasons: ['spring', 'summer', 'autumn', 'winter'], warmth: 5, pattern: 'solid', colors: [], rainOk: false,
     status: 'available', note: '',
   })]);
 });

@@ -112,7 +112,9 @@ test('counts and chips follow season and status', async () => {
   expect(screen.getByText('Status')).toBeTruthy();
   await user.press(button('Winter'));
   expect(button('Shoes, 1 garment')).toBeTruthy();
-  expect(cell('T-shirts, 1 garment')).toBeNull();
+  // T-shirts are for all year.
+  expect(button('T-shirts, 1 garment')).toBeTruthy();
+  expect(cell('Jackets, 1 garment')).toBeNull();
   await user.press(button('Any season'));
   await user.press(button('Archived'));
   expect(button('Jackets, 1 garment')).toBeTruthy();

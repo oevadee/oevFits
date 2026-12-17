@@ -106,7 +106,7 @@ describe('addGarment', () => {
 describe('updateGarment', () => {
   it('changes only the given fields', async () => {
     const garment = await storage.addGarment(makeInput({ note: 'old' }));
-    const patch = { note: '', rainOk: true, seasons: ['winter' as const], colors: [] };
+    const patch = { category: 'pants' as const, note: '', rainOk: true, seasons: ['winter' as const], colors: [] };
     expect(await storage.updateGarment(garment.id, patch)).toBe(true);
     expect(await storage.getGarment(garment.id)).toEqual({
       ...garment, ...patch, updatedAt: expect.any(Number),
@@ -187,10 +187,10 @@ describe('listGarments', () => {
     const garments = await storage.listGarments();
     expect(garments).toContainEqual(good);
     expect(garments.find((g) => g.id === bad.id)).toMatchObject({
-      category: 'tshirt', pattern: 'solid', seasons: ['winter'],
+      category: 'tshirt', pattern: 'solid', seasons: ['spring', 'summer', 'autumn', 'winter'],
       colors: [{ hex: '#AABBCC', share: 0.5 }],
     });
-    sql(`UPDATE garments SET seasons = '{}', colors = 'null' WHERE id = '${bad.id}'`);
+    sql(`UPDATE garments SET category = 'pants', seasons = '{}', colors = 'null' WHERE id = '${bad.id}'`);
     expect(await storage.getGarment(bad.id)).toMatchObject({ seasons: [], colors: [] });
   });
 });
@@ -205,7 +205,8 @@ it('counts per category with the same filter as the list', async () => {
   await storage.deleteGarment(gone.id);
   expect(await countGarments()).toMatchObject({ tshirt: 2, beanie: 1, hat: 0, shoes: 0 });
   expect(await countGarments({ statuses: ['archived'] })).toMatchObject({ tshirt: 1, beanie: 0 });
-  expect(await countGarments({ seasons: ['winter'] })).toMatchObject({ tshirt: 0, beanie: 1 });
+  expect(await countGarments({ seasons: ['winter'] })).toMatchObject({ tshirt: 2, beanie: 1 });
+  expect(await countGarments({ seasons: ['summer'] })).toMatchObject({ tshirt: 2, beanie: 0 });
 });
 
 it('counts missing photo files, also of archived garments', async () => {

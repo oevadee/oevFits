@@ -2,6 +2,7 @@ import { getDayOutfits, getHistory, saveDayOutfits } from '@/outfits/storage';
 import { loadLearned } from '@/ratings/learn';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
+import { calendarDate } from '@/weather/date';
 import type { DayWeather } from '@/weather/types';
 
 import { lookKey, suggest } from '../engine';
@@ -67,6 +68,7 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
   const learned = await loadLearned();
   const { outfits, problem, tooLight } = suggest({
     garments: available, weather, history, count: wanted, ...learned,
+    added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
     exclude: mode === 'restart' ? [] : stored.map((outfit) => clean({ date, garmentIds: idsOf(outfit) }).garmentIds),
   });
   // After a restart the old outfits go, even when nothing takes their place.

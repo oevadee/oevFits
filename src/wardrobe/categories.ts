@@ -27,7 +27,7 @@ export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
   tshirt: {
     label: 'T-shirt', plural: 'T-shirts', slot: 'base', frame: TEE,
     tip: 'Lay it flat, collar at the top, sleeves out to the sides. Tank tops go here too.',
-    defaults: { warmth: 1, seasons: ['spring', 'summer', 'autumn'] },
+    defaults: { warmth: 1, seasons: ALL },
   },
   shirt: {
     label: 'Shirt', plural: 'Shirts', slot: 'mid', frame: TOP,
@@ -80,6 +80,13 @@ export const CATEGORY_INFO: Record<Category, CategoryInfo> = {
     defaults: { warmth: 4, seasons: COLD },
   },
 };
+
+/** Worn all year, on their own or under something, so there is no season to choose. */
+export const isAllYear = (category: Category): boolean => category === 'tshirt';
+
+/** The seasons that count for a garment, whatever was stored. */
+export const seasonsFor = (category: Category, seasons: readonly Season[]): Season[] =>
+  isAllYear(category) ? [...ALL] : [...seasons];
 
 export function defaultDetails(category: Category): GarmentDetails {
   const { warmth, seasons, rainOk = false } = CATEGORY_INFO[category].defaults;
