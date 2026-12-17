@@ -6,7 +6,8 @@ import type { SignInResult, SyncStatus } from '../types';
 const SIGNED_OUT: SyncStatus = {
   configured: true, email: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
-let status = SIGNED_OUT;
+// Until `resetSync`, as in a build without cloud settings.
+let status: SyncStatus = { ...SIGNED_OUT, configured: false };
 const listeners = new Set<() => void>();
 
 export const OWNER = { email: 'me@example.com', password: 'correct horse' };
@@ -21,7 +22,8 @@ export const sync = {
   syncNow: jest.fn(async () => setSync({ running: true })),
   signIn: jest.fn(async (email: string, password: string): Promise<SignInResult> => {
     if (email !== OWNER.email || password !== OWNER.password) return 'wrong-password';
-    setSync({ email, problem: null });
+    // As the real one, it starts a run by itself.
+    setSync({ email, problem: null, running: true });
     return 'ok';
   }),
   signOut: jest.fn(async () => setSync({ ...SIGNED_OUT })),

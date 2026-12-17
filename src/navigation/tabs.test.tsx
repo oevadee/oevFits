@@ -15,6 +15,7 @@ import { setManualWeather } from '@/weather';
 
 // The real navigator with the real screens; only the phone and the database are stand-ins.
 
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/camera', () => ({
   GuidedCamera: jest.requireActual('@/wardrobe/add/testMocks').MockCamera,
   GuideOutline: () => null,

@@ -4,7 +4,6 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Screen, Segmented, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { RemindersSection } from '@/reminders/RemindersSection';
-import { useSyncStatus } from '@/sync';
 import { SyncSection } from '@/sync/ui/SyncSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
@@ -66,8 +65,6 @@ const ANY_STATUS = [...STATUSES];
 function DataCheck() {
   const wardrobe = useGarments({ statuses: ANY_STATUS });
   const { colors } = useTheme();
-  // Photos on their way from the cloud are not lost.
-  const arriving = useSyncStatus().downloading > 0;
   const [missing, setMissing] = useState<number | 'failed' | null>(null);
 
   useEffect(() => {
@@ -82,7 +79,7 @@ function DataCheck() {
     return () => {
       active = false;
     };
-  }, [arriving]);
+  }, []);
 
   if (missing === null || wardrobe.loading) {
     return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Checking your data" />;
@@ -92,7 +89,7 @@ function DataCheck() {
   return (
     <View style={styles.rows}>
       <Row label="Garments" value={String(wardrobe.garments.length)} />
-      <Row label="Missing photos" value={missing === 0 ? 'None' : arriving ? 'On their way' : String(missing)} alert={missing > 0 && !arriving} />
+      <Row label="Missing photos" value={missing === 0 ? 'None' : String(missing)} alert={missing > 0} />
     </View>
   );
 }

@@ -12,6 +12,7 @@ import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 // The screens run in the real navigator here. react-native-screens remounts a modal whose header
 // appears or disappears, which once sent every choice of category straight back to the list.
 
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/camera', () => ({
   GuidedCamera: jest.requireActual('@/wardrobe/add/testMocks').MockCamera,
   GuideOutline: () => null,

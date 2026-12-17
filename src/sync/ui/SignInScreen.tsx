@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, StepHeader, Text } from '@/components';
 import { minTouch, radius, spacing, type, useTheme } from '@/theme';
 
-import { signIn, syncNow, useSyncStatus, type SignInResult } from '..';
+import { signIn, useSyncStatus, type SignInResult } from '..';
 
 const PROBLEMS: Record<Exclude<SignInResult, 'ok'>, string> = {
   'wrong-password': 'The email or password is not right.',
@@ -55,7 +55,7 @@ export function SignInScreen() {
     busy.current = false;
     setSending(false);
     if (result !== 'ok') return setProblem(PROBLEMS[result]);
-    void syncNow();
+    // Syncing has already started.
     leave();
   };
 

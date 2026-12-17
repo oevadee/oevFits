@@ -20,6 +20,7 @@ import { calendarDate, setManualWeather } from '@/weather';
 // The real navigator with the real screens; only the phone and the database are stand-ins.
 
 const mockClothes = { failed: false, retry: jest.fn() };
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
 jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);

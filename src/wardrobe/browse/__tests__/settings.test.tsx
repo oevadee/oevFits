@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/theme';
 
 const mockExport = jest.fn();
 const mockShare = jest.fn(async () => {});
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
 jest.mock('expo-sharing', () => ({ shareAsync: () => mockShare() }));
 jest.mock('expo-haptics', () => ({}));

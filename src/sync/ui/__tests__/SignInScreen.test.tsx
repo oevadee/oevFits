@@ -51,7 +51,7 @@ test('shows and hides the password', async () => {
   expect(password().props.secureTextEntry).toBe(true);
 });
 
-test('signs in from the keyboard, starts syncing and closes, without keeping the password', async () => {
+test('signs in from the keyboard and closes, without keeping the password', async () => {
   const logs = (['log', 'info', 'warn', 'error'] as const).map((level) =>
     jest.spyOn(console, level).mockImplementation(() => {}),
   );
@@ -60,7 +60,6 @@ test('signs in from the keyboard, starts syncing and closes, without keeping the
   await user.type(password(), OWNER.password, { submitEditing: true });
   expect(sync.signIn).toHaveBeenCalledTimes(1);
   expect(sync.signIn).toHaveBeenCalledWith(OWNER.email, OWNER.password);
-  expect(sync.syncNow).toHaveBeenCalledTimes(1);
   expect(mockBack).toHaveBeenCalledTimes(1);
   expect(password().props.value).toBe('');
   const written = JSON.stringify([...logs.flatMap((log) => log.mock.calls), ...mockStore.mock.calls]);
@@ -90,7 +89,6 @@ test.each<[SignInResult | 'throws', RegExp]>([
   await user.press(submit());
   expect(screen.getByRole('alert')).toHaveTextContent(words);
   expect(mockBack).not.toHaveBeenCalled();
-  expect(sync.syncNow).not.toHaveBeenCalled();
   await user.press(submit());
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
