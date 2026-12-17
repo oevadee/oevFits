@@ -5,9 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GuidedCamera } from '@/camera';
 import { Button, Screen, Text } from '@/components';
-import { ObjectPicker } from '@/lab/capture/ObjectPicker';
 import { radius, spacing, useTheme } from '@/theme';
 
+import { ObjectPicker } from '../photo/ObjectPicker';
 import type { Flow } from './controller';
 import type { FlowState, Notice } from './machine';
 

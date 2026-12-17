@@ -2,14 +2,13 @@ import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import { zipDirectory } from 'garment-cutout';
 
-import { listLabItems } from '@/lab/storage';
 import { listStoredOutfits } from '@/outfits/storage/backup';
 
 import { STATUSES } from '../types';
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
 import { listGarments } from './store';
 
-/** `missingPhotos` counts files, of garments and lab items together. */
+/** `missingPhotos` counts files. */
 export type BackupResult = { uri: string; bytes: number; garments: number; missingPhotos: number };
 
 /** Returns false when the photo is gone. Other problems, such as a full disk, throw. */
@@ -36,7 +35,6 @@ async function createBackup(): Promise<BackupResult> {
   const name = backupName(exportedAt);
   const content: BackupContent = {
     garments: await listGarments({ statuses: [...STATUSES] }),
-    labItems: await listLabItems(),
     ...(await listStoredOutfits()),
   };
   const work = new Directory(Paths.cache, 'backup');
@@ -48,7 +46,7 @@ async function createBackup(): Promise<BackupResult> {
 
     const missingPhotos: string[] = [];
     // One at a time, to keep memory low with hundreds of photos.
-    for (const path of photoPaths(content)) {
+    for (const path of photoPaths(content.garments)) {
       if (!(await copyPhoto(path, folder))) missingPhotos.push(path);
     }
     const appVersion = Constants.expoConfig?.version ?? 'unknown';
@@ -68,7 +66,7 @@ async function createBackup(): Promise<BackupResult> {
 
 let running: Promise<BackupResult> | null = null;
 
-/** Zips all garments, lab items and outfits, with the photos. Calls during an export share its result. */
+/** Zips all garments and outfits, with the photos. Calls during an export share its result. */
 export function exportBackup(): Promise<BackupResult> {
   running ??= createBackup().finally(() => {
     running = null;

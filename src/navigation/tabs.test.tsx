@@ -20,11 +20,9 @@ jest.mock('@/camera', () => ({
   GuideOutline: () => null,
 }));
 jest.mock('garment-cutout', () => ({ isCutoutSupported: () => true, release: async () => {} }));
-jest.mock('@/lab/convert', () => ({ toWebp: jest.fn() }));
-jest.mock('@/lab/capture/pickPhoto', () => ({ pickPhoto: jest.fn() }));
-jest.mock('@/lab/storage', () => ({
-  clearCaptureCache: () => {}, recordLaunch: async () => {}, useLabItems: () => ({ items: [] }),
-}));
+jest.mock('@/wardrobe/photo/convert', () => ({ toWebp: jest.fn() }));
+jest.mock('@/wardrobe/photo/pickPhoto', () => ({ pickPhoto: jest.fn() }));
+jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
   const { garment } = jest.requireActual('@/outfits/engine/testing');
   const garments = ['tshirt', 'hoodie', 'jacket', 'pants', 'shoes'].map((category) => garment(category, category));
@@ -54,7 +52,7 @@ const routes = {
   '(tabs)/(today)/_layout': TodayLayout, '(tabs)/(today)/index': Today,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: AddRoute, weather: WeatherRoute, 'garment/[id]': () => null, 'edit/[id]': () => null,
-  settings: () => null, 'lab/index': () => null, 'lab/capture': () => null, 'lab/item/[id]': () => null,
+  settings: () => null,
 };
 
 beforeEach(() => resetOutfits());

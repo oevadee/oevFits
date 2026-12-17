@@ -1,4 +1,3 @@
-import { parseLabItem } from '@/lab/storage/backup';
 import { parseOutfit, parseWear } from '@/outfits/storage/backup';
 
 import type { Garment, Pattern } from '../types';
@@ -59,7 +58,6 @@ export function parseManifest(json: string): ParsedBackup {
     exportedAt: isTime(exportedAt) ? exportedAt : null,
     garments: garments.entries,
     unreadable: garments.unreadable,
-    labItems: toEntries(manifest.labItems, parseLabItem).entries,
     outfits: toEntries(manifest.outfits, parseOutfit).entries,
     wears: toEntries(manifest.wears, parseWear).entries,
   };

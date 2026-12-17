@@ -1,18 +1,16 @@
-import type { LabItem } from '@/lab/types';
-
 import type { StoredOutfit, StoredWear } from '@/outfits/storage/backup';
 
 import type { Garment } from '../types';
 
 /**
  * Raise this when the manifest changes in a way that a restore must know about.
- * 1: garments (app 0.2.0 with formality and other patterns) and lab items. 2: also outfits and wears.
+ * 1: garments (app 0.2.0 with formality and other patterns). 2: also outfits and wears.
+ * Both may hold `labItems` of the old cutout lab. A restore ignores them.
  */
 export const BACKUP_FORMAT_VERSION = 2;
 
 export type BackupContent = {
   garments: Garment[];
-  labItems: LabItem[];
   outfits: StoredOutfit[];
   wears: StoredWear[];
 };
@@ -27,12 +25,9 @@ export type BackupManifest = BackupContent & {
   missingPhotos: string[];
 };
 
-/** Every photo the content mentions. The backup keeps the same relative paths. */
-export function photoPaths({
-  garments,
-  labItems,
-}: Pick<BackupContent, 'garments' | 'labItems'>): string[] {
-  return [...garments.map((garment) => garment.photo), ...labItems].flatMap((photo) => [
+/** Every photo of the garments. The backup keeps the same relative paths. */
+export function photoPaths(garments: Garment[]): string[] {
+  return garments.flatMap(({ photo }) => [
     photo.cutoutPath,
     photo.thumbnailPath,
     photo.originalPath,
@@ -40,7 +35,7 @@ export function photoPaths({
 }
 
 export function buildManifest(
-  { garments, labItems, outfits, wears }: BackupContent,
+  { garments, outfits, wears }: BackupContent,
   info: { appVersion: string; exportedAt: Date; missingPhotos: string[] },
 ): BackupManifest {
   return {
@@ -50,7 +45,6 @@ export function buildManifest(
     exportedAt: info.exportedAt.toISOString(),
     missingPhotos: info.missingPhotos,
     garments,
-    labItems,
     outfits,
     wears,
   };

@@ -5,9 +5,6 @@ import { inspectAlpha, type AlphaReport } from 'garment-cutout';
 export type ConvertResult = {
   format: 'webp' | 'png';
   uri: string;
-  pngBytes: number;
-  webpBytes: number | null;
-  webpKeptAlpha: boolean | null;
 };
 
 const QUALITY = 0.9;
@@ -34,14 +31,6 @@ async function saveWebp(pngUri: string): Promise<string> {
   }
 }
 
-function fileSize(uri: string): number {
-  try {
-    return new File(uri).size;
-  } catch {
-    return 0;
-  }
-}
-
 function discard(uri: string): void {
   try {
     new File(uri).delete();
@@ -59,22 +48,10 @@ export async function toWebp(pngUri: string): Promise<ConvertResult> {
     const webp = await inspectAlpha(webpUri);
     const kept = keptAlpha(png, webp);
     if (!kept) discard(webpUri);
-    return {
-      format: kept ? 'webp' : 'png',
-      uri: kept ? webpUri : pngUri,
-      pngBytes: png.bytes,
-      webpBytes: webp.bytes,
-      webpKeptAlpha: kept,
-    };
+    return kept ? { format: 'webp', uri: webpUri } : { format: 'png', uri: pngUri };
   } catch (error) {
     console.warn('WebP conversion failed, keeping the PNG', error);
     if (webpUri) discard(webpUri);
-    return {
-      format: 'png',
-      uri: pngUri,
-      pngBytes: fileSize(pngUri),
-      webpBytes: null,
-      webpKeptAlpha: null,
-    };
+    return { format: 'png', uri: pngUri };
   }
 }

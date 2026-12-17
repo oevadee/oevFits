@@ -2,7 +2,6 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { NewLabItem } from '@/lab/types';
 import type { OutfitPlan } from '@/outfits/types';
 
 import { defaultDetails } from '../categories';
@@ -45,7 +44,6 @@ jest.mock('expo-sqlite', () => ({
 }));
 
 type App = typeof import('./index') & {
-  lab: typeof import('@/lab/storage');
   outfits: typeof import('@/outfits/storage');
   sql: (query: string) => Promise<Record<string, unknown>[]>;
 };
@@ -64,7 +62,6 @@ function startApp(root = mkdtempSync(join(tmpdir(), 'restore-'))): App {
   jest.resetModules();
   return {
     ...(require('./index') as typeof import('./index')),
-    lab: require('@/lab/storage'),
     outfits: require('@/outfits/storage'),
     sql: async (query) => {
       const { getDb } = require('@/db/db') as typeof import('@/db/db');
@@ -84,10 +81,6 @@ function files(label: string) {
 const photo = (label: string): NewGarment['photo'] => ({ ...files(label), format: 'webp', width: 9, height: 12 });
 const add = (app: App, name: string, more: Partial<NewGarment> = {}) =>
   app.addGarment({ ...defaultDetails('hoodie'), name, photo: photo(name), ...more });
-const labItem = (): NewLabItem => ({
-  ...files('lab'), scenario: 'shoes', verdict: 'fix', note: 'n', format: 'png', width: 1, height: 2,
-  pngBytes: 3, webpBytes: null, webpKeptAlpha: false, instanceCount: 1, analyzeMs: 1.5, renderMs: 2.5,
-});
 const plan = (ids: [string, string]): OutfitPlan => ({
   items: [{ slot: 'mid', garmentId: ids[0] }, { slot: 'shoes', garmentId: ids[1] }],
   score: 0.7, breakdown: { warmth: 1, taste: 0.5, colour: 0.5, freshness: 1, pattern: 0 }, rare: true,
@@ -151,7 +144,6 @@ it('brings everything back on an empty phone, and nothing twice', async () => {
   const hoodie = await add(first, 'hoodie', { status: 'archived', pattern: 'jersey', rainOk: true });
   const shoes = await add(first, 'shoes', { category: 'shoes' });
   await first.updateGarment(shoes.id, { note: 'later' });
-  const lab = await first.lab.addLabItem(labItem());
   const [worn, rejected] = await first.outfits.saveDayOutfits(
     '2026-12-16', [plan([hoodie.id, shoes.id]), plan([hoodie.id, shoes.id])], 'append',
   );
@@ -174,27 +166,22 @@ it('brings everything back on an empty phone, and nothing twice', async () => {
   second.subscribe(heard);
   const { preview, result } = await restore(second, uri);
   expect(preview).toMatchObject({
-    added: 2, updated: 0, repaired: 0, unchanged: 0, older: 0, unreadable: 0, missingPhotos: 0, labItems: 1,
+    added: 2, updated: 0, repaired: 0, unchanged: 0, older: 0, unreadable: 0, missingPhotos: 0,
     outfits: 2, exportedAt: expect.any(Number),
   });
   expect(result).toEqual({
-    added: 2, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, labItems: 1, outfits: 2,
+    added: 2, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, outfits: 2,
   });
   expect(heard).toHaveBeenCalledTimes(1);
   const after = await list(second);
   expect(after.map(withoutPaths)).toEqual(before.map(withoutPaths));
   expect(read(after.find((g) => g.id === hoodie.id)?.photo.originalPath ?? '')).toBe('hoodie-o');
-  const [restoredLab] = await second.lab.listLabItems();
-  expect(restoredLab).toEqual({
-    ...lab, cutoutPath: expect.any(String), thumbnailPath: expect.any(String), originalPath: expect.any(String),
-  });
-  expect(read(restoredLab?.cutoutPath ?? '')).toBe('lab-c');
   expect(await second.outfits.getHistory('2026-12-17')).toEqual(history);
   expect(await getWears(second)).toEqual(wears);
   expect(readdirSync(join(mockRoot.current, 'Caches'))).toEqual([]);
 
   const again = await restore(second, uri);
-  expect(again.preview).toMatchObject({ added: 0, updated: 0, unchanged: 2, labItems: 0, outfits: 0 });
+  expect(again.preview).toMatchObject({ added: 0, updated: 0, unchanged: 2, outfits: 0 });
   expect(again.result).toMatchObject({ added: 0, skipped: 2, failed: 0 });
   expect(await list(second)).toEqual(after);
   expect(heard).toHaveBeenCalledTimes(1);
@@ -291,6 +278,25 @@ it('reads a backup of app 0.2.0', async () => {
   expect(garments.map((g) => g?.pattern)).toEqual(['solid', 'pattern', 'pattern', 'graphic', 'pattern']);
   const { formality, photo: _photo, ...expected } = oldGarment({ id: 'g0', pattern: 'solid' });
   expect(garments[0]).toEqual({ ...expected, photo: expect.objectContaining({ width: 3, height: 4 }) });
+});
+
+it('ignores the lab items of older backups', async () => {
+  const app = startApp();
+  const lab = {
+    id: 'lab-1', createdAt: 1, scenario: 'shoes', verdict: 'keep', note: '', format: 'webp', width: 1, height: 1,
+    cutoutPath: 'lab/lab-1/cutout.webp', thumbnailPath: 'lab/lab-1/thumbnail.png', originalPath: 'lab/lab-1/original.jpg',
+  };
+  const zip = makeZip({ ...oldManifest(oldGarment()), formatVersion: 2, labItems: [lab, null, 7] }, {
+    ...oldFiles, 'lab/lab-1/cutout.webp': 'L',
+  });
+  const progress = jest.fn();
+  const preview = await app.inspectBackup(zip);
+  expect(preview).toMatchObject({ added: 1, unreadable: 0, missingPhotos: 0 });
+  expect(await app.restoreBackup(preview, progress)).toEqual({
+    added: 1, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, outfits: 0,
+  });
+  expect(progress.mock.calls).toEqual([[1, 1]]);
+  expect(existsSync(docs('lab'))).toBe(false);
 });
 
 it('refuses hostile entries and repairs harmless ones', async () => {

@@ -2,8 +2,8 @@ import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 
 import { Button, Text } from '@/components';
-import { formatBytes } from '@/lab/format';
 
+import { formatBytes } from '../photo/format';
 import { exportBackup } from '../storage';
 
 type State =

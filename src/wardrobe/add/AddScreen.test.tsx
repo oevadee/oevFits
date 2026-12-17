@@ -1,10 +1,10 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { analysis, rendered } from '@/lab/capture/testFixtures';
 import { ThemeProvider } from '@/theme';
 
 import { defaultDetails } from '../categories';
+import { analysis, rendered } from '../photo/testFixtures';
 import { AddScreen } from './AddScreen';
 
 const mockNative = {
@@ -29,8 +29,8 @@ jest.mock('@/camera', () => ({
   GuideOutline: () => null,
 }));
 jest.mock('../storage', () => ({ addGarment: (input: unknown) => mockAddGarment(input) }));
-jest.mock('@/lab/convert', () => ({ toWebp: async () => ({ format: 'webp', uri: 'file:///cutout.webp' }) }));
-jest.mock('@/lab/capture/pickPhoto', () => ({ pickPhoto: (source: string) => mockPickPhoto(source) }));
+jest.mock('../photo/convert', () => ({ toWebp: async () => ({ format: 'webp', uri: 'file:///cutout.webp' }) }));
+jest.mock('../photo/pickPhoto', () => ({ pickPhoto: () => mockPickPhoto() }));
 jest.mock('expo-router', () => ({
   Stack: { Screen: ({ options }: { options: { headerLeft: () => unknown } }) => options.headerLeft() },
   useRouter: () => mockRouter,
@@ -136,7 +136,7 @@ it('asks which objects to keep in a library photo', async () => {
   mockNative.analyze.mockResolvedValue(analysis([1, 2]));
   const { user } = await open('tshirt');
   await user.press(button('Library'));
-  expect(mockPickPhoto).toHaveBeenCalledWith('library');
+  expect(mockPickPhoto).toHaveBeenCalledTimes(1);
   await user.press(await screen.findByRole('checkbox', { name: /Object 2/, checked: true }));
   await user.press(button('Continue'));
   expect(mockNative.render).toHaveBeenCalledWith('s1', { instanceIds: [1], padding: 0 });

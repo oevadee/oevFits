@@ -11,8 +11,6 @@ import { setGarments } from '../testing/mockStorage';
 
 const mockNavigate = jest.fn();
 jest.mock('../../storage', () => jest.requireActual('../testing/mockStorage'));
-let mockLabItems: object[] = [];
-jest.mock('@/lab/storage', () => ({ useLabItems: () => ({ items: mockLabItems }) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light' },
@@ -117,11 +115,4 @@ test('counts and chips follow season and status', async () => {
   await user.press(button('Any season'));
   await user.press(button('Archived'));
   expect(button('Jackets, 1 garment')).toBeTruthy();
-});
-
-test('an empty wardrobe says where the test photos are', async () => {
-  mockLabItems = [{}];
-  await open([]);
-  expect(screen.getByText(/test photos are still in Settings > Cutout lab/)).toBeTruthy();
-  mockLabItems = [];
 });

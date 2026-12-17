@@ -10,17 +10,14 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { clearCaptureCache, recordLaunch } from '@/lab/storage';
 import { useHeaderOptions } from '@/navigation/headerOptions';
 import { ThemeProvider, useTheme } from '@/theme';
+import { clearCaptureCache } from '@/wardrobe/photo/cache';
 import { sweepOrphans } from '@/wardrobe/storage';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 clearCaptureCache();
-recordLaunch().catch((error: unknown) => {
-  console.error('Could not record this launch', error);
-});
 
 /** Keeps the tabs below whatever a link opens, so there is always a way back. */
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -73,9 +70,6 @@ function Navigation() {
         <Stack.Screen name="edit/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="weather" options={{ title: 'Weather' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="lab/index" options={{ title: 'Cutout lab' }} />
-        <Stack.Screen name="lab/capture" options={{ title: 'New garment', presentation: 'modal' }} />
-        <Stack.Screen name="lab/item/[id]" options={{ title: 'Garment' }} />
       </Stack>
     </NavigationThemeProvider>
   );

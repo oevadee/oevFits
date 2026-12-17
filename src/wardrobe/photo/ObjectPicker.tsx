@@ -6,8 +6,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
+import { describeInstance } from './describeInstance';
 import { containRect, touchToImage, type NormalizedPoint, type Size } from './geometry';
-import { describeInstance } from './labels';
 
 type Props = {
   analysis: AnalyzeResult;

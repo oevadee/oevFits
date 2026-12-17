@@ -4,8 +4,8 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 /** False when the phone already has everything in the backup. */
 export function changesAnything(preview: BackupPreview): boolean {
-  const { added, updated, repaired, labItems, outfits } = preview;
-  return added + updated + repaired + labItems + outfits > 0;
+  const { added, updated, repaired, outfits } = preview;
+  return added + updated + repaired + outfits > 0;
 }
 
 function madeOn({ exportedAt }: BackupPreview): string[] {
@@ -15,7 +15,7 @@ function madeOn({ exportedAt }: BackupPreview): string[] {
 
 /** What a restore will do, in whole sentences. */
 export function describePreview(preview: BackupPreview): string {
-  const { added, updated, repaired, unchanged, older, unreadable, labItems, outfits } = preview;
+  const { added, updated, repaired, unchanged, older, unreadable, outfits } = preview;
   if (!changesAnything(preview)) {
     const nothing = unreadable > 0
       ? 'There is nothing in it that can be restored.'
@@ -37,7 +37,6 @@ export function describePreview(preview: BackupPreview): string {
     sentences.push(`${count(older, 'garment')} changed or deleted here since then ${stay} that way.`);
   }
   if (outfits > 0) sentences.push(`${count(outfits, 'outfit')} from your history will be restored.`);
-  if (labItems > 0) sentences.push(`${count(labItems, 'lab item')} will be added.`);
   sentences.push('Nothing on this iPhone is deleted.');
   return sentences.join(' ');
 }
@@ -52,13 +51,12 @@ export function describeGaps({ unreadable, missingPhotos }: BackupPreview): stri
   return sentences.length > 0 ? `${sentences.join(' ')} Keep your older backups.` : null;
 }
 
-export function describeResult({ added, updated, repaired, labItems, outfits }: RestoreResult): string {
+export function describeResult({ added, updated, repaired, outfits }: RestoreResult): string {
   const parts = [
     added > 0 && `${count(added, 'garment')} added`,
     updated > 0 && `${count(updated, 'garment')} updated`,
     repaired > 0 && `${count(repaired, 'garment')} got lost photos back`,
     outfits > 0 && `${count(outfits, 'outfit')} restored`,
-    labItems > 0 && `${count(labItems, 'lab item')} added`,
   ].filter((part) => part !== false);
   return parts.length > 0 ? `Restore finished: ${parts.join(', ')}.` : 'Restore finished. Nothing was changed.';
 }

@@ -1,4 +1,4 @@
-import { containRect, touchToImage } from '../geometry';
+import { containRect, touchToImage } from './geometry';
 
 const box = { width: 300, height: 300 };
 

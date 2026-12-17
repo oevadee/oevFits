@@ -1,7 +1,5 @@
 import type { CutoutErrorCode } from 'garment-cutout';
 
-import type { PickProblem } from './machine';
-
 const CUTOUT_MESSAGES: Record<CutoutErrorCode, string> = {
   ERR_CUTOUT_UNSUPPORTED: 'This device cannot remove backgrounds.',
   ERR_CUTOUT_LOAD: 'This photo could not be opened. Try another one.',
@@ -16,9 +14,3 @@ export function messageFor(error: unknown, fallback: string): string {
     ? CUTOUT_MESSAGES[code as CutoutErrorCode]
     : fallback;
 }
-
-export const PICK_MESSAGES: Record<PickProblem, string> = {
-  'permission-denied': 'oevFits is not allowed to use the camera. You can turn it on in Settings.',
-  'camera-unavailable': 'There is no camera here. Choose a photo from your library instead.',
-  'picker-failed': 'That did not open. Try again.',
-};

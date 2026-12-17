@@ -54,8 +54,6 @@ A look you wore rests for 14 days when there is enough else to wear. Weather dat
 
 ## Good to know
 
-The background removal test screens are under **Settings > Cutout lab**.
-
 Background removal does not run in the iOS simulator. The simulator uses a stand-in shape so you can still work on screens.
 
 ## Check your changes
