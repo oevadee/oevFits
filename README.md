@@ -6,9 +6,8 @@ It works offline; only the forecast needs the internet. What it does now:
 
 - **Today**: three to five outfits that fit the weather, with one sentence on why. Wear one, turn one down, or ask for others.
 - **Wardrobe**: a guided camera with an outline per category, browsing and swiping by category, and editing.
+- **History**: every day you wore an outfit, with the weather and your rating.
 - **Backup**: export everything to one file, and restore it on this or another iPhone.
-
-Rating what you wore comes next.
 
 ## What you need
 
@@ -51,6 +50,14 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 3. Swipe, then tap **Wear this**. **Not for me** means that look never comes back.
 
 A look you wore rests for 14 days when there is enough else to wear. Weather data comes from [Open-Meteo](https://open-meteo.com/).
+
+## Rate what you wore
+
+1. From 17:00 **Today** shows **Rate it**. Missed it? The next day asks about yesterday, or open the day in **History**.
+2. Give look, feel and comfort 1 to 5, and say whether you were too cold or too hot. You can change or remove a rating later.
+3. Turn on reminders in **Settings > Reminders**: one in the morning, and one in the evening on days you have not rated. Both are off at first, and nothing is sent over the internet.
+
+From your ratings the app learns which garments you like, which ones you like together, and how warmly you need to dress. It uses this for the next outfits it makes. Outfits already shown today stay.
 
 ## Good to know
 
