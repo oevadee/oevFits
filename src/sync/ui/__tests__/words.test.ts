@@ -4,7 +4,7 @@ import { describeStatus, needsOwner, timeAgo } from '../words';
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
 const synced: SyncStatus = {
-  configured: true, email: 'me@example.com', running: false, waiting: 0, downloading: 0, lastSyncedAt: NOW, problem: null,
+  configured: true, email: 'me@example.com', knownEmail: 'me@example.com', running: false, waiting: 0, downloading: 0, lastSyncedAt: NOW, problem: null,
 };
 
 test.each<[Partial<SyncStatus>, string | null]>([

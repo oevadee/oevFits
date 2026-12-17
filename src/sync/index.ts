@@ -21,7 +21,7 @@ const FIRST_RETRY = 5 * SECOND;
 const LAST_RETRY = 15 * 60 * SECOND;
 
 let status: SyncStatus = {
-  configured: false, email: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
+  configured: false, email: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
 const listeners = new Set<() => void>();
 
@@ -72,6 +72,7 @@ async function refresh(db: Db): Promise<{ refused: number }> {
     waiting,
     downloading,
     lastSyncedAt: lastSyncedAt === null ? null : Number(lastSyncedAt),
+    knownEmail: account?.email ?? null,
     email: account?.signedIn && status.problem !== 'signed-out' ? account.email : null,
   });
   return { refused };
@@ -167,8 +168,9 @@ async function hasSession(activeCloud: Cloud): Promise<boolean> {
   try {
     await activeCloud.getUser();
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    // Without an answer there may well be one, so the run goes on, fails, and is tried again.
+    return !(error instanceof CloudError && error.failure === 'signed-out');
   }
 }
 

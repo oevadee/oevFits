@@ -19,6 +19,8 @@ export type SyncStatus = {
   configured: boolean;
   /** Null when signed out. The app works the same either way. */
   email: string | null;
+  /** The account of this phone, also when its sign-in has ended. Only to fill in the form. */
+  knownEmail: string | null;
   running: boolean;
   /** Changes that have not reached the cloud. */
   waiting: number;

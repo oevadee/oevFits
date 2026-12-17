@@ -143,6 +143,8 @@ export function createCloud(url: string, key: string) {
     db: { retry: false },
     global: { fetch: request },
   });
+  /** A sign-out that the server has not answered yet. Finishing late, it would end the next sign-in. */
+  let leaving: Promise<unknown> = Promise.resolve();
   const bucket = client.storage.from(BUCKET);
 
   async function getSession(renew = false): Promise<{ token: string; user: User }> {
@@ -205,6 +207,7 @@ export function createCloud(url: string, key: string) {
     getUser: async (): Promise<User> => (await getSession()).user,
 
     async signIn(email: string, password: string): Promise<CloudSignIn> {
+      await leaving;
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (data.user) return { id: data.user.id, email: data.user.email ?? email };
       const status = error?.status ?? 0;
@@ -215,9 +218,10 @@ export function createCloud(url: string, key: string) {
     /** The phone forgets the session in any case. Telling the server is a courtesy. */
     async signOut(): Promise<void> {
       let timer: ReturnType<typeof setTimeout> | undefined;
+      leaving = client.auth.signOut({ scope: 'local' }).catch(() => {});
       try {
         await Promise.race([
-          client.auth.signOut({ scope: 'local' }),
+          leaving,
           new Promise((resolve) => { timer = setTimeout(resolve, 5000); }),
         ]);
       } catch {

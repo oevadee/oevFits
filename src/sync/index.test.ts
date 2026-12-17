@@ -24,6 +24,9 @@ jest.mock('expo-constants', () => ({ __esModule: true, default: {} }));
 jest.mock('react-native/Libraries/AppState/AppState', () => ({ __esModule: true, default: mockAppState }));
 jest.mock('@supabase/supabase-js', () => (mockModules.supabase ??= jest.requireActual('@supabase/supabase-js')));
 
+// Hours pass in some of these, in many small steps. That takes a while on a busy machine.
+jest.setTimeout(30_000);
+
 const SECOND = 1000;
 let cloud: FakeCloud;
 let app: App;
@@ -100,7 +103,7 @@ it('waits for the sign-in, then sends everything, and each later change after a 
   sync.startSync();
   await pass(60 * SECOND);
   expect(sync.getSyncStatus()).toEqual({
-    configured: true, email: null, running: false, waiting: 2, downloading: 0, lastSyncedAt: null, problem: null,
+    configured: true, email: null, knownEmail: null, running: false, waiting: 2, downloading: 0, lastSyncedAt: null, problem: null,
   });
   expect(cloud.log).toEqual([]);
   expect(await sync.signIn('me@example.com', 'wrong')).toBe('wrong-password');
@@ -273,4 +276,26 @@ it('tells the app about what arrives', async () => {
   expect((await app.all()).map(({ name }) => name)).toEqual(['new']);
   await pass();
   expect(jest.getTimerCount()).toBe(0);
+});
+
+it('tries again after a new install when the kept sign-in cannot be renewed at first', async () => {
+  await startSignedIn();
+  await app.add('a');
+  await pass(10 * SECOND);
+  expect(cloud.rows('garments')).toHaveLength(1);
+  const { keychain } = app.phone;
+  setAppState('background');
+
+  const phone = new Phone(cloud);
+  for (const [key, value] of keychain) phone.keychain.set(key, value);
+  jest.setSystemTime(Date.now() + 7200 * SECOND);
+  cloud.fault = () => 'lost-request';
+  open(phone);
+  sync.startSync();
+  // The sign-in library tries for half a minute by itself.
+  await pass(40 * SECOND);
+  cloud.fault = () => null;
+  await pass(120 * SECOND);
+  expect(sync.getSyncStatus()).toMatchObject({ email: 'me@example.com', problem: null });
+  expect(await app.all()).toHaveLength(1);
 });

@@ -24,7 +24,7 @@ export function SignInScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   // Still known when the sign-in has expired.
-  const known = useSyncStatus().email ?? '';
+  const known = useSyncStatus().knownEmail ?? '';
   const [email, setEmail] = useState(known);
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);

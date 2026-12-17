@@ -107,6 +107,6 @@ test('cannot be changed, sent twice or left while it waits for an answer', async
 });
 
 test('knows the email when the sign-in has expired', async () => {
-  await open({ email: OWNER.email, problem: 'signed-out' });
+  await open({ email: null, knownEmail: OWNER.email, problem: 'signed-out' });
   expect(email().props.value).toBe(OWNER.email);
 });

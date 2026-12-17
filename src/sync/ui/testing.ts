@@ -4,7 +4,7 @@ import type { SignInResult, SyncStatus } from '../types';
 
 // An in-memory stand-in for '@/sync'. The test says what the cloud is doing.
 const SIGNED_OUT: SyncStatus = {
-  configured: true, email: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
+  configured: true, email: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
 // Until `resetSync`, as in a build without cloud settings.
 let status: SyncStatus = { ...SIGNED_OUT, configured: false };
