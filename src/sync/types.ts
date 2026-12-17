@@ -1,0 +1,31 @@
+export const SYNC_KINDS = ['garments', 'garment_photos', 'outfits', 'wears', 'ratings'] as const;
+/** In the order of sending and applying: what is referred to comes first. */
+export type SyncKind = (typeof SYNC_KINDS)[number];
+
+export type SyncProblem =
+  /** No connection. Normal, so never shown as an error. */
+  | 'offline'
+  /** The sign-in has expired or was withdrawn. */
+  | 'signed-out'
+  /** The cloud project is paused or does not answer. */
+  | 'unavailable'
+  /** Some changes were refused and stay on the phone. */
+  | 'refused'
+  /** No room left for photos, here or in the cloud. */
+  | 'full';
+
+export type SyncStatus = {
+  /** False when this build has no cloud settings. Then nothing about sync is shown. */
+  configured: boolean;
+  /** Null when signed out. The app works the same either way. */
+  email: string | null;
+  running: boolean;
+  /** Changes that have not reached the cloud. */
+  waiting: number;
+  /** Photos that are in the cloud but not on this phone yet. */
+  downloading: number;
+  lastSyncedAt: number | null;
+  problem: SyncProblem | null;
+};
+
+export type SignInResult = 'ok' | 'wrong-password' | 'offline' | 'unavailable';
