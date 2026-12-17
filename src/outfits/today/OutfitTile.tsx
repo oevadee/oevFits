@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { FramedGarment, GarmentTile } from '@/wardrobe/FramedGarment';
+import { useBackdrop } from '@/outfits/backdrop/backdrop';
+import { BackdropView } from '@/outfits/backdrop/BackdropView';
+import { FramedGarment } from '@/wardrobe/FramedGarment';
 import { resolveUri } from '@/wardrobe/storage';
 import type { Garment } from '@/wardrobe/types';
 
@@ -17,14 +19,15 @@ type Props = {
   onOpen: (garment: Garment) => void;
 };
 
-/** A whole outfit on one calm tile. Every garment opens its own page. */
+/** A whole outfit on one tile, over the background that was chosen in Settings. Every garment opens its own page. */
 export function OutfitTile({ garments, width, height, title, onOpen }: Props) {
+  const backdrop = useBackdrop();
   const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
   const touch = touchAreas(placed);
   const summary = `${title}: ${touch.map(({ garment }) => spokenName(garment)).join(', ')}`;
   return (
     <View style={[styles.tile, { width, height }]}>
-      <GarmentTile />
+      <BackdropView backdrop={backdrop} />
       {placed.map(({ garment, area }) => (
         <View key={garment.id} pointerEvents="none" style={[styles.piece, { left: area.left, top: area.top }]}>
           <FramedGarment
