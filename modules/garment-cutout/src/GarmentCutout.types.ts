@@ -74,5 +74,14 @@ export type CutoutErrorCode =
   | 'ERR_CUTOUT_SESSION'
   | 'ERR_CUTOUT_RENDER';
 
-/** `error.code` when `zipDirectory` fails. Apart, because it never happens while cutting out. */
-export type ZipErrorCode = 'ERR_CUTOUT_ZIP';
+export type UnzipResult = {
+  /** A folder in the cache directory. The next `unzip` with the same name replaces it. */
+  uri: string;
+};
+
+/**
+ * `error.code` when `zipDirectory` or `unzip` fails. Apart, because it never happens while cutting
+ * out. 'ERR_CUTOUT_UNZIP' blames the zip file: not a zip, damaged, encrypted or unsafe.
+ * 'ERR_CUTOUT_ZIP' is anything else, such as a full disk.
+ */
+export type ZipErrorCode = 'ERR_CUTOUT_ZIP' | 'ERR_CUTOUT_UNZIP';

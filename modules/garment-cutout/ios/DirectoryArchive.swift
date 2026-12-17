@@ -36,11 +36,19 @@ internal enum DirectoryArchive {
 
   /// A plain name ending in .zip, or nil when `name` could point outside its folder.
   static func archiveName(from name: String) -> String? {
+    guard let plain = plainName(from: name) else {
+      return nil
+    }
+    return plain.lowercased().hasSuffix(".zip") ? plain : "\(plain).zip"
+  }
+
+  /// The trimmed name, or nil when it could point outside its folder.
+  static func plainName(from name: String) -> String? {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty, !trimmed.hasPrefix("."), !trimmed.contains("/") else {
       return nil
     }
-    return trimmed.lowercased().hasSuffix(".zip") ? trimmed : "\(trimmed).zip"
+    return trimmed
   }
 }
 

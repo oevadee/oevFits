@@ -7,6 +7,7 @@ import type {
   ExtractedColor,
   RenderOptions,
   RenderResult,
+  UnzipResult,
   ZipResult,
 } from './GarmentCutout.types';
 import GarmentCutoutModule from './GarmentCutoutModule';
@@ -74,6 +75,14 @@ export async function extractColors(uri: string, maxColors = 3): Promise<Extract
 /** Zips a local folder into the cache directory. Adds '.zip' to `fileName` when it is missing. */
 export async function zipDirectory(directoryUri: string, fileName: string): Promise<ZipResult> {
   return native().zipDirectory(directoryUri, fileName);
+}
+
+/**
+ * Unpacks a local zip file into a folder in the cache directory, and leaves nothing when it fails.
+ * Every file is verified. The caller deletes the folder.
+ */
+export async function unzip(uri: string, directoryName: string): Promise<UnzipResult> {
+  return native().unzip(uri, directoryName);
 }
 
 /** Frees the session's memory. Its files stay in the cache directory. */

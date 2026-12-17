@@ -63,6 +63,14 @@ public class GarmentCutoutModule: Module {
     }
     .runOnQueue(archiveQueue)
 
+    AsyncFunction("unzip") { (uri: String, directoryName: String) throws -> UnzipResultRecord in
+      let cacheDirectory = self.appContext?.config.cacheDirectory
+      return try autoreleasepool {
+        try self.processor.unzip(uri: uri, directoryName: directoryName, cacheDirectory: cacheDirectory)
+      }
+    }
+    .runOnQueue(archiveQueue)
+
     AsyncFunction("release") { (sessionId: String) -> Void in
       self.processor.release(sessionId: sessionId)
     }

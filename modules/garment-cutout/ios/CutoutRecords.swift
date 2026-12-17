@@ -59,6 +59,10 @@ internal struct ColorRecord: Record {
   @Field var share: Double = 0
 }
 
+internal struct UnzipResultRecord: Record {
+  @Field var uri: String = ""
+}
+
 internal struct ZipResultRecord: Record {
   @Field var uri: String = ""
   @Field var bytes: Int = 0
