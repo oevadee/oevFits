@@ -157,6 +157,20 @@ export async function upsertGarment(db: SqlDb, garment: Garment): Promise<void> 
   );
 }
 
+/** A deleted garment that a worn outfit still refers to. Nothing else about it is kept in a backup. */
+export type DeletedGarment = Pick<Garment, 'id' | 'createdAt' | 'updatedAt' | 'category' | 'warmth'> & { deletedAt: number };
+
+/** Adds a garment as deleted. One that is known already, deleted or not, stays as it is. */
+export async function insertDeletedGarment(db: SqlDb, garment: DeletedGarment): Promise<void> {
+  const details = toDetails(garment);
+  const columns = ['id', 'created_at', 'updated_at', 'deleted_at', ...DETAILS.map((key) => DETAIL_COLUMNS[key])];
+  await db.runAsync(
+    `INSERT INTO garments (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})
+     ON CONFLICT (id) DO NOTHING`,
+    [garment.id, garment.createdAt, garment.updatedAt, garment.deletedAt, ...DETAILS.map((key) => toSql(details[key]))],
+  );
+}
+
 /** What a restore must know about a garment, also when it has been deleted. */
 export type GarmentState = {
   /** Deleting counts as a change. */

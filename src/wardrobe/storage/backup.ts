@@ -35,8 +35,10 @@ async function createBackup(): Promise<BackupResult> {
   const exportedAt = new Date();
   const name = backupName(exportedAt);
   const garments = await listGarments({ statuses: [...STATUSES] });
-  const { outfits, wears } = await listStoredOutfits();
-  const content: BackupContent = { garments, outfits, wears, ratings: await listStoredRatings(wears) };
+  const { deletedGarments, outfits, wears } = await listStoredOutfits();
+  const content: BackupContent = {
+    garments, deletedGarments, outfits, wears, ratings: await listStoredRatings(wears),
+  };
   const work = new Directory(Paths.cache, 'backup');
   try {
     // An earlier export may have been interrupted.

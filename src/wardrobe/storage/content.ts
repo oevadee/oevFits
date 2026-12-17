@@ -3,7 +3,7 @@ import { parseRating } from '@/ratings/storage/backup';
 
 import type { Garment, Pattern } from '../types';
 import { BACKUP_FORMAT_VERSION, type BackupContent } from './manifest';
-import { toDetails } from './rows';
+import { toDetails, type DeletedGarment } from './rows';
 import { isFields, isId, isTime, toEntries, toPhoto, type Fields } from './validate';
 
 /** Why a file cannot be restored at all. */
@@ -30,6 +30,13 @@ function parseGarment(value: Fields): Garment | null {
     pattern: typeof pattern === 'string' && Object.hasOwn(OLD_PATTERNS, pattern) ? OLD_PATTERNS[pattern] : pattern,
   });
   return { ...details, id, createdAt, updatedAt, photo };
+}
+
+function parseDeletedGarment(value: Fields): DeletedGarment | null {
+  const { id, createdAt, updatedAt, deletedAt } = value;
+  if (!isId(id) || !isTime(createdAt) || !isTime(updatedAt) || !isTime(deletedAt)) return null;
+  const { category, warmth } = toDetails(value);
+  return { id, createdAt, updatedAt, deletedAt, category, warmth };
 }
 
 export type ParsedBackup = BackupContent & {
@@ -59,6 +66,7 @@ export function parseManifest(json: string): ParsedBackup {
     exportedAt: isTime(exportedAt) ? exportedAt : null,
     garments: garments.entries,
     unreadable: garments.unreadable,
+    deletedGarments: toEntries(manifest.deletedGarments, parseDeletedGarment).entries,
     outfits: toEntries(manifest.outfits, parseOutfit).entries,
     wears: toEntries(manifest.wears, parseWear).entries,
     ratings: toEntries(manifest.ratings, parseRating).entries,

@@ -396,6 +396,76 @@ it('restores a backup without ratings and keeps those on the phone', async () =>
   expect((await restore(startApp(), uri)).result).toMatchObject({ added: 2, outfits: 1, ratings: 0, failed: 0 });
 });
 
+describe('a worn outfit with a deleted garment', () => {
+  const day = '2026-12-16';
+  const rating = { look: 5, feel: 4, comfort: 3, warmth: 'cold', note: '' } as const;
+
+  async function wearAndDelete(app: App) {
+    const [gone, kept] = [await add(app, 'gone', { name: 'Secret' }), await add(app, 'kept')];
+    const [worn] = await app.outfits.saveDayOutfits(day, [plan([gone.id, kept.id]), plan([kept.id, gone.id])], 'append');
+    await app.outfits.chooseOutfit(worn?.id ?? '', null);
+    await app.ratings.saveRating((await app.ratings.getWornDay(day))?.wearId ?? '', rating);
+    const before = (await app.exportBackup()).uri.replace('file://', '');
+    cpSync(before, `${before}-before`, { recursive: true });
+    await app.deleteGarment(gone.id);
+    // The export writes to the same name.
+    rmSync(before, { recursive: true });
+    return { gone, kept, before: `file://${before}-before` };
+  }
+
+  it('moves to a new phone with its rating, and the garment stays deleted', async () => {
+    const first = startApp();
+    const { gone, kept, before } = await wearAndDelete(first);
+    const history = await first.ratings.listWornDays();
+    expect(history).toMatchObject([{ rating, outfit: { items: [{ garmentId: kept.id }] } }]);
+    const { uri } = await first.exportBackup();
+    const path = join(uri.replace('file://', ''), readdirSync(uri.replace('file://', ''))[0] ?? '', 'manifest.json');
+    const manifest = JSON.parse(readFileSync(path, 'utf8')) as BackupManifest;
+    expect(manifest.deletedGarments).toEqual([{
+      id: gone.id, createdAt: gone.createdAt, updatedAt: expect.any(Number), deletedAt: expect.any(Number),
+      category: 'hoodie', warmth: gone.warmth,
+    }]);
+    expect(manifest.outfits).toHaveLength(1);
+
+    const second = startApp();
+    const { preview, result } = await restore(second, uri);
+    expect(preview).toMatchObject({ added: 1, outfits: 1, ratings: 1 });
+    expect(result).toMatchObject({ added: 1, outfits: 1, ratings: 1, failed: 0, missingPhotos: 0 });
+    expect(await second.ratings.listWornDays()).toEqual(history);
+    expect((await list(second)).map(({ id }) => id)).toEqual([kept.id]);
+    expect(await second.getGarment(gone.id)).toBeNull();
+    expect(await second.getMissingPhotoCount()).toBe(0);
+    expect((await restore(second, uri)).preview).toMatchObject({ added: 0, outfits: 0, ratings: 0 });
+    // An older backup, where it was not deleted yet, does not bring it back either.
+    expect((await restore(second, before)).result).toMatchObject({ added: 0, failed: 0 });
+    expect(await second.getGarment(gone.id)).toBeNull();
+  });
+
+  it('never deletes a garment that is alive on the phone', async () => {
+    const first = startApp();
+    const { gone, before } = await wearAndDelete(first);
+    const { uri } = await first.exportBackup();
+    const second = startApp();
+    await restore(second, before);
+    const alive = await second.getGarment(gone.id);
+    expect(alive).not.toBeNull();
+    expect((await restore(second, uri)).result).toMatchObject({ failed: 0 });
+    expect(await second.getGarment(gone.id)).toEqual(alive);
+  });
+
+  it('brings no deleted garments without a day they were worn', async () => {
+    const app = startApp();
+    const deleted = { id: 'nowhere', createdAt: 1, updatedAt: 2, deletedAt: 2, category: 'shoes', warmth: 3 };
+    const outfit = {
+      ...plan(['old-1', 'nowhere']), id: 'o', createdAt: 1, updatedAt: 1, date: day, position: 0, outcome: 'chosen',
+    };
+    const manifest = { ...oldManifest(oldGarment()), formatVersion: 3, deletedGarments: [deleted, { id: '../x' }, 4], outfits: [outfit] };
+    const { preview, result } = await restore(app, makeZip(manifest, oldFiles));
+    expect([preview.outfits, result.outfits, result.failed]).toEqual([0, 0, 0]);
+    expect(await app.sql('SELECT id FROM garments')).toEqual([{ id: 'old-1' }]);
+  });
+});
+
 it('leaves out outfits that miss a garment', async () => {
   const app = startApp();
   const outfit = {

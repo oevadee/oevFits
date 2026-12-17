@@ -222,8 +222,11 @@ export async function inspectBackup(uri: string): Promise<BackupPreview> {
       preview.missingPhotos += plan.missingPhotos;
     }
     const returning = new Set<string>();
+    const arriving = new Set(backup.garments.map(({ id }) => id));
+    const deleted = new Map(backup.deletedGarments.map((garment) => [garment.id, garment]));
     for (const [outfit, wear] of outfitsWithWears(backup)) {
-      if (await outfitNeedsRestore(outfit, wear)) preview.outfits += 1;
+      if (!(await outfitNeedsRestore(outfit, wear, deleted, arriving))) continue;
+      preview.outfits += 1;
       if (wear && (await wearNeedsRestore(wear))) returning.add(wear.id);
     }
     for (const rating of backup.ratings) {
@@ -275,9 +278,10 @@ export async function restoreBackup(
       onProgress?.(++done, total);
     }
     // After the garments, which they refer to.
+    const deleted = new Map(backup.deletedGarments.map((garment) => [garment.id, garment]));
     for (const [outfit, wear] of outfitsWithWears(backup)) {
       await attempt(`outfit ${outfit.id}`, async () => {
-        if (await restoreOutfit(outfit, wear)) result.outfits += 1;
+        if (await restoreOutfit(outfit, wear, deleted)) result.outfits += 1;
       });
     }
     // After the wears, for the same reason.

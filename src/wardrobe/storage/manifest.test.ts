@@ -17,6 +17,7 @@ const garment: Garment = {
 };
 const content: BackupContent = {
   garments: [garment],
+  deletedGarments: [{ id: 'd', createdAt: 1, updatedAt: 3, deletedAt: 3, category: 'hoodie', warmth: 3 }],
   outfits: [{
     id: 'o', createdAt: 1, updatedAt: 2, date: '2026-01-02', position: 0, outcome: 'chosen', score: 0.5,
     breakdown: { warmth: 1, taste: 1, colour: 1, freshness: 1, pattern: 1 }, rare: false,

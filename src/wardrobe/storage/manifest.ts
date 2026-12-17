@@ -2,16 +2,19 @@ import type { StoredOutfit, StoredWear } from '@/outfits/storage/backup';
 import type { StoredRating } from '@/ratings/storage/backup';
 
 import type { Garment } from '../types';
+import type { DeletedGarment } from './rows';
 
 /**
  * Raise this when the manifest changes in a way that a restore must know about.
  * 1: garments (app 0.2.0 with formality and other patterns). 2: also outfits and wears.
- * 3: also ratings, and no lab items. 1 and 2 may hold `labItems` of the old cutout lab. A restore ignores them.
+ * 3: also ratings and the deleted garments of worn outfits, and no lab items. 1 and 2 may hold
+ * `labItems` of the old cutout lab, which a restore ignores.
  */
 export const BACKUP_FORMAT_VERSION = 3;
 
 export type BackupContent = {
   garments: Garment[];
+  deletedGarments: DeletedGarment[];
   outfits: StoredOutfit[];
   wears: StoredWear[];
   ratings: StoredRating[];
@@ -37,7 +40,7 @@ export function photoPaths(garments: Garment[]): string[] {
 }
 
 export function buildManifest(
-  { garments, outfits, wears, ratings }: BackupContent,
+  { garments, deletedGarments, outfits, wears, ratings }: BackupContent,
   info: { appVersion: string; exportedAt: Date; missingPhotos: string[] },
 ): BackupManifest {
   return {
@@ -47,6 +50,7 @@ export function buildManifest(
     exportedAt: info.exportedAt.toISOString(),
     missingPhotos: info.missingPhotos,
     garments,
+    deletedGarments,
     outfits,
     wears,
     ratings,

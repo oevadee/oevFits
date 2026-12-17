@@ -1,5 +1,6 @@
 import { getDb } from '@/db/db';
 import type { SqlDb } from '@/db/sql';
+import { insertDeletedGarment, type DeletedGarment } from '@/wardrobe/storage/rows';
 import { isDate, isFields, isId, isTime, type Fields } from '@/wardrobe/storage/validate';
 import type { DayWeather } from '@/weather/types';
 
@@ -20,15 +21,25 @@ export type StoredWear = {
 
 const OUTCOMES: readonly Outcome[] = ['shown', 'chosen', 'rejected'];
 
-/** For a backup. Leaves out outfits with a deleted garment, which the backup does not hold either. */
-export async function listStoredOutfits(): Promise<{ outfits: StoredOutfit[]; wears: StoredWear[] }> {
+/** SQL condition: outfit `o` was worn. */
+const WORN = 'EXISTS (SELECT 1 FROM wears v WHERE v.outfit_id = o.id AND v.deleted_at IS NULL)';
+
+/**
+ * For a backup. What was worn is always in it, with the garments of it that have been deleted.
+ * An outfit that was only offered is left out when one of its garments is deleted.
+ */
+export async function listStoredOutfits(): Promise<{
+  deletedGarments: DeletedGarment[];
+  outfits: StoredOutfit[];
+  wears: StoredWear[];
+}> {
   return (await getDb()).transaction(async (tx) => {
     const outfits = await tx.getAllAsync<
       Omit<StoredOutfit, 'items' | 'breakdown' | 'rare'> & { breakdown: string; rare: number }
     >(
       `SELECT id, created_at AS createdAt, updated_at AS updatedAt, date, position, outcome, score,
          breakdown, rare
-       FROM outfits o WHERE deleted_at IS NULL AND ${COMPLETE} ORDER BY date, position`,
+       FROM outfits o WHERE deleted_at IS NULL AND (${COMPLETE} OR ${WORN}) ORDER BY date, position`,
       [],
     );
     const items = await selectItems(tx, '', []);
@@ -36,10 +47,19 @@ export async function listStoredOutfits(): Promise<{ outfits: StoredOutfit[]; we
       `SELECT w.id, w.created_at AS createdAt, w.updated_at AS updatedAt, w.date,
          w.outfit_id AS outfitId, w.weather
        FROM wears w JOIN outfits o ON o.id = w.outfit_id
-       WHERE w.deleted_at IS NULL AND o.deleted_at IS NULL AND ${COMPLETE} ORDER BY w.date`,
+       WHERE w.deleted_at IS NULL AND o.deleted_at IS NULL ORDER BY w.date`,
+      [],
+    );
+    const deletedGarments = await tx.getAllAsync<DeletedGarment>(
+      `SELECT g.id, g.created_at AS createdAt, g.updated_at AS updatedAt, g.deleted_at AS deletedAt,
+         g.category, g.warmth
+       FROM garments g WHERE g.deleted_at IS NOT NULL AND EXISTS (
+         SELECT 1 FROM outfit_items i JOIN outfits o ON o.id = i.outfit_id
+         WHERE i.garment_id = g.id AND o.deleted_at IS NULL AND ${WORN}) ORDER BY g.id`,
       [],
     );
     return {
+      deletedGarments,
       outfits: outfits.map((row) => ({
         ...row,
         breakdown: toBreakdown(JSON.parse(row.breakdown)),
@@ -130,8 +150,35 @@ export async function wearNeedsRestore(wear: StoredWear): Promise<boolean> {
   return (await isNewer(db, 'wears', wear)) && !(await isDateTaken(db, wear));
 }
 
-/** Whether restoring this outfit, with what was worn, would change anything. */
-export async function outfitNeedsRestore(outfit: StoredOutfit, wear: StoredWear | null): Promise<boolean> {
+type Deleted = ReadonlyMap<string, DeletedGarment>;
+
+/**
+ * The garments of an outfit that the phone does not know. Null when one of them cannot be added:
+ * deleted ones only come along for the sake of a day on which they were worn.
+ */
+async function findUnknown(
+  db: SqlDb, { items }: StoredOutfit, wear: StoredWear | null, deleted: Deleted, arriving?: ReadonlySet<string>,
+): Promise<DeletedGarment[] | null> {
+  const unknown: DeletedGarment[] = [];
+  for (const { garmentId } of items) {
+    if (arriving?.has(garmentId)) continue;
+    if (await db.getFirstAsync('SELECT id FROM garments WHERE id = ?', [garmentId])) continue;
+    const garment = deleted.get(garmentId);
+    if (!garment) return null;
+    unknown.push(garment);
+  }
+  if (unknown.length === 0) return unknown;
+  return wear && (await isNewer(db, 'wears', wear)) && !(await isDateTaken(db, wear)) ? unknown : null;
+}
+
+/**
+ * Whether restoring this outfit, with what was worn, would change anything. `arriving` are the
+ * garments that the same restore adds first.
+ */
+export async function outfitNeedsRestore(
+  outfit: StoredOutfit, wear: StoredWear | null, deleted: Deleted, arriving: ReadonlySet<string>,
+): Promise<boolean> {
+  if (!(await findUnknown(await getDb(), outfit, wear, deleted, arriving))) return false;
   if (await isNewer(await getDb(), 'outfits', outfit)) return true;
   return wear !== null && (await wearNeedsRestore(wear));
 }
@@ -139,12 +186,15 @@ export async function outfitNeedsRestore(outfit: StoredOutfit, wear: StoredWear 
 /**
  * Adds an outfit, or updates an older one, together with the day it was worn. What the phone already
  * says was worn on that date stays. Returns false when nothing changed or a garment is missing.
+ * Garments of a worn outfit that were `deleted` before the backup are added as deleted.
  */
-export async function restoreOutfit(outfit: StoredOutfit, wear: StoredWear | null): Promise<boolean> {
+export async function restoreOutfit(
+  outfit: StoredOutfit, wear: StoredWear | null, deleted: Deleted,
+): Promise<boolean> {
   return (await getDb()).transaction(async (tx) => {
-    for (const { garmentId } of outfit.items) {
-      if (!(await tx.getFirstAsync('SELECT id FROM garments WHERE id = ?', [garmentId]))) return false;
-    }
+    const unknown = await findUnknown(tx, outfit, wear, deleted);
+    if (!unknown) return false;
+    for (const garment of unknown) await insertDeletedGarment(tx, garment);
     let changed = false;
     if (await isNewer(tx, 'outfits', outfit)) {
       changed = true;
