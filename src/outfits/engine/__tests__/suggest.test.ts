@@ -82,12 +82,9 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
     else expect(problem?.kind).not.toBe('missing');
     expect(new Set(outfits.map((plan) => ids(plan).join())).size).toBe(outfits.length);
     const looks = outfits.map((plan) => look(ids(plan), garments));
-    for (const banned of rejected) expect(looks).not.toContain(look(banned, garments));
-    for (const shown of exclude) {
-      // The same look only comes back with another T-shirt underneath.
-      const again = outfits.filter((plan) => look(ids(plan), garments) === look(shown, garments));
-      for (const plan of again) expect(shown).not.toContain(plan.items.find(({ slot }) => slot === 'base')!.garmentId);
-    }
+    // Exactly these never come back. The same clothes with another beanie or T-shirt may.
+    const keys = outfits.map((plan) => ids(plan).sort().join());
+    for (const banned of [...rejected, ...exclude]) expect(keys).not.toContain([...banned].sort().join());
 
     for (const plan of outfits) {
       const worn = ids(plan).map((id) => garments.find((g) => g.id === id)!);
@@ -107,17 +104,28 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
         if (g.category === 'shoes' && day.wet && garments.some((s) => s.category === 'shoes' && s.rainOk && inSeason(s, day)))
           expect(g.rainOk).toBe(true);
       }
-      const clo = totalClo(worn);
-      expect([fail('needless layer'), needless(worn, target, day.wet, needsOf(garments, day))]).toEqual([fail('needless layer'), false]);
-      // Socks and a beanie add at most 0.12 to the best of `cores`.
-      if (feels <= 6 && garments.some((h) => h.category === 'beanie' && inSeason(h, day))) expect([fail('beanie'), slots.includes('head')]).toEqual([fail('beanie'), true]);
+      // Layers and pants must suit the day. With the T-shirts and shoes there are, they can.
+      const small = garments.filter((g) => ['tshirt', 'shoes'].includes(g.category) && (g.category === 'tshirt' || inSeason(g, day)));
+      const main = worn.filter((g) => !['tshirt', 'shoes', 'socks', 'hat', 'beanie'].includes(g.category));
+      const dressed = (pick: (...clo: number[]) => number): Garment[] => [
+        ...main,
+        ...(['tshirt', 'shoes'] as const).map((category) => {
+          const options = small.filter((g) => g.category === category);
+          const best = pick(...options.map(cloOf));
+          return options.find((g) => cloOf(g) === best)!;
+        }),
+      ];
+      const atLeast = totalClo(dressed(Math.min));
       const needs = needsOf(garments, day);
+      expect([fail('needless layer'), needless(dressed(Math.min), target, day.wet, needs)]).toEqual([fail('needless layer'), false]);
+      if (feels <= 6 && garments.some((h) => h.category === 'beanie' && inSeason(h, day))) expect([fail('beanie'), slots.includes('head')]).toEqual([fail('beanie'), true]);
       if (needs.mid) expect([fail('mid'), slots.includes('mid')]).toEqual([fail('mid'), true]);
       if (needs.outer) expect([fail('outer'), slots.includes('outer')]).toEqual([fail('outer'), true]);
-      if (tooLight && !(isFreezing(day) && !needs.mid)) expect(clo).toBeGreaterThanOrEqual(Math.max(...clos) - NEAR_LIMIT - 1e-6);
-      else expect([fail('cold'), clo >= target - MAX_UNDER - 1e-6]).toEqual([fail('cold'), true]);
-      // A beanie is worn anyway, so it does not count as too warm.
-      if (totalClo(worn.filter((g) => g.category !== 'beanie')) > target + MAX_OVER + 1e-6) {
+      // Socks and a beanie add at most 0.12.
+      const atMost = totalClo(dressed(Math.max)) + 0.12;
+      if (tooLight && !(isFreezing(day) && !needs.mid)) expect(atMost).toBeGreaterThanOrEqual(Math.max(...clos) - NEAR_LIMIT - 1e-6);
+      else expect([fail('cold'), atMost >= target - MAX_UNDER - 1e-6]).toEqual([fail('cold'), true]);
+      if (atLeast > target + MAX_OVER + 1e-6) {
         const lighter = clos.filter((c) => c >= target - MAX_UNDER && c <= target + MAX_OVER);
         expect([fail('hot'), lighter.length]).toEqual([fail('hot'), 0]);
       }
@@ -238,16 +246,11 @@ describe('history', () => {
     const every = all(input(tiny, weather(2), { count: 40 })).map((key) => key.split(' '));
     const history = { ...none, worn: every.map((garmentIds) => worn(3, garmentIds)) };
     expect(suggest(input(tiny, weather(2), { history })).outfits).toHaveLength(4);
-    const rejected = every.map((garmentIds) => worn(50, garmentIds));
+    const rejected = suggest(input(tiny, weather(2), { count: 1000 })).outfits.map((plan) => worn(50, ids(plan)));
     const { outfits, problem } = suggest(input(tiny, weather(2), { history: { ...history, rejected } }));
     expect(outfits).toEqual([]);
     expect(problem).toEqual({ kind: 'rejected' });
-    // Nothing to bring back when the same looks were offered today as well.
-    const exclude = rejected.flatMap(({ garmentIds }) =>
-      garmentIds.includes('hoodie')
-        ? [['tee1', ...garmentIds], ['tee2', ...garmentIds]]
-        : [garmentIds]);
-    expect(suggest(input(tiny, weather(2), { history: { ...none, rejected }, exclude })).problem).toEqual({ kind: 'exhausted' });
+    const exclude = rejected.map(({ garmentIds }) => garmentIds);
     expect(suggest(input(tiny, weather(2), { exclude })).problem).toEqual({ kind: 'exhausted' });
   });
 

@@ -5,7 +5,7 @@ import type { Garment } from '@/wardrobe/types';
 import { calendarDate } from '@/weather/date';
 import type { DayWeather } from '@/weather/types';
 
-import { lookKey, suggest } from '../engine';
+import { suggest } from '../engine';
 import { coversBase } from '../engine/look';
 import type { DayOutfit, OutfitHistory, OutfitPlan, SuggestProblem } from '../types';
 import { readBasis, writeBasis, type Basis } from './basis';
@@ -40,22 +40,31 @@ export type DayPlan = {
 
 const idsOf = ({ items }: Pick<DayOutfit, 'items'>) => items.map(({ garmentId }) => garmentId);
 
+/** Two outfits are the same only when every garment is, the beanie included. */
+const keyOf = (ids: string[]) => [...ids].sort().join(' ');
+
+/** Each combination once, in the order in which they were last offered. */
+function byLastOffer(offers: string[][]): string[][] {
+  const last = new Map<string, string[]>();
+  for (const ids of offers) {
+    last.delete(keyOf(ids));
+    last.set(keyOf(ids), ids);
+  }
+  return [...last.values()];
+}
+
 /** Reads today's outfits and adds what is missing. Outfits already shown stay as they are. */
 export async function planDay({ date, garments, weather, count, mode }: PlanRequest): Promise<DayPlan> {
   const available = garments.filter(({ status }) => status === 'available');
   const ready = new Set(available.map(({ id }) => id));
-  const categories = new Map(garments.map(({ id, category }) => [id, category]));
-  const keyOf = (ids: string[]) => lookKey(ids, (id) => categories.get(id));
-
   const stored = await getDayOutfits(date);
   const past = await getHistory(date);
   const rejected = new Set(past.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
-  // "Not for me" also takes away the same look with another T-shirt underneath.
-  const visible = (day: DayOutfit[]) =>
-    day.filter((outfit) => idsOf(outfit).every((id) => ready.has(id)) && !rejected.has(keyOf(idsOf(outfit))));
+  const canWear = (ids: string[]) => ids.every((id) => ready.has(id)) && !rejected.has(keyOf(ids));
+  const visible = (day: DayOutfit[]) => day.filter((outfit) => canWear(idsOf(outfit)));
   const clean = withoutUnseen(garments);
   const history: OutfitHistory = {
-    worn: past.worn.map(clean), passed: past.passed.map(clean), rejected: past.rejected.map(clean),
+    worn: past.worn.map(clean), passed: past.passed.map(clean), rejected: past.rejected,
   };
   const plan: DayPlan = {
     date, chosen: stored.find(({ outcome }) => outcome === 'chosen') ?? null, outfits: visible(stored).slice(0, count),
@@ -66,26 +75,24 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
   if (plan.chosen || weather?.date !== date || wanted <= 0) return plan;
 
   const learned = await loadLearned();
-  const idsFor = (garmentIds: string[]) => clean({ date, garmentIds }).garmentIds;
-  const current = stored.map((outfit) => idsFor(idsOf(outfit)));
-  const offered = mode === 'restart' ? [] : (await getOffered(date)).map(idsFor);
-  // First what was not offered today, then what was offered before this set, then the set itself.
-  const stages = offered.length === 0 ? [[]] : mode === 'fill' ? [offered, current] : [offered, current, []];
+  // Once everything had its turn, what was offered longest ago comes first again.
+  const offered = mode === 'restart' ? [] : byLastOffer(await getOffered(date)).filter(canWear);
+  const current = mode === 'fill' ? stored.map(idsOf) : [];
   const picked: OutfitPlan[] = [];
   let problem: SuggestProblem | null = null;
   let tooLight = false;
-  for (const exclude of stages) {
+  for (let again = 0; ; again += Math.max(wanted, again)) {
     const result = suggest({
       garments: available, weather, history, count: wanted - picked.length, ...learned,
       added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
-      exclude: [...exclude, ...picked.map(idsOf)],
+      exclude: [...offered.slice(again), ...current, ...picked.map(idsOf)],
     });
     picked.push(...result.outfits);
     problem = result.problem;
     tooLight ||= result.tooLight;
-    if (picked.length >= wanted) break;
+    if (picked.length >= wanted || again >= offered.length) break;
   }
-  const keyOfSet = (sets: string[][]) => sets.map((ids) => [...ids].sort().join(' ')).sort().join();
+  const keyOfSet = (sets: string[][]) => sets.map(keyOf).sort().join();
   const isSame = mode === 'others' && keyOfSet(picked.map(idsOf)) === keyOfSet(plan.outfits.map(idsOf));
   // After a restart the old outfits go, even when nothing takes their place.
   if (isSame || (picked.length === 0 && mode !== 'restart')) return { ...plan, problem };

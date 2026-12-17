@@ -37,6 +37,8 @@ type Candidate = {
   /** What you see of it. Two candidates can share a look, with another T-shirt underneath. */
   look: string[];
   key: string;
+  /** Everything but headwear and socks. Two candidates never share it. */
+  core: string;
   /** 0..1, with the headwear and socks it may get. */
   warmth: number;
   /** 0 suits the day, 1 clearly worse than the best there is, 2 under-dressed though others are not. */
@@ -48,6 +50,10 @@ type Candidate = {
 };
 /** 2 added today and not offered yet, 1 only not offered yet, 0 offered today. All 0 for the first outfits of a day. */
 type Novelty = (piece: Piece | null) => 0 | 1 | 2;
+/** What goes with a candidate. Every one of them makes another outfit. */
+type Variant = { head: Piece | null; socks: Piece | null };
+/** Per core, the variants that are not to be offered: they were already, or were rejected. */
+type Taken = Map<string, Set<string>>;
 type Window = { low: number; high: number; tooLight: boolean };
 type Layers = { mid: boolean; outer: boolean };
 /** `needs`: the layers that every outfit has today. */
@@ -183,12 +189,12 @@ function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const window = findWindow(cores, pools.shoes, extras, target);
   if (!window) return { outfits: [], tooLight: false, narrowed: false, possible: false, rejected: false };
   const { candidates, cut, rejected } = rankCandidates(input, pools, cores, extras, window, target, beam, novelty);
-  const chosen = select(candidates, count, input);
+  const outfits = select(candidates, count, input, pools, target);
   const narrowed = cut || (['base', 'mid', 'outer', 'bottom', 'shoes'] as const).some(
     (slot) => pools[slot].length < all[slot].length,
   );
   const tooLight = window.tooLight || (isFreezing(weather) && !needs.mid);
-  return { outfits: dress(chosen, pools, window, target), tooLight, narrowed, possible: true, rejected };
+  return { outfits, tooLight, narrowed, possible: true, rejected };
 }
 
 type Core = { combo: Combo; clo: number };
@@ -255,8 +261,6 @@ function findWindow(
   return { low, high: lightest <= high ? high : lightest + NEAR_LIMIT, tooLight: false };
 }
 
-const within = (clo: number, { low, high }: Window): boolean => clo >= low - EPSILON && clo <= high + EPSILON;
-
 function rankCandidates(
   { garments, weather, history, exclude, count }: SuggestInput,
   pools: Pools,
@@ -270,10 +274,9 @@ function rankCandidates(
   const categories = new Map(garments.map(({ id, category }) => [id, category]));
   const categoryOf = (id: string) => categories.get(id);
   const keyOf = (ids: readonly string[]) => lookKey(ids, categoryOf);
-  const never = new Set(history.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
   const offered = new Set(exclude.map(keyOf));
-  const details = new Set(garments.filter(isDetail).map(({ id }) => id));
-  const offeredCores = new Set(exclude.map((ids) => ids.filter((id) => !details.has(id)).sort().join(' ')));
+  const taken = takenFrom(garments, [...exclude, ...history.rejected.map(({ garmentIds }) => garmentIds)]);
+  const rejectedCores = takenFrom(garments, history.rejected.map(({ garmentIds }) => garmentIds));
   let rejected = false;
   // On a day with a choice, the others were not turned down: only one can be worn.
   const chosenDays = new Set(history.worn.map(({ date }) => date));
@@ -289,7 +292,10 @@ function rankCandidates(
     if (days < WORN_REST_DAYS) worn.set(key, Math.min(days, worn.get(key) ?? Infinity));
   }
 
-  const lightShoes = Math.min(...pools.shoes.map(({ clo }) => clo));
+  const lightest = (pieces: Piece[]) => Math.min(...pieces.map(({ clo }) => clo));
+  const lightShoes = lightest(pools.shoes);
+  const lightBase = lightest(pools.base);
+  const warmBase = warmest(pools.base);
   const warmShoes = warmest(pools.shoes);
   const usualShoes = (lightShoes + warmShoes) / 2;
   const wantsRainproof = weather.wet && pools.outer.some(isRainproof);
@@ -298,8 +304,12 @@ function rankCandidates(
   let total = 0;
   for (const core of cores) {
     const { combo, clo } = core;
-    if (clo + warmShoes + extras(combo.bottom) < window.low - EPSILON || clo + lightShoes > window.high + EPSILON) continue;
-    if (hasNeedlessLayer(combo, clo + lightShoes, target)) continue;
+    // Layers and pants decide whether an outfit suits the day. Which T-shirt, shoes or beanie go with
+    // them makes it better or worse, but never impossible: otherwise some pairs could never be had.
+    const atMost = clo - combo.base.clo + warmBase + warmShoes + extras(combo.bottom);
+    const atLeast = clo - combo.base.clo + lightBase + lightShoes;
+    if (atMost < window.low - EPSILON || atLeast > window.high + EPSILON) continue;
+    if (hasNeedlessLayer(combo, atLeast, target)) continue;
     const penalty = wantsRainproof && !combo.outer?.garment.rainOk ? NOT_RAINPROOF_PENALTY : 0;
     const rank = weighted(breakdownOf(combo, target.clo - usualShoes)) - penalty;
     const list = fitting.get(combo.base);
@@ -322,15 +332,13 @@ function rankCandidates(
       const { combo, clo } = list[i]!.core;
       for (const shoes of pools.shoes) {
         const sum = clo + shoes.clo;
-        if (!within(sum, window) && !within(sum + extras(combo.bottom), window)) continue;
-        if (hasNeedlessLayer(combo, sum, target)) continue;
         const full = { ...combo, shoes };
         const look = lookIds(coreIds(full), categoryOf);
         const key = [...look].sort().join(' ');
-        // The same look with another T-shirt underneath may follow, once there is no other look.
-        if (offered.has(key) && offeredCores.has(coreIds(full).sort().join(' '))) continue;
-        if (never.has(key)) {
-          rejected = true;
+        const coreKey = keyOfIds(coreIds(full));
+        const used = taken.get(coreKey);
+        if (used && variantsOf(full, pools).every((variant) => used.has(variantKey(variant)))) {
+          if (rejectedCores.has(coreKey)) rejected = true;
           continue;
         }
         const rank =
@@ -340,7 +348,7 @@ function rankCandidates(
         const days = worn.get(key);
         const dressed = Math.max(sum, Math.min(target.clo, sum + extras(combo.bottom)));
         const candidate: Candidate = {
-          combo: full, clo: sum, look, key, warmth: warmthScore(dressed, target.clo),
+          combo: full, clo: sum, look, key, core: coreKey, warmth: warmthScore(dressed, target.clo),
           fit: dressed < target.clo - LIGHT_CLO - EPSILON ? 2 : 0, tier: 0, rank, overlap: 0,
         };
         if (days === undefined) {
@@ -384,27 +392,37 @@ function jaccard(ids: readonly string[], others: ReadonlySet<string>): number {
 const isRare = ({ base, mid, outer, bottom }: Combo): boolean =>
   base.rare || bottom.rare || mid?.rare === true || outer?.rare === true;
 
-/** One at a time: the best that is not too much like what was already picked or offered. */
-function select(candidates: Candidate[], count: number, input: SuggestInput): Candidate[] {
-  const { exclude, garments } = input;
+/**
+ * One at a time: the best that is not too much like what was already picked or offered. A look comes
+ * back with another T-shirt, beanie, cap or socks once every other look had its turn, so in the end
+ * every combination there is gets offered.
+ */
+function select(
+  candidates: Candidate[], count: number, input: SuggestInput, pools: Pools, target: Target,
+): OutfitPlan[] {
+  const { exclude, garments, history } = input;
   const avoid = (others: ReadonlySet<string>) => {
     for (const candidate of candidates) {
       candidate.overlap = Math.max(candidate.overlap, jaccard(candidate.look, others));
     }
   };
   const categories = new Map(garments.map(({ id, category }) => [id, category]));
+  const categoryOf = (id: string) => categories.get(id);
   // Enough to keep "Show others" different, without slowing down after many taps.
-  for (const offered of exclude.slice(-10)) avoid(new Set(lookIds(offered, (id) => categories.get(id))));
+  for (const ids of exclude.slice(-10)) avoid(new Set(lookIds(ids, categoryOf)));
 
-  let left = candidates;
-  const usedBases = new Set<string>();
-  const usedLooks = new Set(exclude.map((ids) => lookKey(ids, (id) => categories.get(id))));
+  const taken = takenFrom(garments, [...exclude, ...history.rejected.map(({ garmentIds }) => garmentIds)]);
+  const lookUses = new Map<string, number>();
+  for (const ids of exclude) addOne(lookUses, lookKey(ids, categoryOf));
   const offered = new Set(exclude.flat());
   const novelty = noveltyOf(input, offered);
-  const chosen: Candidate[] = [];
+  const usedBases = new Set<string>();
+  const usedDetails = new Map<string, number>();
+  const chosen: { combo: Combo; isRare: boolean }[] = [];
+  let left = candidates;
   while (chosen.length < count && left.length > 0) {
-    // The same look with another T-shirt underneath is better than nothing, but only just.
-    let choices = prefer(left, ({ key }) => !usedLooks.has(key));
+    const fewest = left.reduce((least, { key }) => Math.min(least, lookUses.get(key) ?? 0), Infinity);
+    let choices = left.filter(({ key }) => (lookUses.get(key) ?? 0) === fewest);
     // First what suits the day, then what was not worn lately.
     const order = ({ fit, tier }: Candidate) => fit * 3 + tier;
     const first = choices.reduce((least, choice) => Math.min(least, order(choice)), Infinity);
@@ -414,20 +432,76 @@ function select(candidates: Candidate[], count: number, input: SuggestInput): Ca
     choices = choices.filter(({ combo }) => newest(combo, novelty) === level);
     choices = prefer(choices, ({ combo }) => !usedBases.has(combo.base.garment.id));
     // The last place is for something rarely worn, unless that is in already.
-    if (count >= 3 && chosen.length === count - 1 && !chosen.some(({ combo }) => isRare(combo))) {
+    if (count >= 3 && chosen.length === count - 1 && !chosen.some((other) => other.isRare)) {
       choices = prefer(choices, ({ combo }) => isRare(combo));
     }
     let best = choices[0]!;
     for (const choice of choices) if (value(choice) > value(best) + EPSILON) best = choice;
 
-    chosen.push(best);
-    left = left.filter((candidate) => candidate !== best);
+    const used = taken.get(best.core) ?? new Set<string>();
+    taken.set(best.core, used);
+    const variants = variantsOf(best.combo, pools).filter((variant) => !used.has(variantKey(variant)));
+    const variant = bestVariant(variants, best.combo, target, chosen.length, novelty, usedDetails);
+    used.add(variantKey(variant));
+    if (variants.length <= 1) left = left.filter((candidate) => candidate !== best);
+    chosen.push({ combo: { ...best.combo, ...variant }, isRare: isRare(best.combo) });
     usedBases.add(best.combo.base.garment.id);
-    usedLooks.add(best.key);
-    for (const id of coreIds(best.combo)) offered.add(id);
+    addOne(lookUses, best.key);
+    for (const piece of [variant.head, variant.socks]) if (piece) addOne(usedDetails, piece.garment.id);
+    for (const id of [...coreIds(best.combo), ...detailIds(variant)]) offered.add(id);
     avoid(new Set(best.look));
   }
-  return chosen;
+  // At most one is presented as the rare one.
+  const rareOne = chosen.findLastIndex((outfit) => outfit.isRare);
+  return chosen.map(({ combo }, index) => toPlan(combo, target, index === rareOne));
+}
+
+const addOne = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
+const keyOfIds = (ids: string[]): string => ids.sort().join(' ');
+const detailIds = ({ head, socks }: Variant): string[] => [head, socks].flatMap((piece) => (piece ? [piece.garment.id] : []));
+const variantKey = (variant: Variant): string => keyOfIds(detailIds(variant));
+
+function takenFrom(garments: SuggestInput['garments'], outfits: readonly string[][]): Taken {
+  const details = new Set(garments.filter(isDetail).map(({ id }) => id));
+  const taken: Taken = new Map();
+  for (const ids of outfits) {
+    const core = keyOfIds(ids.filter((id) => !details.has(id)));
+    const used = taken.get(core) ?? new Set<string>();
+    used.add(keyOfIds(ids.filter((id) => details.has(id))));
+    taken.set(core, used);
+  }
+  return taken;
+}
+
+/**
+ * Every way to finish an outfit: each pair of socks with shorts, and each piece of headwear that
+ * suits the day. A beanie is a must when there is one, a cap is not. Never empty.
+ */
+function variantsOf(core: Combo, pools: Pools): Variant[] {
+  const needsBeanie = pools.head.some(({ garment }) => garment.category === 'beanie');
+  const heads = needsBeanie ? pools.head : [null, ...pools.head];
+  const pairs = isShorts(core.bottom) && pools.socks.length > 0 ? pools.socks : [null];
+  return pairs.flatMap((socks) => heads.map((head) => ({ head, socks })));
+}
+
+function bestVariant(
+  variants: Variant[], core: Combo, target: Target, index: number, novelty: Novelty, used: ReadonlyMap<string, number>,
+): Variant {
+  let best = variants[0]!;
+  let most = -Infinity;
+  for (const variant of variants) {
+    const { head, socks } = variant;
+    let score = weighted(breakdownOf({ ...core, ...variant }, target.clo));
+    // A cap is a matter of mood, so offer it with every other outfit.
+    if (head?.garment.category === 'hat') score += index % 2 === 0 ? 0.03 : -0.1;
+    // Take turns, and start with what was not offered yet.
+    for (const piece of [head, socks]) score += piece ? novelty(piece) - 0.1 * (used.get(piece.garment.id) ?? 0) : 0;
+    if (score > most + EPSILON) {
+      best = variant;
+      most = score;
+    }
+  }
+  return best;
 }
 
 /** The ones that pass, or all of them when none does. */
@@ -438,41 +512,15 @@ function prefer(candidates: Candidate[], passes: (candidate: Candidate) => boole
 
 const value = ({ rank, overlap }: Candidate): number => 0.7 * rank - 0.3 * overlap;
 
-/** Adds socks to shorts, and headwear where it suits. */
-function dress(chosen: Candidate[], pools: Pools, window: Window, target: Target): OutfitPlan[] {
-  const usedHeads = new Set<Piece>();
-  const needsBeanie = pools.head.some(({ garment }) => garment.category === 'beanie');
-  // At most one is presented as the rare one.
-  const rareOne = chosen.findLast(({ combo }) => isRare(combo));
-  return chosen.map((candidate, index) => {
-    const socks = isShorts(candidate.combo.bottom) && pools.socks.length > 0 ? [...pools.socks, null] : [null];
-    let best: { combo: Combo; value: number } | null = null;
-    for (const sock of socks) {
-      for (const head of needsBeanie ? pools.head : [null, ...pools.head]) {
-        const clo = candidate.clo + (sock?.clo ?? 0) + (head?.clo ?? 0);
-        const combo = { ...candidate.combo, socks: sock, head };
-        // A cap must not make the hoodie needless. A beanie is never left out for that.
-        if (!needsBeanie && (!within(clo, window) || hasNeedlessLayer(combo, clo, target))) continue;
-        let score = weighted(breakdownOf(combo, target.clo));
-        // Shorts go with socks if there are any.
-        if (sock) score += 1;
-        // A cap is a matter of mood, so offer it with every other outfit.
-        if (head?.garment.category === 'hat') score += index % 2 === 0 ? 0.03 : -0.1;
-        if (head && usedHeads.has(head)) score -= 0.02;
-        if (!best || score > best.value + EPSILON) best = { combo, value: score };
-      }
-    }
-    const combo = best?.combo ?? candidate.combo;
-    if (combo.head) usedHeads.add(combo.head);
-    const breakdown = breakdownOf(combo, target.clo);
-    return {
-      items: OUTFIT_SLOTS.flatMap((slot) => {
-        const piece = combo[slot];
-        return piece ? [{ slot, garmentId: piece.garment.id }] : [];
-      }),
-      score: weighted(breakdown),
-      breakdown,
-      rare: candidate === rareOne,
-    };
-  });
+function toPlan(combo: Combo, target: Target, rare: boolean): OutfitPlan {
+  const breakdown = breakdownOf(combo, target.clo);
+  return {
+    items: OUTFIT_SLOTS.flatMap((slot) => {
+      const piece = combo[slot];
+      return piece ? [{ slot, garmentId: piece.garment.id }] : [];
+    }),
+    score: weighted(breakdown),
+    breakdown,
+    rare,
+  };
 }
