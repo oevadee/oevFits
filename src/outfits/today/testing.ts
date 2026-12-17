@@ -14,7 +14,20 @@ const change = (next: DayOutfit[]) => {
   listeners.forEach((listener) => listener());
 };
 
-const aMoment = () => new Promise<void>((resolve) => setTimeout(resolve, 2));
+let calls = 0;
+const aMoment = () => {
+  calls += 1;
+  return new Promise<void>((resolve) => setTimeout(resolve, 2));
+};
+
+/** Waits until a screen that has just closed is done too, or it would save into the next test. */
+export async function settled() {
+  let before;
+  do {
+    before = calls;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  } while (calls !== before);
+}
 
 export const stored = () => outfits;
 export function resetOutfits(past?: Partial<OutfitHistory>) {

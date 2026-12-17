@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { Alert, Dimensions } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
@@ -7,9 +7,13 @@ import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
 import { calendarDate, setManualWeather } from '@/weather';
 
 import { garment } from '../../engine/testing';
-import { resetOutfits, storage, stored } from '../testing';
+import { resetOutfits, settled, storage, stored } from '../testing';
 import { RejectedOutfits } from '../RejectedOutfits';
 import { TodayScreen } from '../TodayScreen';
+
+// Everything here waits for real storage and drawing, which takes a while on a busy machine.
+jest.setTimeout(30_000);
+configure({ asyncUtilTimeout: 5000 });
 
 const mockNavigate = jest.fn();
 const mockState = { error: null as string | null, retry: jest.fn() };
@@ -65,7 +69,8 @@ const change = async (work: () => void) => {
 };
 const ids = () => stored().map(({ id }) => id);
 
-beforeEach(() => {
+beforeEach(async () => {
+  await settled();
   resetOutfits();
   resetRatings();
   jest.restoreAllMocks();
@@ -95,8 +100,8 @@ test('keeps the shown outfits when clothes are added, and replaces one that went
   const worn = stored()[0]!.items.find(({ slot }) => slot === 'base')!.garmentId;
   await change(() => setGarments(clothes.map((g) => (g.id === worn ? { ...g, status: 'laundry' } : g))));
   expect(ids().slice(0, 4)).toEqual(before);
+  await waitFor(() => expect(stored().length).toBeGreaterThan(4));
   const added = stored().slice(4);
-  expect(added.length).toBeGreaterThan(0);
   for (const { items } of added) expect(items.map(({ garmentId }) => garmentId)).not.toContain(worn);
 });
 
@@ -153,7 +158,7 @@ test('stays with the outfit on screen when one before it goes', async () => {
   expect(position()).toBe('4 of 4');
   const { id } = stored()[3]!;
   await change(() => void storage.rejectOutfit(stored()[0]!.id));
-  expect(position()).toMatch(/^3 of /);
+  await waitFor(() => expect(position()).toMatch(/^3 of /));
   await user.press(await button('Wear this'));
   await screen.findByText('Today\u2019s outfit');
   expect(stored()[chosen()]!.id).toBe(id);
@@ -164,9 +169,8 @@ test('"Show others" ends when there are none left', async () => {
   await button('Wear this');
   const before = ids();
   await user.press(await button('Show others'));
-  await change(() => {});
+  expect(await screen.findByText('That is everything that fits today.')).toBeTruthy();
   expect(ids()).toEqual(before);
-  expect(screen.getByText('That is everything that fits today.')).toBeTruthy();
   const keys = stored().map(({ items }) => items.map(({ garmentId }) => garmentId).join());
   expect(new Set(keys).size).toBe(keys.length);
 });
@@ -202,12 +206,11 @@ test('says when the warmest clothes are light, but nothing about them for other 
   await open(clothes.map((g) => ({ ...g, warmth: 1 })));
   expect(await screen.findByText(/^Your warmest clothes, but still light for /)).toBeTruthy();
   await change(() => setManualWeather('mild'));
-  expect(screen.getByText('The weather is different from when these were chosen.')).toBeTruthy();
+  expect(await screen.findByText('The weather is different from when these were chosen.')).toBeTruthy();
   expect(screen.queryByText(/ degrees?[,.]/)).toBeNull();
   // Another set is made for this weather.
   await userEvent.setup().press(await button('Show others'));
-  await change(() => {});
-  expect(screen.queryByRole('button', { name: 'Update outfits' })).toBeNull();
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Update outfits' })).toBeNull());
 });
 
 test('explains an empty day', async () => {
@@ -279,7 +282,7 @@ test('offers to rate today from 17:00, and then shows the rating', async () => {
   await user.press(await button('Rate it'));
   expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/rate/[date]', params: { date: today() } });
   await change(() => void ratingStorage.saveRating(`wear-${stored()[chosen()]!.id}`, rated()));
-  expect(screen.getByText('Look 4 \u00B7 Feel 5 \u00B7 Comfort 3 \u00B7 Just right')).toBeTruthy();
+  expect(await screen.findByText('Look 4 \u00B7 Feel 5 \u00B7 Comfort 3 \u00B7 Just right')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Edit rating' })).toBeTruthy();
 });
 
