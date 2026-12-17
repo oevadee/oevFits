@@ -42,6 +42,11 @@ export const storage = {
     change(outfits.map((o) => (o.id === id ? { ...o, outcome: 'rejected' } : o)));
     return true;
   },
+  countRejected: async () => outfits.filter(({ outcome }) => outcome === 'rejected').length,
+  restoreRejected: async () => {
+    await aMoment();
+    change(outfits.map((o) => (o.outcome === 'rejected' ? { ...o, outcome: 'shown' } : o)));
+  },
   getHistory: async (): Promise<OutfitHistory> => ({
     ...history,
     rejected: [

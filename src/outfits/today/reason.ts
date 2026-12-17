@@ -13,6 +13,8 @@ type Facts = {
   weather: DayWeather;
   history: OutfitHistory;
   tooLight: boolean;
+  /** In clo, learned from how warm past outfits felt. The outfit was made for it. */
+  warmthOffset: number;
   /** Its place among the outfits of the day, so that neighbours differ. */
   position: number;
 };
@@ -27,11 +29,11 @@ export function reason(facts: Facts): string {
   return second ? `${first}, and ${second}.` : `${first}.`;
 }
 
-function firstHalf({ garments, weather, tooLight }: Facts): string {
+function firstHalf({ garments, weather, tooLight, warmthOffset }: Facts): string {
   const value = Math.round(weather.feelsDay);
   const temperature = `${value < 0 ? '\u2212' : ''}${Math.abs(value)} ${Math.abs(value) === 1 ? 'degree' : 'degrees'}`;
   if (tooLight) return `Your warmest clothes, but still light for ${temperature}`;
-  const difference = totalClo(garments) - targetClo(weather.feelsDay);
+  const difference = totalClo(garments) - targetClo(weather.feelsDay, warmthOffset);
   if (difference < -0.25) return `A little light for ${temperature}`;
   if (difference > 0.2) return `On the warm side for ${temperature}`;
   if (value >= 20) return `Light enough for ${temperature}`;

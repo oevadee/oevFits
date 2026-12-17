@@ -5,6 +5,7 @@ import { useDayWeather } from '@/weather';
 import { Attribution } from '@/weather/Attribution';
 
 import { OUTFIT_COUNTS, setOutfitCount, useOutfitCount } from './count';
+import { RejectedOutfits } from './RejectedOutfits';
 
 const options = OUTFIT_COUNTS.map((count) => ({ value: String(count), label: String(count) }));
 
@@ -25,6 +26,7 @@ export function TodaySettings() {
           if (next) setOutfitCount(next);
         }}
       />
+      <RejectedOutfits />
       <Text color="textMuted">{place ? `Weather for ${place.name}` : 'No place for the weather yet'}</Text>
       <Button
         label={place ? 'Change the place' : 'Choose a place'}

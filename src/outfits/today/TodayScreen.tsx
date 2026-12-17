@@ -34,6 +34,8 @@ const CARD = 60;
 const NOTE = 26;
 const MIN_TILE = 200;
 
+const TURNED_DOWN = 'You said "Not for me" to the other outfits.';
+
 /** Leaves room for the buttons, also on a small phone and with larger text. */
 function tileHeightFor(width: number, height: number, fontScale: number, extra: number): number {
   const { top, bottom } = initialWindowMetrics?.insets ?? { top: 47, bottom: 34 };
@@ -95,7 +97,7 @@ export function TodayScreen() {
     weather && plan && !today.outdated
       ? reason({
           plan: outfit, garments: garmentsOf(outfit), weather, history: plan.history,
-          tooLight: today.tooLight, position,
+          tooLight: today.tooLight, warmthOffset: plan.basis?.warmthOffset ?? 0, position,
         })
       : null;
 
@@ -185,7 +187,17 @@ export function TodayScreen() {
             onReject={(outfit) => void today.reject(outfit)}
             onMore={async () => (await today.showOthers())?.addedIds ?? null}
           />
-          {plan.problem ? (
+          {plan.problem?.kind === 'rejected' ? (
+            <View style={styles.padded}>
+              <Text color="textMuted">{TURNED_DOWN}</Text>
+              <Button
+                label="Bring them back"
+                variant="secondary"
+                disabled={today.busy}
+                onPress={() => void today.bringBack()}
+              />
+            </View>
+          ) : plan.problem ? (
             <Note>
               {plan.outfits.length === 1 ? 'Only one outfit fits' : `Only ${plan.outfits.length} outfits fit`} today.
               More clothes give more to choose from.
@@ -203,10 +215,19 @@ export function TodayScreen() {
     if (plan.problem?.kind === 'missing') {
       return <Missing needs={plan.problem.needs} garments={garments} onAdd={add} />;
     }
+    if (plan.problem?.kind === 'rejected') {
+      return (
+        <EmptyState
+          title="Nothing left for today"
+          body={TURNED_DOWN}
+          action={{ label: 'Bring them back', onPress: () => void today.bringBack() }}
+        />
+      );
+    }
     return (
       <EmptyState
         title="Nothing new for today"
-        body="Every combination that fits the weather was worn recently or is not for you. More clothes give more to choose from."
+        body="You have seen every combination that fits the weather. More clothes give more to choose from."
         action={{ label: 'Add garment', onPress: () => add() }}
       />
     );

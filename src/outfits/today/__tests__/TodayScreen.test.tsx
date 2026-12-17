@@ -8,6 +8,7 @@ import { calendarDate, setManualWeather } from '@/weather';
 
 import { garment } from '../../engine/testing';
 import { resetOutfits, storage, stored } from '../testing';
+import { RejectedOutfits } from '../RejectedOutfits';
 import { TodayScreen } from '../TodayScreen';
 
 const mockNavigate = jest.fn();
@@ -310,4 +311,27 @@ test('changes nothing when the rating cannot be checked', async () => {
   await user.press(await button('Wear this'));
   await waitFor(() => expect(alert).toHaveBeenCalledWith('Could not change the outfit', 'Please try again.'));
   expect(chosen()).toBe(-1);
+});
+
+test('"Not for me" to everything can be taken back, on Today and in Settings', async () => {
+  const few = [clothes[0]!, clothes[3]!, clothes[4]!, clothes[5]!, clothes[7]!];
+  const user = await open(few);
+  for (let i = 0; i < 12 && !screen.queryByText('Nothing left for today'); i++) {
+    const reject = screen.queryByRole('button', { name: 'Not for me' });
+    if (reject) await user.press(reject);
+    await change(() => {});
+  }
+  expect(screen.getByText('You said "Not for me" to the other outfits.')).toBeTruthy();
+  const { length } = stored();
+  await user.press(await button('Bring them back'));
+  expect(await button('Wear this')).toBeTruthy();
+  expect(stored().slice(0, length).every(({ outcome }) => outcome === 'shown')).toBe(true);
+
+  await screen.unmount();
+  await render(<RejectedOutfits />, { wrapper: ThemeProvider });
+  expect(screen.queryByText(/Not for me/)).toBeNull();
+  await change(() => void storage.rejectOutfit(stored()[0]!.id));
+  expect(screen.getByText('You said "Not for me" to 1 outfit.')).toBeTruthy();
+  await user.press(await button('Bring it back'));
+  await waitFor(() => expect(screen.queryByText(/Not for me/)).toBeNull());
 });
