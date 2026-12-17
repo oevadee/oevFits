@@ -20,16 +20,9 @@ export const COMPLETE = `NOT EXISTS (
   WHERE x.outfit_id = o.id AND g.deleted_at IS NOT NULL)`;
 
 /** Missing or damaged parts count as 0, so that one bad row cannot break the day. */
-export function parseBreakdown(json: string): ScoreBreakdown {
-  let value: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(json);
-    if (typeof parsed === 'object' && parsed !== null) value = parsed as Record<string, unknown>;
-  } catch {
-    // Keep the zeros.
-  }
+export function toBreakdown(value: unknown): ScoreBreakdown {
   const part = (key: keyof ScoreBreakdown) => {
-    const number = value[key];
+    const number = (value as Partial<Record<string, unknown>> | null | undefined)?.[key];
     return typeof number === 'number' && Number.isFinite(number) ? number : 0;
   };
   return {
@@ -75,7 +68,7 @@ export async function selectDay(db: SqlDb, date: string): Promise<DayOutfit[]> {
     date: row.date,
     outcome: row.outcome,
     score: row.score,
-    breakdown: parseBreakdown(row.breakdown),
+    breakdown: toBreakdown(JSON.parse(row.breakdown)),
     rare: row.rare === 1,
     items: items.get(row.id) ?? [],
   }));

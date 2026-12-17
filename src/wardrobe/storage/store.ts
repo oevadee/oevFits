@@ -19,7 +19,7 @@ import {
 } from './rows';
 
 const { subscribe, notify } = createChanges();
-export { subscribe };
+export { notify as notifyGarments, subscribe };
 
 function discardSources(photo: NewGarment['photo']): void {
   discardCacheFiles([photo.cutoutUri, photo.thumbnailUri, photo.originalUri]);
