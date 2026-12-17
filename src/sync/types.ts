@@ -28,4 +28,13 @@ export type SyncStatus = {
   problem: SyncProblem | null;
 };
 
-export type SignInResult = 'ok' | 'wrong-password' | 'offline' | 'unavailable';
+export type SignInResult =
+  | 'ok'
+  | 'wrong-password'
+  | 'offline'
+  | 'unavailable'
+  /**
+   * This phone belongs to another account, and the new one already holds a wardrobe. Signing in would
+   * mix the two for good, so nothing was changed and nobody is signed in.
+   */
+  | 'other-account';
