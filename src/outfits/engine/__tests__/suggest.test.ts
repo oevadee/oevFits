@@ -2,23 +2,28 @@ import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 
 import { OUTFIT_SLOTS, type OutfitPlan, type SuggestInput } from '../../types';
-import { inSeason, seasonOf } from '../rules';
+import { lookKey } from '../look';
+import { inSeason } from '../rules';
 import { suggest } from '../suggest';
 import { garment, input, random, randomWardrobe, weather } from '../testing';
-import { MAX_OVER, MAX_UNDER, NEAR_LIMIT, targetClo, totalClo } from '../warmth';
+import { cloOf, isEnough, MAX_OVER, MAX_UNDER, NEAR_LIMIT, targetClo, totalClo } from '../warmth';
 
 const ids = (plan: OutfitPlan) => plan.items.map(({ garmentId }) => garmentId);
-const coreKey = (garmentIds: string[], garments: Garment[]) =>
-  garmentIds
-    .filter((id) => !['head', 'socks'].includes(CATEGORY_INFO[garments.find((g) => g.id === id)!.category].slot))
-    .sort()
-    .join(' ');
+const look = (garmentIds: string[], garments: Garment[]) =>
+  lookKey(garmentIds, (id) => garments.find((g) => g.id === id)?.category);
+
+/** True when the outfit is warm enough without its mid or outer layer. */
+const needless = (worn: Garment[], target: number, wet: boolean) =>
+  worn.some((g) => {
+    const { slot } = CATEGORY_INFO[g.category];
+    const layer = slot === 'mid' || (slot === 'outer' && !(wet && g.rainOk));
+    return layer && isEnough(totalClo(worn) - cloOf(g), target);
+  });
 
 /** Every valid combination without socks and headwear, the slow and simple way. */
 function everyCore({ garments, weather: day }: SuggestInput): Garment[][] {
-  const season = seasonOf(day.date);
   const of = (slot: string) => garments.filter((g) => CATEGORY_INFO[g.category].slot === slot);
-  const fits = (g: Garment) => inSeason(g, season);
+  const fits = (g: Garment) => inSeason(g, day);
   let shoes = of('shoes').filter(fits);
   if (day.wet && shoes.some((g) => g.rainOk)) shoes = shoes.filter((g) => g.rainOk);
   const bottoms = of('bottom').filter((g) => fits(g) && (g.category !== 'shorts' || day.feelsHigh >= 18));
@@ -29,7 +34,7 @@ function everyCore({ garments, weather: day }: SuggestInput): Garment[][] {
         if (fits(base) || mid || outer)
           for (const bottom of bottoms)
             for (const shoe of shoes) result.push([base, mid, outer, bottom, shoe].filter((g) => g !== null));
-  return result;
+  return result.filter((worn) => !needless(worn, targetClo(day.feelsDay), day.wet));
 }
 
 const YEAR = ['2026-01-10', '2026-04-10', '2026-07-10', '2026-10-10'];
@@ -56,7 +61,6 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
     };
     const { outfits, problem, tooLight } = suggest(request);
     const context = JSON.stringify({ seed, feels, date: day.date, wet: day.wet });
-    const season = seasonOf(day.date);
     const target = targetClo(feels);
     const cores = everyCore(request);
     const clos = cores.map(totalClo);
@@ -66,9 +70,9 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
     else expect(problem).toBeNull();
     if (cores.length === 0) expect(problem?.kind).toBe('missing');
     else expect(problem?.kind).not.toBe('missing');
-    const keys = outfits.map((plan) => coreKey(ids(plan), garments));
-    expect(new Set(keys).size).toBe(keys.length);
-    for (const banned of [...rejected, ...exclude]) expect(keys).not.toContain(coreKey(banned, garments));
+    expect(new Set(outfits.map((plan) => ids(plan).join())).size).toBe(outfits.length);
+    const looks = outfits.map((plan) => look(ids(plan), garments));
+    for (const banned of [...rejected, ...exclude]) expect(looks).not.toContain(look(banned, garments));
 
     for (const plan of outfits) {
       const worn = ids(plan).map((id) => garments.find((g) => g.id === id)!);
@@ -80,15 +84,16 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
       const layered = slots.includes('mid') || slots.includes('outer');
       for (const g of worn) {
         const tee = g.category === 'tshirt' && layered;
-        expect([fail('season'), inSeason(g, season) || tee]).toEqual([fail('season'), true]);
+        expect([fail('season'), inSeason(g, day) || tee]).toEqual([fail('season'), true]);
         if (g.category === 'shorts') expect(day.feelsHigh).toBeGreaterThanOrEqual(18);
         if (g.category === 'socks') expect(worn.some(({ category }) => category === 'shorts')).toBe(true);
         if (g.category === 'beanie') expect(feels).toBeLessThanOrEqual(6);
         if (g.category === 'hat') expect(feels >= 12 && !day.wet).toBe(true);
-        if (g.category === 'shoes' && day.wet && garments.some((s) => s.category === 'shoes' && s.rainOk && inSeason(s, season)))
+        if (g.category === 'shoes' && day.wet && garments.some((s) => s.category === 'shoes' && s.rainOk && inSeason(s, day)))
           expect(g.rainOk).toBe(true);
       }
       const clo = totalClo(worn);
+      expect([fail('needless layer'), needless(worn, target, day.wet)]).toEqual([fail('needless layer'), false]);
       // Socks and a beanie add at most 0.12 to the best of `cores`.
       if (tooLight) expect(clo).toBeGreaterThanOrEqual(Math.max(...clos) - NEAR_LIMIT - 1e-6);
       else expect([fail('cold'), clo >= target - MAX_UNDER - 1e-6]).toEqual([fail('cold'), true]);
@@ -99,19 +104,16 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
       expect(plan.score).toBeGreaterThan(0);
       expect(plan.score).toBeLessThanOrEqual(1);
     }
-    const bases = outfits.map((plan) => plan.items.find(({ slot }) => slot === 'base')!.garmentId);
-    if (new Set(bases).size < bases.length) {
-      // A base came back, so no other base had anything left to offer.
-      const possible = new Set(
-        cores
-          .filter((core) => {
-            const clo = totalClo(core);
-            const ok = tooLight ? clo >= Math.max(...clos) - 0.01 : clo >= target - MAX_UNDER && clo <= target + MAX_OVER;
-            return ok && ![...rejected, ...exclude].some((b) => coreKey(b, garments) === core.map((g) => g.id).sort().join(' '));
-          })
-          .map(([base]) => base!.id),
-      );
-      for (const base of possible) expect([context, bases]).toEqual([context, expect.arrayContaining([base])]);
+    if (new Set(looks).size < looks.length) {
+      // A look came back with another T-shirt underneath, so there was no other look left.
+      const possible = cores
+        .filter((core) => {
+          const clo = totalClo(core);
+          return tooLight ? clo >= Math.max(...clos) - 0.01 : clo >= target - MAX_UNDER && clo <= target + MAX_OVER;
+        })
+        .map((core) => look(core.map((g) => g.id), garments))
+        .filter((key) => ![...rejected, ...exclude].some((banned) => look(banned, garments) === key));
+      expect([context, looks]).toEqual([context, expect.arrayContaining(possible)]);
     }
     expect(suggest(request)).toEqual({ outfits, problem, tooLight });
     expect(suggest({ ...request, garments: [...garments].reverse() })).toEqual({ outfits, problem, tooLight });
@@ -162,11 +164,12 @@ describe('history', () => {
   const worn = (days: number, garmentIds: string[]) => ({
     date: new Date(Date.UTC(2026, 11, 17 - days)).toISOString().slice(0, 10), garmentIds,
   });
-  const many = [...tiny, garment('tee3', 'tshirt'), garment('tee4', 'tshirt'), garment('beanie', 'beanie')];
+  const many = [...tiny, garment('tee3', 'tshirt'), garment('tee4', 'tshirt'), garment('beanie', 'beanie'),
+    garment('cords', 'pants'), garment('joggers', 'pants')];
   const none = { worn: [], passed: [], rejected: [] };
   const [best] = suggest(input(many, weather(2))).outfits;
-  const all = (request: SuggestInput) => suggest(request).outfits.map((plan) => coreKey(ids(plan), many));
-  const bestKey = coreKey(ids(best!), many);
+  const all = (request: SuggestInput) => suggest(request).outfits.map((plan) => look(ids(plan), many));
+  const bestKey = look(ids(best!), many);
 
   test('rests a worn combination for 14 days, with or without the beanie', () => {
     const garmentIds = bestKey.split(' ');
@@ -197,14 +200,14 @@ describe('history', () => {
     const plans = suggest(input(many, weather(2), { history, count: 40 })).outfits;
     const before = suggest(input(many, weather(2), { count: 40 })).outfits;
     for (const plan of plans) {
-      const same = before.find((other) => coreKey(ids(other), many) === coreKey(ids(plan), many));
+      const same = before.find((other) => look(ids(other), many) === look(ids(plan), many));
       expect(plan.breakdown.taste).toBeCloseTo(same!.breakdown.taste);
     }
   });
 
   test('keeps the last place for something rarely worn', () => {
     const regular = ['tee1', 'hoodie', 'jacket', 'jeans', 'shoes'];
-    const history = { ...none, worn: [20, 22, 24, 26, 28].map((days) => worn(days, [...regular, 'chinos', 'tee2', 'tee3'])) };
+    const history = { ...none, worn: [20, 22, 24, 26, 28].map((days) => worn(days, [...regular, 'chinos', 'cords', 'joggers', 'tee2', 'tee3'])) };
     const { outfits } = suggest(input(many, weather(2), { history }));
     const rare = outfits.filter((plan) => plan.rare);
     expect(rare).toHaveLength(1);
@@ -231,4 +234,56 @@ test('handles 300 garments quickly', () => {
     // Generous, for a busy machine. It takes about a tenth of this.
     expect(took).toBeLessThan(400);
   }
+});
+
+describe('day after day', () => {
+  const wardrobe = [
+    ...['white', 'black', 'grey', 'green'].map((id) => garment(id, 'tshirt')),
+    garment('hoodie', 'hoodie'), garment('parka', 'jacket', { warmth: 4 }), garment('coat', 'jacket', { warmth: 3 }),
+    garment('jeans', 'pants'), garment('chinos', 'pants'),
+    garment('boots', 'shoes', { rainOk: true }), garment('runners', 'shoes'),
+  ];
+  const seen = (plan: OutfitPlan) => look(ids(plan), wardrobe);
+
+  test.each([2, -3, 6])('shows every look there is before one comes back, at %i degrees', (feels) => {
+    const target = targetClo(feels);
+    const possible = new Set(
+      everyCore(input(wardrobe, weather(feels)))
+        .filter((core) => totalClo(core) >= target - MAX_UNDER && totalClo(core) <= target + MAX_OVER)
+        .map((core) => look(core.map((g) => g.id), wardrobe)),
+    ).size;
+    const history: SuggestInput['history'] = { worn: [], passed: [], rejected: [] };
+    const worn: string[] = [];
+    for (let day = 0; day < 14; day++) {
+      const date = new Date(Date.UTC(2026, 11, 1 + day)).toISOString().slice(0, 10);
+      const { outfits } = suggest(input(wardrobe, weather(feels, { date }), { history }));
+      worn.push(seen(outfits[0]!));
+      history.worn.unshift({ date, garmentIds: ids(outfits[0]!) });
+      history.passed.unshift(...outfits.slice(1).map((plan) => ({ date, garmentIds: ids(plan) })));
+    }
+    const first = Math.min(possible, 14);
+    expect(new Set(worn.slice(0, first)).size).toBe(first);
+    worn.slice(1).forEach((key, index) => expect(key).not.toBe(worn[index]));
+  });
+
+  const slots = (feels: number, patch = {}) =>
+    suggest(input(wardrobe, weather(feels, patch))).outfits.map(({ items }) => items.map(({ slot }) => slot));
+  const has = (feels: number, slot: string, patch = {}) => slots(feels, patch).map((list) => list.includes(slot as never));
+
+  test('dresses for the temperature, not for the calendar', () => {
+    for (const feels of [-8, 0]) {
+      expect(has(feels, 'mid')).not.toContain(false);
+      expect(has(feels, 'outer')).not.toContain(false);
+    }
+    for (const plan of suggest(input(wardrobe, weather(5, { wet: true }))).outfits) expect(ids(plan)).toContain('boots');
+    // One layer at 12 degrees, and none when it is warm, even in December.
+    for (const list of slots(12)) expect(list.filter((slot) => slot === 'mid' || slot === 'outer')).toHaveLength(1);
+    for (const feels of [20, 29]) {
+      expect(slots(feels)).toHaveLength(4);
+      for (const list of slots(feels)) expect(list).toEqual(['base', 'bottom', 'shoes']);
+    }
+    const july = slots(10, { date: '2026-07-10' });
+    expect(july).toHaveLength(4);
+    for (const list of july) expect(list.some((slot) => slot === 'mid' || slot === 'outer')).toBe(true);
+  });
 });

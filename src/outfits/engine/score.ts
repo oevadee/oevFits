@@ -1,7 +1,8 @@
 import type { Garment } from '@/wardrobe/types';
 
 import type { ScoreBreakdown } from '../types';
-import { colourScore, hidesBase, toneOf, type Tone } from './colour';
+import { colourScore, toneOf, type Tone } from './colour';
+import { coversBase } from './look';
 import { cloOf } from './warmth';
 
 export const WEIGHTS: ScoreBreakdown = {
@@ -43,10 +44,17 @@ export function toPiece(
     inSeason: facts.inSeason,
     tone: toneOf(garment.colors),
     taste: facts.taste ?? UNKNOWN_TASTE,
-    freshness: facts.daysSinceWorn === null ? 1 : 1 - Math.exp(-Math.max(0, facts.daysSinceWorn) / 7),
+    freshness: freshnessAfter(facts.daysSinceWorn),
     busy: pattern !== 'solid' && pattern !== 'embroidery',
     rare: facts.rare,
   };
+}
+
+function freshnessAfter(days: number | null): number {
+  if (days === null) return 1;
+  // People still remember the last two days.
+  if (days <= 2) return Math.max(0, days - 1) * 0.1;
+  return 1 - Math.exp(-days / 7);
 }
 
 export const warmthScore = (clo: number, target: number): number => Math.exp(-(((clo - target) / 0.35) ** 2));
@@ -60,7 +68,7 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
   let freshness = 0;
   let fresh = 0;
   let busy = 0;
-  const baseHidden = hidesBase(mid?.garment ?? null);
+  const baseHidden = mid !== null && coversBase(mid.garment.category);
 
   const add = (piece: Piece | null) => {
     if (!piece) return;

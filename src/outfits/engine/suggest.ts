@@ -2,17 +2,18 @@ import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Slot } from '@/wardrobe/types';
 
 import { OUTFIT_SLOTS, type OutfitPlan, type SuggestInput, type SuggestProblem, type SuggestResult } from '../types';
-import { daysBetween, headwearAllowed, inSeason, isDetail, seasonOf, shortsAllowed } from './rules';
+import { lookIds, lookKey } from './look';
+import { daysBetween, headwearAllowed, inSeason, shortsAllowed } from './rules';
 import { breakdownOf, toPiece, weighted, type Combo, type Piece } from './score';
-import { MAX_OVER, MAX_UNDER, NEAR_LIMIT, targetClo } from './warmth';
+import { isEnough, MAX_OVER, MAX_UNDER, NEAR_LIMIT, targetClo } from './warmth';
 
 const WORN_REST_DAYS = 14;
 const PASSED_REST_DAYS = 3;
-/** With fewer fresh combinations than this, recently worn ones may come back. */
+/** With fewer fresh looks than this, recently worn ones may come back. */
 const MIN_FRESH = 3;
 /** Taken off the score to rank, never off the score we report. */
 const PASSED_PENALTY = 0.1;
-const WORN_PENALTY = 0.25;
+const WORN_PENALTY = 1;
 const NOT_RAINPROOF_PENALTY = 0.1;
 /** Only call something rarely worn once there is a history to compare with. */
 const RARE_MIN_HISTORY = 5;
@@ -24,11 +25,19 @@ const BEAM = 400;
 const EPSILON = 1e-9;
 
 type Pools = Record<Slot, Piece[]>;
-type Candidate = { combo: Combo; clo: number; rank: number; overlap: number };
+type Candidate = {
+  combo: Combo;
+  clo: number;
+  /** What you see of it. Two candidates can share a look, with another T-shirt underneath. */
+  look: string[];
+  key: string;
+  /** 0 not worn lately, 1 worn lately, 2 worn yesterday. A lower tier always goes first. */
+  tier: 0 | 1 | 2;
+  rank: number;
+  overlap: number;
+};
 type Window = { low: number; high: number; tooLight: boolean };
-
-/** Socks and headwear are details: an outfit is the same one with another beanie. */
-const combinationKey = (ids: readonly string[]): string => [...ids].sort().join(' ');
+type Target = { clo: number; wet: boolean };
 
 /** Picks outfits for one day. Deterministic: the same input always gives the same outfits. */
 export function suggest(input: SuggestInput): SuggestResult {
@@ -42,14 +51,15 @@ export function suggest(input: SuggestInput): SuggestResult {
   return finish(quick.narrowed && quick.outfits.length < count ? run(input, pools, count, 2) : quick, count);
 }
 
-function finish({ outfits, tooLight }: { outfits: OutfitPlan[]; tooLight: boolean }, count: number): SuggestResult {
-  const problem: SuggestProblem | null = outfits.length < count ? { kind: 'exhausted' } : null;
+function finish({ outfits, tooLight, possible }: ReturnType<typeof run>, count: number): SuggestResult {
+  // Only a T-shirt that works without a layer would help when every layer is too much.
+  const none: SuggestProblem = possible ? { kind: 'exhausted' } : { kind: 'missing', needs: ['base'] };
+  const problem = outfits.length < count ? none : null;
   return { outfits, problem, tooLight };
 }
 
 /** Everything that may be worn on this day, per slot. */
 function collect({ garments, weather, history, taste }: SuggestInput): Pools {
-  const season = seasonOf(weather.date);
   const lastWorn = new Map<string, number>();
   for (const { date, garmentIds } of history.worn) {
     const days = daysBetween(date, weather.date);
@@ -61,7 +71,7 @@ function collect({ garments, weather, history, taste }: SuggestInput): Pools {
   for (const garment of [...garments].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     if (garment.status !== 'available') continue;
     const { slot } = CATEGORY_INFO[garment.category];
-    const fits = inSeason(garment, season);
+    const fits = inSeason(garment, weather);
     // T-shirts out of season still work under a layer; `combineCores` takes care of that.
     if (!fits && slot !== 'base') continue;
     if (garment.category === 'shorts' && !shortsAllowed(weather)) continue;
@@ -112,7 +122,7 @@ function narrow(pieces: Piece[], limit: number, wet: boolean): Piece[] {
 
 function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const { weather } = input;
-  const target = targetClo(weather.feelsDay, input.warmthOffset);
+  const target: Target = { clo: targetClo(weather.feelsDay, input.warmthOffset), wet: weather.wet };
   const pools: Pools = { ...all };
   for (const slot of ['base', 'mid', 'outer', 'bottom', 'shoes'] as const) {
     pools[slot] = narrow(all[slot], POOL[slot] * scale, weather.wet);
@@ -121,12 +131,13 @@ function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const cores = combineCores(pools);
   const extras = warmestExtras(pools);
   const window = findWindow(cores, pools.shoes, extras, target);
+  if (!window) return { outfits: [], tooLight: false, narrowed: false, possible: false };
   const { candidates, cut } = rankCandidates(input, pools, cores, extras, window, target, beam);
-  const chosen = select(candidates, count, input.exclude);
+  const chosen = select(candidates, count, input);
   const narrowed = cut || (['base', 'mid', 'outer', 'bottom', 'shoes'] as const).some(
     (slot) => pools[slot].length < all[slot].length,
   );
-  return { outfits: dress(chosen, pools, window, target), tooLight: window.tooLight, narrowed };
+  return { outfits: dress(chosen, pools, window, target), tooLight: window.tooLight, narrowed, possible: true };
 }
 
 type Core = { combo: Combo; clo: number };
@@ -161,13 +172,21 @@ function warmestExtras(pools: Pools): (bottom: Piece) => number {
   return (bottom) => head + (isShorts(bottom) ? socks : 0);
 }
 
-/** How warm outfits may be today, given what there is to wear. */
-function findWindow(cores: Core[], shoes: Piece[], extras: (bottom: Piece) => number, target: number): Window {
+/** Whether the outfit would do without its mid or outer layer. A rain jacket has another reason. */
+function hasNeedlessLayer({ mid, outer }: Combo, clo: number, target: Target): boolean {
+  if (mid && isEnough(clo - mid.clo, target.clo)) return true;
+  return outer !== null && !(target.wet && outer.garment.rainOk) && isEnough(clo - outer.clo, target.clo);
+}
+
+/** How warm outfits may be today, given what there is to wear. Null when every layer is too much. */
+function findWindow(
+  cores: Core[], shoes: Piece[], extras: (bottom: Piece) => number, target: Target,
+): Window | null {
   const steps = [...new Set(shoes.map(({ clo }) => clo))];
   const warmestShoes = Math.max(...steps);
   let most = 0;
   for (const { combo, clo } of cores) most = Math.max(most, clo + warmestShoes + extras(combo.bottom));
-  const low = target - MAX_UNDER;
+  const low = target.clo - MAX_UNDER;
   if (most < low - EPSILON) return { low: most - NEAR_LIMIT, high: Infinity, tooLight: true };
 
   let lightest = Infinity;
@@ -175,11 +194,13 @@ function findWindow(cores: Core[], shoes: Piece[], extras: (bottom: Piece) => nu
     const extra = extras(combo.bottom);
     for (const step of steps) {
       const total = clo + step;
+      if (hasNeedlessLayer(combo, total, target)) continue;
       if (total >= low) lightest = Math.min(lightest, total);
       else if (total + extra >= low) lightest = Math.min(lightest, total + extra);
     }
   }
-  const high = target + MAX_OVER;
+  if (lightest === Infinity) return null;
+  const high = target.clo + MAX_OVER;
   return { low, high: lightest <= high ? high : lightest + NEAR_LIMIT, tooLight: false };
 }
 
@@ -191,15 +212,18 @@ function rankCandidates(
   cores: Core[],
   extras: (bottom: Piece) => number,
   window: Window,
-  target: number,
+  target: Target,
   beam: number,
 ): { candidates: Candidate[]; cut: boolean } {
-  const details = new Set(garments.filter(isDetail).map(({ id }) => id));
-  const keyOf = (ids: readonly string[]) => combinationKey(ids.filter((id) => !details.has(id)));
+  const categories = new Map(garments.map(({ id, category }) => [id, category]));
+  const categoryOf = (id: string) => categories.get(id);
+  const keyOf = (ids: readonly string[]) => lookKey(ids, categoryOf);
   const never = new Set([...history.rejected.map(({ garmentIds }) => garmentIds), ...exclude].map(keyOf));
+  // On a day with a choice, the others were not turned down: only one can be worn.
+  const chosenDays = new Set(history.worn.map(({ date }) => date));
   const passed = new Set(
     history.passed
-      .filter(({ date }) => daysBetween(date, weather.date) <= PASSED_REST_DAYS)
+      .filter(({ date }) => !chosenDays.has(date) && daysBetween(date, weather.date) <= PASSED_REST_DAYS)
       .map(({ garmentIds }) => keyOf(garmentIds)),
   );
   const worn = new Map<string, number>();
@@ -219,8 +243,9 @@ function rankCandidates(
   for (const core of cores) {
     const { combo, clo } = core;
     if (clo + warmShoes + extras(combo.bottom) < window.low - EPSILON || clo + lightShoes > window.high + EPSILON) continue;
+    if (hasNeedlessLayer(combo, clo + lightShoes, target)) continue;
     const penalty = wantsRainproof && !combo.outer?.garment.rainOk ? NOT_RAINPROOF_PENALTY : 0;
-    const rank = weighted(breakdownOf(combo, target - usualShoes)) - penalty;
+    const rank = weighted(breakdownOf(combo, target.clo - usualShoes)) - penalty;
     const list = fitting.get(combo.base);
     if (list) list.push({ core, rank });
     else fitting.set(combo.base, [{ core, rank }]);
@@ -230,6 +255,7 @@ function rankCandidates(
   const share = Math.ceil(beam / Math.max(1, fitting.size));
 
   const fresh: Candidate[] = [];
+  const freshLooks = new Set<string>();
   const recent: Candidate[] = [];
   for (const list of fitting.values()) {
     if (total > beam) list.sort((a, b) => b.rank - a.rank);
@@ -239,22 +265,29 @@ function rankCandidates(
       for (const shoes of pools.shoes) {
         const sum = clo + shoes.clo;
         if (!within(sum, window) && !within(sum + extras(combo.bottom), window)) continue;
+        if (hasNeedlessLayer(combo, sum, target)) continue;
         const full = { ...combo, shoes };
-        const key = combinationKey(coreIds(full));
+        const look = lookIds(coreIds(full), categoryOf);
+        const key = [...look].sort().join(' ');
         if (never.has(key)) continue;
         const rank =
-          weighted(breakdownOf(full, target)) -
+          weighted(breakdownOf(full, target.clo)) -
           (wantsRainproof && !combo.outer?.garment.rainOk ? NOT_RAINPROOF_PENALTY : 0) -
           (passed.has(key) ? PASSED_PENALTY : 0);
         const days = worn.get(key);
-        const candidate = { combo: full, clo: sum, rank, overlap: 0 };
-        if (days === undefined) fresh.push(candidate);
-        // The longer ago, the sooner it may come back.
-        else recent.push({ ...candidate, rank: rank - WORN_PENALTY * (2 - days / WORN_REST_DAYS) });
+        const candidate = { combo: full, clo: sum, look, key, tier: 0 as const, rank, overlap: 0 };
+        if (days === undefined) {
+          fresh.push(candidate);
+          freshLooks.add(key);
+        } else {
+          // The longer ago, the sooner it may come back.
+          const tired = rank - WORN_PENALTY * (1 - days / WORN_REST_DAYS);
+          recent.push({ ...candidate, tier: days <= 1 ? 2 : 1, rank: tired });
+        }
       }
     }
   }
-  return { candidates: fresh.length < MIN_FRESH ? [...fresh, ...recent] : fresh, cut: total > beam };
+  return { candidates: freshLooks.size < MIN_FRESH ? [...fresh, ...recent] : fresh, cut: total > beam };
 }
 
 const coreIds = ({ base, mid, outer, bottom, shoes }: Combo): string[] =>
@@ -270,41 +303,52 @@ const isRare = ({ base, mid, outer, bottom }: Combo): boolean =>
   base.rare || bottom.rare || mid?.rare === true || outer?.rare === true;
 
 /** One at a time: the best that is not too much like what was already picked or offered. */
-function select(candidates: Candidate[], count: number, exclude: string[][]): Candidate[] {
-  const ids = new Map(candidates.map((candidate) => [candidate, coreIds(candidate.combo)]));
+function select(candidates: Candidate[], count: number, { exclude, garments }: SuggestInput): Candidate[] {
   const avoid = (others: ReadonlySet<string>) => {
     for (const candidate of candidates) {
-      candidate.overlap = Math.max(candidate.overlap, jaccard(ids.get(candidate)!, others));
+      candidate.overlap = Math.max(candidate.overlap, jaccard(candidate.look, others));
     }
   };
+  const categories = new Map(garments.map(({ id, category }) => [id, category]));
   // Enough to keep "Show others" different, without slowing down after many taps.
-  for (const offered of exclude.slice(-10)) avoid(new Set(offered));
+  for (const offered of exclude.slice(-10)) avoid(new Set(lookIds(offered, (id) => categories.get(id))));
 
-  const left = new Set(candidates);
+  let left = candidates;
   const usedBases = new Set<string>();
+  const usedLooks = new Set<string>();
   const chosen: Candidate[] = [];
-  while (chosen.length < count && left.size > 0) {
-    const newBase = [...left].filter(({ combo }) => !usedBases.has(combo.base.garment.id));
-    let choices = newBase.length > 0 ? newBase : [...left];
+  while (chosen.length < count && left.length > 0) {
+    // The same look with another T-shirt underneath is better than nothing, but only just.
+    let choices = prefer(left, ({ key }) => !usedLooks.has(key));
+    const tier = Math.min(...choices.map((choice) => choice.tier));
+    choices = choices.filter((choice) => choice.tier === tier);
+    choices = prefer(choices, ({ combo }) => !usedBases.has(combo.base.garment.id));
     // The last place is for something rarely worn, unless that is in already.
-    const keepPlace = count >= 3 && chosen.length === count - 1 && !chosen.some(({ combo }) => isRare(combo));
-    const rare = keepPlace ? choices.filter(({ combo }) => isRare(combo)) : [];
-    if (rare.length > 0) choices = rare;
+    if (count >= 3 && chosen.length === count - 1 && !chosen.some(({ combo }) => isRare(combo))) {
+      choices = prefer(choices, ({ combo }) => isRare(combo));
+    }
     let best = choices[0]!;
     for (const choice of choices) if (value(choice) > value(best) + EPSILON) best = choice;
 
     chosen.push(best);
-    left.delete(best);
+    left = left.filter((candidate) => candidate !== best);
     usedBases.add(best.combo.base.garment.id);
-    avoid(new Set(ids.get(best)));
+    usedLooks.add(best.key);
+    avoid(new Set(best.look));
   }
   return chosen;
+}
+
+/** The ones that pass, or all of them when none does. */
+function prefer(candidates: Candidate[], passes: (candidate: Candidate) => boolean): Candidate[] {
+  const preferred = candidates.filter(passes);
+  return preferred.length > 0 ? preferred : candidates;
 }
 
 const value = ({ rank, overlap }: Candidate): number => 0.7 * rank - 0.3 * overlap;
 
 /** Adds socks to shorts, and headwear where it suits. */
-function dress(chosen: Candidate[], pools: Pools, window: Window, target: number): OutfitPlan[] {
+function dress(chosen: Candidate[], pools: Pools, window: Window, target: Target): OutfitPlan[] {
   const usedHeads = new Set<Piece>();
   // At most one is presented as the rare one.
   const rareOne = chosen.findLast(({ combo }) => isRare(combo));
@@ -313,9 +357,11 @@ function dress(chosen: Candidate[], pools: Pools, window: Window, target: number
     let best: { combo: Combo; value: number } | null = null;
     for (const sock of socks) {
       for (const head of [null, ...pools.head]) {
-        if (!within(candidate.clo + (sock?.clo ?? 0) + (head?.clo ?? 0), window)) continue;
+        const clo = candidate.clo + (sock?.clo ?? 0) + (head?.clo ?? 0);
         const combo = { ...candidate.combo, socks: sock, head };
-        let score = weighted(breakdownOf(combo, target));
+        // A beanie must not make the hoodie needless.
+        if (!within(clo, window) || hasNeedlessLayer(combo, clo, target)) continue;
+        let score = weighted(breakdownOf(combo, target.clo));
         // Shorts go with socks if there are any.
         if (sock) score += 1;
         // A cap is a matter of mood, so offer it with every other outfit.
@@ -326,7 +372,7 @@ function dress(chosen: Candidate[], pools: Pools, window: Window, target: number
     }
     const combo = best?.combo ?? candidate.combo;
     if (combo.head) usedHeads.add(combo.head);
-    const breakdown = breakdownOf(combo, target);
+    const breakdown = breakdownOf(combo, target.clo);
     return {
       items: OUTFIT_SLOTS.flatMap((slot) => {
         const piece = combo[slot];

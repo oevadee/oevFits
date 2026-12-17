@@ -33,3 +33,7 @@ export function targetClo(feelsDay: number, warmthOffset = 0): number {
   return Math.min(2.5, Math.max(0.25, (33 - feelsDay) / 13.5 - 0.6)) + warmthOffset;
 }
 
+
+/** An outfit that stays this close to the target without a layer does not need it. */
+const ENOUGH = 0.05;
+export const isEnough = (clo: number, target: number): boolean => clo >= target - ENOUGH - 1e-9;

@@ -1,4 +1,4 @@
-import type { Garment, GarmentColor } from '@/wardrobe/types';
+import type { GarmentColor } from '@/wardrobe/types';
 
 export type Oklch = { l: number; c: number; h: number };
 
@@ -86,7 +86,3 @@ export function colourScore(visible: readonly Tone[], top: Tone, bottom: Tone): 
     top.lightness !== null && bottom.lightness !== null && Math.abs(top.lightness - bottom.lightness) >= 0.25;
   return contrast ? Math.min(1, score + 0.1) : score;
 }
-
-/** A closed sweater or hoodie hides the T-shirt. A shirt or a jacket is often open. */
-export const hidesBase = (mid: Pick<Garment, 'category'> | null): boolean =>
-  mid !== null && (mid.category === 'sweater' || mid.category === 'hoodie');

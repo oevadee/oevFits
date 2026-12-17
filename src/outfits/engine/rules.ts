@@ -16,9 +16,18 @@ export function seasonOf(date: string): Season {
   return month <= 8 ? 'summer' : 'autumn';
 }
 
-/** No seasons at all means all year. */
-export const inSeason = ({ seasons }: Pick<Garment, 'seasons'>, season: Season): boolean =>
-  seasons.length === 0 || seasons.includes(season);
+/** The seasons whose clothes suit a temperature, whatever the calendar says. */
+function seasonsFor(feelsDay: number): Season[] {
+  if (feelsDay < 5) return ['winter'];
+  if (feelsDay < 14) return ['autumn', 'spring'];
+  return feelsDay <= 20 ? ['spring', 'autumn', 'summer'] : ['summer'];
+}
+
+/** In season by the calendar or by the temperature. No seasons at all means all year. */
+export function inSeason({ seasons }: Pick<Garment, 'seasons'>, { date, feelsDay }: DayWeather): boolean {
+  const now = [seasonOf(date), ...seasonsFor(feelsDay)];
+  return seasons.length === 0 || seasons.some((season) => now.includes(season));
+}
 
 export const shortsAllowed = ({ feelsHigh }: DayWeather): boolean => feelsHigh >= 18;
 
