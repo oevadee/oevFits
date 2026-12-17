@@ -61,6 +61,49 @@ export const MIGRATIONS: readonly string[] = [
    );
    CREATE UNIQUE INDEX garment_photos_current ON garment_photos (garment_id)
      WHERE deleted_at IS NULL;`,
+
+  // The owner dropped formality and named his own patterns.
+  `ALTER TABLE garments DROP COLUMN formality;
+   UPDATE garments SET pattern = CASE pattern WHEN 'solid' THEN 'solid' WHEN 'print' THEN 'graphic' ELSE 'pattern' END;`,
+
+  // One row per outfit that was offered on a day. Outfits nobody picked stay as 'shown', which is
+  // not a dislike. date is the phone's own calendar day, YYYY-MM-DD.
+  `CREATE TABLE outfits (
+     id TEXT PRIMARY KEY NOT NULL CHECK (id <> ''),
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted_at INTEGER,
+     date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+     position INTEGER NOT NULL,
+     outcome TEXT NOT NULL CHECK (outcome IN ('shown', 'chosen', 'rejected')),
+     score REAL NOT NULL,
+     breakdown TEXT NOT NULL CHECK (json_valid(breakdown)),
+     rare INTEGER NOT NULL CHECK (rare IN (0, 1))
+   );
+   CREATE INDEX outfits_date ON outfits (date, position) WHERE deleted_at IS NULL;
+   CREATE TABLE outfit_items (
+     outfit_id TEXT NOT NULL REFERENCES outfits (id),
+     slot TEXT NOT NULL CHECK (slot <> ''),
+     garment_id TEXT NOT NULL REFERENCES garments (id),
+     PRIMARY KEY (outfit_id, slot)
+   );
+   CREATE INDEX outfit_items_garment ON outfit_items (garment_id);
+   CREATE TABLE wears (
+     id TEXT PRIMARY KEY NOT NULL CHECK (id <> ''),
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL,
+     deleted_at INTEGER,
+     date TEXT NOT NULL,
+     outfit_id TEXT NOT NULL REFERENCES outfits (id),
+     weather TEXT CHECK (weather IS NULL OR json_valid(weather))
+   );
+   CREATE UNIQUE INDEX wears_date ON wears (date) WHERE deleted_at IS NULL;
+   CREATE TABLE weather_cache (
+     date TEXT PRIMARY KEY NOT NULL,
+     place TEXT NOT NULL,
+     fetched_at INTEGER NOT NULL,
+     weather TEXT NOT NULL CHECK (json_valid(weather))
+   );`,
 ];
 
 /** Brings the schema up to date. Each step commits together with its version number. */

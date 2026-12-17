@@ -6,16 +6,13 @@ export const WARMTH_LABELS: Record<Level, string> = {
   1: 'Very light', 2: 'Light', 3: 'Medium', 4: 'Warm', 5: 'Very warm',
 };
 
-export const FORMALITY_LABELS: Record<Level, string> = {
-  1: 'Very casual', 2: 'Casual', 3: 'Smart casual', 4: 'Smart', 5: 'Formal',
-};
-
 export const SEASON_LABELS: Record<Season, string> = {
   spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
 };
 
 export const PATTERN_LABELS: Record<Pattern, string> = {
-  solid: 'Solid', striped: 'Striped', checked: 'Checked', print: 'Print', other: 'Other',
+  solid: 'Solid', graphic: 'Graphic', embroidery: 'Embroidery', pattern: 'Pattern',
+  jersey: 'Sports jersey', multicolor: 'Multicolour',
 };
 
 const HUES: [until: number, name: string][] = [

@@ -187,7 +187,7 @@ describe('listGarments', () => {
     const garments = await storage.listGarments();
     expect(garments).toContainEqual(good);
     expect(garments.find((g) => g.id === bad.id)).toMatchObject({
-      category: 'tshirt', pattern: 'other', seasons: ['winter'],
+      category: 'tshirt', pattern: 'solid', seasons: ['winter'],
       colors: [{ hex: '#AABBCC', share: 0.5 }],
     });
     sql(`UPDATE garments SET seasons = '{}', colors = 'null' WHERE id = '${bad.id}'`);

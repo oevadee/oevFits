@@ -4,7 +4,7 @@ import { Text } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { CATEGORY_INFO } from '../categories';
-import { colorName, FORMALITY_LABELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '../form/labels';
+import { colorName, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '../form/labels';
 import { SEASONS, type Garment, type GarmentColor } from '../types';
 
 export function GarmentInfo({ garment }: { garment: Garment }) {
@@ -28,13 +28,12 @@ export function GarmentInfo({ garment }: { garment: Garment }) {
 }
 
 function facts(garment: Garment): [label: string, value: string][] {
-  const { category, seasons, warmth, formality, pattern, rainOk } = garment;
+  const { category, seasons, warmth, pattern, rainOk } = garment;
   const every = seasons.length === 0 || seasons.length === SEASONS.length;
   return [
     ['Category', CATEGORY_INFO[category].label],
     ['Seasons', every ? 'All year' : seasons.map((season) => SEASON_LABELS[season]).join(', ')],
     ['Warmth', WARMTH_LABELS[warmth]],
-    ['Formality', FORMALITY_LABELS[formality]],
     ['Pattern', PATTERN_LABELS[pattern]],
     ...(rainOk ? [['Rain', 'Fine in the rain'] as [string, string]] : []),
   ];

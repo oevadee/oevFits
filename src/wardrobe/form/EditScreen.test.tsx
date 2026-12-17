@@ -78,8 +78,8 @@ it('saves only changed fields, then closes', async () => {
   expect(mockPreventRemove).toHaveBeenLastCalledWith(false);
 
   await user.press(button('Warmth, Warm'));
-  await user.press(button('Formality, Formal'));
-  await user.press(button('Formality, Casual'));
+  await user.press(button('Pattern, Graphic'));
+  await user.press(button('Pattern, Solid'));
   expect(mockPreventRemove).toHaveBeenLastCalledWith(true);
   await user.press(button('Save'));
   expect(mockUpdate.mock.calls).toEqual([['g1', { warmth: 4 }]]);

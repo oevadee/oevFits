@@ -14,13 +14,15 @@ export type Slot = 'head' | 'outer' | 'mid' | 'base' | 'bottom' | 'socks' | 'sho
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];
 
-export const PATTERNS = ['solid', 'striped', 'checked', 'print', 'other'] as const;
+export const PATTERNS = [
+  'solid', 'graphic', 'embroidery', 'pattern', 'jersey', 'multicolor',
+] as const;
 export type Pattern = (typeof PATTERNS)[number];
 
 export const STATUSES = ['available', 'laundry', 'archived'] as const;
 export type Status = (typeof STATUSES)[number];
 
-/** 1 is lightest or most casual, 5 is warmest or most formal. */
+/** 1 is lightest, 5 is warmest. */
 export type Level = 1 | 2 | 3 | 4 | 5;
 
 export type GarmentColor = {
@@ -37,7 +39,6 @@ export type GarmentDetails = {
   category: Category;
   seasons: Season[];
   warmth: Level;
-  formality: Level;
   pattern: Pattern;
   /** Largest share first. */
   colors: GarmentColor[];

@@ -11,9 +11,9 @@ describe('newDetails', () => {
 
   it('updates only untouched fields when the category changes', () => {
     const edits = { warmth: 2, name: ' Blue one ' } as const;
-    expect(newDetails('tshirt', [navy], edits)).toMatchObject({ warmth: 2, formality: 2, seasons: ['spring', 'summer', 'autumn'] });
+    expect(newDetails('tshirt', [navy], edits)).toMatchObject({ warmth: 2, seasons: ['spring', 'summer', 'autumn'] });
     expect(newDetails('jacket', [navy], edits)).toMatchObject({
-      name: 'Blue one', warmth: 2, formality: 3, seasons: ['spring', 'autumn', 'winter'], colors: [navy], category: 'jacket',
+      name: 'Blue one', warmth: 2, seasons: ['spring', 'autumn', 'winter'], colors: [navy], category: 'jacket',
     });
   });
 
@@ -36,7 +36,7 @@ describe('changedFields', () => {
   const saved = { ...defaultDetails('hoodie'), name: 'Grey', colors: [navy, white] };
 
   it('returns only what differs', () => {
-    expect(changedFields(saved, { warmth: 5, formality: saved.formality, note: 'x ' })).toEqual({ warmth: 5, note: 'x' });
+    expect(changedFields(saved, { warmth: 5, pattern: saved.pattern, note: 'x ' })).toEqual({ warmth: 5, note: 'x' });
   });
 
   it('ignores changes that were undone', () => {
