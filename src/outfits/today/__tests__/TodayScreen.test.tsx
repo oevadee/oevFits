@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
-import { Dimensions } from 'react-native';
+import { Alert, Dimensions } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
+import { rated, ratingOf, ratingStorage, resetRatings, wornDay } from '@/ratings/ui/testing';
 import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
-import { setManualWeather } from '@/weather';
+import { calendarDate, setManualWeather } from '@/weather';
 
 import { garment } from '../../engine/testing';
 import { resetOutfits, storage, stored } from '../testing';
@@ -12,6 +13,8 @@ import { TodayScreen } from '../TodayScreen';
 const mockNavigate = jest.fn();
 const mockState = { error: null as string | null, retry: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
+jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
+jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
 jest.mock('@/outfits/storage', () => jest.requireActual('../testing').storage);
 // The real hook keeps its list until something changes, and so must this one.
 jest.mock('@/wardrobe/storage', () => {
@@ -63,6 +66,8 @@ const ids = () => stored().map(({ id }) => id);
 
 beforeEach(() => {
   resetOutfits();
+  resetRatings();
+  jest.restoreAllMocks();
   mockNavigate.mockClear();
   mockState.error = null;
   setManualWeather('cold');
@@ -231,4 +236,57 @@ test('reads the garments again after they could not be loaded', async () => {
   const user = await open();
   await user.press(await button('Try again'));
   expect(mockState.retry).toHaveBeenCalledTimes(1);
+});
+
+const atHour = (hour: number) => jest.spyOn(Date.prototype, 'getHours').mockReturnValue(hour);
+const today = () => calendarDate();
+const yesterday = () => {
+  const now = new Date();
+  return calendarDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+};
+const QUESTION = 'How was yesterday\u2019s outfit?';
+
+test('asks about yesterday until it is skipped, and then never again', async () => {
+  resetRatings([wornDay(yesterday(), clothes.slice(0, 1))]);
+  const user = await open();
+  await button('Wear this');
+  await user.press(await button('Rate yesterday\u2019s outfit'));
+  expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/rate/[date]', params: { date: yesterday() } });
+  await user.press(await button('Skip'));
+  expect(screen.queryByText(QUESTION)).toBeNull();
+  expect(ratingOf(`wear-${yesterday()}`)).toBeNull();
+  await screen.unmount();
+  await open();
+  await button('Wear this');
+  expect(screen.queryByText(QUESTION)).toBeNull();
+});
+
+test('offers to rate today from 17:00, and then shows the rating', async () => {
+  const hour = atHour(16);
+  const user = await open();
+  await user.press(await button('Wear this'));
+  await button('Change');
+  expect(screen.queryByRole('button', { name: 'Rate it' })).toBeNull();
+  // Not a question about yesterday either.
+  expect(screen.queryByText(QUESTION)).toBeNull();
+  await screen.unmount();
+  hour.mockReturnValue(17);
+  await open();
+  await user.press(await button('Rate it'));
+  expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/rate/[date]', params: { date: today() } });
+  await change(() => void ratingStorage.saveRating(`wear-${stored()[chosen()]!.id}`, rated()));
+  expect(screen.getByText('Look 4 \u00B7 Feel 5 \u00B7 Comfort 3 \u00B7 Just right')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Edit rating' })).toBeTruthy();
+});
+
+test('asks before another outfit takes the place of a rated one', async () => {
+  const user = await open();
+  await user.press(await button('Wear this'));
+  await button('Change');
+  await change(() => void ratingStorage.saveRating(`wear-${stored()[chosen()]!.id}`, rated()));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await user.press(await button('Change'));
+  expect(chosen()).toBeGreaterThanOrEqual(0);
+  alert.mock.calls[0]![2]!.find(({ text }) => text === 'Change')!.onPress!();
+  expect(await button('Wear this')).toBeTruthy();
 });

@@ -77,6 +77,7 @@ export function useToday() {
   const failed = error || garmentsError !== null;
   const changed = today?.basis != null && weather !== null && weatherChanged(today.basis, weather);
   return {
+    date,
     weather,
     place,
     weatherLoading,

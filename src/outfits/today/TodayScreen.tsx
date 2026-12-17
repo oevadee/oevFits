@@ -1,9 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { useUnrated, useWornDay } from '@/ratings/storage';
+import { useRatingTime } from '@/ratings/ui/ratingTime';
+import { skipRating, useSkippedDate } from '@/ratings/ui/skipped';
+import { ratingParts, spokenRating } from '@/ratings/ui/words';
+import { YesterdayCard } from '@/ratings/ui/YesterdayCard';
 import { spacing, useTheme } from '@/theme';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Category, Garment } from '@/wardrobe/types';
@@ -21,12 +26,14 @@ import { WeatherLine } from './WeatherLine';
 const BARS = 44 + 49;
 /** The weather line, dots, sentence and buttons, at the default text size. */
 const AROUND_TILE = 270;
+/** The question about yesterday, with the gap below it. */
+const CARD = 72;
 const MIN_TILE = 200;
 
 /** Leaves room for the buttons, also on a small phone and with larger text. */
-function tileHeightFor(width: number, height: number, fontScale: number): number {
+function tileHeightFor(width: number, height: number, fontScale: number, card: boolean): number {
   const { top, bottom } = initialWindowMetrics?.insets ?? { top: 47, bottom: 34 };
-  const room = height - top - bottom - BARS - AROUND_TILE * Math.max(1, fontScale);
+  const room = height - top - bottom - BARS - (AROUND_TILE + (card ? CARD : 0)) * Math.max(1, fontScale);
   return Math.round(Math.min(width * 1.3, Math.max(MIN_TILE, room)));
 }
 
@@ -40,8 +47,25 @@ export function TodayScreen() {
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
   const garmentsOf = (outfit: DayOutfit) => outfit.items.flatMap(({ garmentId }) => byId.get(garmentId) ?? []);
 
+  // Its day is yesterday, or today when only that one is left. Today has its own button.
+  const unrated = useUnrated(today.date).day;
+  const skipped = useSkippedDate();
+  const yesterday = unrated && unrated.date < today.date && unrated.date !== skipped ? unrated.date : null;
+  const rating = useWornDay(today.date).day?.rating ?? null;
+  const ratingTime = useRatingTime(today.date);
+  const rate = (date: string) => router.navigate({ pathname: '/rate/[date]', params: { date } });
+
+  const change = () => {
+    if (!rating) return void today.change();
+    // The rating is about this outfit, so it cannot stay for another one.
+    Alert.alert('Change today\u2019s outfit?', 'Your rating of this outfit will be removed.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Change', style: 'destructive', onPress: () => void today.change() },
+    ]);
+  };
+
   const tileWidth = width - 2 * spacing.md;
-  const tileHeight = tileHeightFor(tileWidth, height, fontScale);
+  const tileHeight = tileHeightFor(tileWidth, height, fontScale, yesterday !== null);
   // Outfits made for other weather may be wrong for this one, so then say nothing about it.
   const sentenceOf = (outfit: DayOutfit, position: number) =>
     weather && plan && !today.outdated
@@ -91,7 +115,23 @@ export function TodayScreen() {
             onOpen={open}
           />
           {sentence ? <Text>{sentence}</Text> : null}
-          <Button label="Change" variant="secondary" disabled={today.busy} onPress={() => void today.change()} />
+          {rating ? (
+            <Text variant="caption" color="textMuted" accessibilityLabel={`Your rating: ${spokenRating(rating)}`}>
+              {ratingParts(rating).join(' \u00B7 ')}
+            </Text>
+          ) : null}
+          <View style={styles.row}>
+            {rating || ratingTime ? (
+              <Button
+                label={rating ? 'Edit rating' : 'Rate it'}
+                variant={rating ? 'secondary' : 'primary'}
+                disabled={today.busy}
+                onPress={() => rate(today.date)}
+                style={styles.half}
+              />
+            ) : null}
+            <Button label="Change" variant="secondary" disabled={today.busy} onPress={change} style={styles.half} />
+          </View>
         </View>
       );
     }
@@ -150,6 +190,11 @@ export function TodayScreen() {
 
   return (
     <Screen scroll padded={false} style={styles.screen}>
+      {yesterday && !today.loading ? (
+        <View style={styles.weather}>
+          <YesterdayCard onRate={() => rate(yesterday)} onSkip={() => skipRating(yesterday)} />
+        </View>
+      ) : null}
       {garments.length > 0 && (weather || plan?.chosen || plan?.outfits.length) ? (
         <View style={styles.weather}>
           <WeatherLine weather={weather} place={today.place} failed={today.weatherFailed} onPress={openWeather} />
@@ -234,5 +279,7 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: spacing.md, gap: spacing.md },
   note: { paddingHorizontal: spacing.md },
   need: { gap: spacing.sm, paddingVertical: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  half: { flexGrow: 1, flexBasis: '45%' },
   fill: { flex: 1 },
 });
