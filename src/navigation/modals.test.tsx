@@ -12,6 +12,7 @@ import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 // The screens run in the real navigator here. react-native-screens remounts a modal whose header
 // appears or disappears, which once sent every choice of category straight back to the list.
 
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/camera', () => ({
   GuidedCamera: jest.requireActual('@/wardrobe/add/testMocks').MockCamera,
   GuideOutline: () => null,
@@ -51,7 +52,7 @@ const routes = {
   '(tabs)/history/_layout': () => null, '(tabs)/history/index': () => null,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Empty,
   'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
-  settings: Empty,
+  settings: Empty, 'sign-in': Empty,
 };
 
 /** Opens the screen on top of the wardrobe. As the first screen it would not be a modal. */

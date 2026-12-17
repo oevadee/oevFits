@@ -7,10 +7,12 @@ import { STATUSES, type Category, type Garment, type GarmentDetails, type Garmen
 import { garmentDir, photoDir, storePhoto } from './files';
 import { createMatcher, DEFAULT_STATUSES, type GarmentFilter } from './filter';
 import { photoPaths } from './manifest';
+import { listPhotoMarks } from './marks';
 import {
   emptyCounts,
   insertGarment,
   insertPhoto,
+  photoTime,
   retirePhoto,
   selectGarment,
   selectGarments,
@@ -71,7 +73,7 @@ export async function replacePhoto(id: string, photo: NewGarment['photo']): Prom
       // The garment may have been deleted while the files were copied.
       if (!(await updateDetails(tx, id, {}, now))) return null;
       const oldPhotoId = await retirePhoto(tx, id, now);
-      await insertPhoto(tx, photoId, id, stored, now);
+      await insertPhoto(tx, photoId, id, stored, await photoTime(tx, id, now));
       return { oldPhotoId };
     });
   } catch (error) {
@@ -122,8 +124,10 @@ export async function countGarments(
   return counts;
 }
 
-/** How many photo files of saved garments are gone. Each garment has three. */
+/** How many photo files of saved garments are gone. Each garment has three. Those on their way from the cloud are not. */
 export async function getMissingPhotoCount(): Promise<number> {
   const garments = await listGarments({ statuses: [...STATUSES] });
-  return countMissing(photoPaths(garments));
+  const marks = await listPhotoMarks(await getDb());
+  const isArriving = ({ photo }: Garment) => marks.get(photo.cutoutPath.split('/')[2] ?? '') === 'arriving';
+  return countMissing(photoPaths(garments.filter((garment) => !isArriving(garment))));
 }

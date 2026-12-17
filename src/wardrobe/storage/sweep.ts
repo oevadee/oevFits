@@ -4,6 +4,7 @@ import { getDb } from '@/db/db';
 import { removeStoredDir } from '@/db/files';
 
 import { garmentDir, GARMENTS_DIR, photoDir } from './files';
+import { listPhotoMarks } from './marks';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -23,7 +24,8 @@ const OLD_LAB_DIR = 'lab';
  * Removes the files of the old cutout lab, and what a crash left behind, once that is a day old:
  * folders of deleted garments, and photos of a live garment that are not its current one. A garment
  * folder that the database does not know stays, because its photos may be all that is left of a lost
- * database. Call at startup. Never throws.
+ * database. While the current photo is still arriving from the cloud, the older ones stay too.
+ * Call at startup. Never throws.
  */
 export async function sweepOrphans(): Promise<void> {
   try {
@@ -42,13 +44,14 @@ export async function sweepOrphans(): Promise<void> {
       [],
     );
     const garments = new Map(rows.map((row) => [row.id, row]));
+    const marks = await listPhotoMarks(db);
     const limit = Date.now() - DAY;
     for (const folder of subfolders(root)) {
       const garment = garments.get(folder.name);
       if (!garment) continue;
       if (garment.deleted) {
         if (changedAt(folder) < limit) removeStoredDir(garmentDir(garment.id));
-      } else if (garment.photoId) {
+      } else if (garment.photoId && !marks.has(garment.photoId)) {
         for (const photo of subfolders(folder)) {
           if (photo.name === garment.photoId || changedAt(photo) >= limit) continue;
           removeStoredDir(photoDir(garment.id, photo.name));

@@ -9,6 +9,7 @@ import { setGarments } from '../testing/mockStorage';
 
 let mockParams: Record<string, string> = {};
 const mockRouter = { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('../../storage', () => jest.requireActual('../testing/mockStorage'));
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },

@@ -2,6 +2,7 @@ import { createChanges } from '@/db/changes';
 import { getDb } from '@/db/db';
 import { createId } from '@/db/id';
 import type { SqlValue } from '@/db/sql';
+import { NEXT_VERSION } from '@/db/version';
 
 import type { Rating, RatingInput, WornDay } from '../types';
 import { selectDays, toRatingInput, type StoredDay } from './rows';
@@ -58,7 +59,7 @@ export async function saveRating(wearId: string, input: RatingInput): Promise<bo
   const saved = await (await getDb()).transaction(async (tx) => {
     if (!(await tx.getFirstAsync('SELECT id FROM wears WHERE id = ? AND deleted_at IS NULL', [wearId]))) return false;
     const { changes } = await tx.runAsync(
-      `UPDATE ratings SET updated_at = ?, look = ?, feel = ?, comfort = ?, warmth = ?, note = ?
+      `UPDATE ratings SET updated_at = ${NEXT_VERSION}, look = ?, feel = ?, comfort = ?, warmth = ?, note = ?
        WHERE wear_id = ? AND deleted_at IS NULL`,
       [now, look, feel, comfort, warmth, note, wearId],
     );
@@ -79,7 +80,8 @@ export async function saveRating(wearId: string, input: RatingInput): Promise<bo
 export async function deleteRating(wearId: string): Promise<void> {
   const now = Date.now();
   const { changes } = await (await getDb()).runAsync(
-    'UPDATE ratings SET deleted_at = ?, updated_at = ? WHERE wear_id = ? AND deleted_at IS NULL',
+    `UPDATE ratings SET deleted_at = ${NEXT_VERSION}, updated_at = ${NEXT_VERSION}
+     WHERE wear_id = ? AND deleted_at IS NULL`,
     [now, now, wearId],
   );
   if (changes > 0) notify();

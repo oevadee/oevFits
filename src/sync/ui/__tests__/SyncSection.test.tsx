@@ -1,0 +1,87 @@
+import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+
+import { ThemeProvider } from '@/theme';
+
+import type { SyncProblem } from '../../types';
+import { SyncSection } from '../SyncSection';
+import { OWNER, resetSync, setSync, sync } from '../testing';
+
+const mockNavigate = jest.fn();
+jest.mock('../..', () => jest.requireActual('../testing').sync);
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
+jest.mock('expo-haptics', () => ({}));
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: { getItemSync: () => null, setItemSync: () => {} },
+}));
+jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
+
+const signedIn = { email: OWNER.email, lastSyncedAt: Date.now() - 5 * 60_000 };
+async function open(patch: Parameters<typeof resetSync>[0] = {}) {
+  resetSync(patch);
+  await render(<SyncSection />, { wrapper: ThemeProvider });
+  return userEvent.setup();
+}
+const button = (name: string) => screen.queryByRole('button', { name });
+
+test('is not there in a build without cloud settings', async () => {
+  await open({ configured: false });
+  expect(screen.toJSON()).toBeNull();
+});
+
+test('signed out: says what it does and opens the sign-in', async () => {
+  const user = await open();
+  expect(screen.getByText(/so a new phone gets everything back/)).toBeTruthy();
+  expect(button('Sync now')).toBeNull();
+  await user.press(button('Sign in')!);
+  expect(mockNavigate).toHaveBeenCalledWith('/sign-in');
+});
+
+test('signed in: shows who, what is saved and when, and syncs on request', async () => {
+  const user = await open(signedIn);
+  expect(screen.getByText(OWNER.email)).toBeTruthy();
+  expect(screen.getByText('Everything is saved in the cloud')).toBeTruthy();
+  expect(screen.getByText('Last synced 5 minutes ago')).toBeTruthy();
+  await user.press(button('Sync now')!);
+  expect(sync.syncNow).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: 'Sync now', busy: true })).toBeDisabled();
+});
+
+test.each<[SyncProblem, RegExp]>([
+  ['offline', /No connection/],
+  ['unavailable', /resume it at supabase\.com/],
+  ['refused', /did not accept some changes/],
+  ['full', /no room left for photos/],
+])('%s: says what to do, and not as an alarm', async (problem, words) => {
+  await open({ ...signedIn, problem, waiting: 3 });
+  expect(screen.getByText(words)).toBeTruthy();
+  expect(screen.getByText('3 changes waiting')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  await act(async () => setSync({ running: true }));
+  expect(screen.queryByText(words)).toBeNull();
+});
+
+test('an expired sign-in offers to sign in again', async () => {
+  await open({ ...signedIn, problem: 'signed-out' });
+  expect(screen.getByText(/You were signed out/)).toBeTruthy();
+  expect(button('Sign in')).toBeTruthy();
+  expect(button('Sync now')).toBeNull();
+});
+
+test('signs out only after explaining what happens', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const user = await open(signedIn);
+  await user.press(button('Sign out')!);
+  expect(sync.signOut).not.toHaveBeenCalled();
+  const [, message, choices] = alert.mock.calls[0]!;
+  expect(message).toMatch(/stay on this phone.*not uploaded until you sign in again/);
+  await act(async () => choices!.find(({ text }) => text === 'Sign out')!.onPress!());
+  expect(button('Sign in')).toBeTruthy();
+
+  await act(async () => setSync(signedIn));
+  sync.signOut.mockRejectedValueOnce(new Error('no'));
+  await act(async () => choices!.find(({ text }) => text === 'Sign out')!.onPress!());
+  expect(screen.getByText('Everything is saved in the cloud')).toBeTruthy();
+  alert.mockRestore();
+});

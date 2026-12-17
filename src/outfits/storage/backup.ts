@@ -1,5 +1,6 @@
 import { getDb } from '@/db/db';
 import type { SqlDb } from '@/db/sql';
+import { NEXT_VERSION } from '@/db/version';
 import { insertDeletedGarment, type DeletedGarment } from '@/wardrobe/storage/rows';
 import { isDate, isFields, isId, isTime, type Fields } from '@/wardrobe/storage/validate';
 import type { DayWeather } from '@/weather/types';
@@ -229,13 +230,12 @@ export async function restoreOutfit(
     }
     if (changed) {
       // The wears decide what was chosen, also when they and the outfit come from different sides.
+      // A new version, or the cloud would not take it.
+      const isWorn = 'EXISTS (SELECT 1 FROM wears WHERE outfit_id = outfits.id AND deleted_at IS NULL)';
       await tx.runAsync(
-        `UPDATE outfits SET outcome = CASE
-           WHEN EXISTS (SELECT 1 FROM wears WHERE outfit_id = outfits.id AND deleted_at IS NULL) THEN 'chosen'
-           WHEN outcome = 'chosen' THEN 'shown'
-           ELSE outcome END
-         WHERE id = ?`,
-        [outfit.id],
+        `UPDATE outfits SET outcome = CASE WHEN ${isWorn} THEN 'chosen' ELSE 'shown' END, updated_at = ${NEXT_VERSION}
+         WHERE id = ? AND (outcome <> 'chosen') = ${isWorn}`,
+        [0, outfit.id],
       );
     }
     return changed;

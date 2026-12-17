@@ -10,6 +10,7 @@ import { garment } from '../testing/fixtures';
 import { setGarments } from '../testing/mockStorage';
 
 const mockNavigate = jest.fn();
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('../../storage', () => jest.requireActual('../testing/mockStorage'));
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('expo-haptics', () => ({

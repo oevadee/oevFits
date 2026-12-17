@@ -81,7 +81,8 @@ it('creates the tables of a new database', async () => {
     [],
   );
   expect(tables.map((t) => t.name)).toEqual([
-    'garment_photos', 'garments', 'outfit_items', 'outfits', 'ratings', 'wears', 'weather_cache',
+    'garment_photos', 'garments', 'outbox', 'outfit_items', 'outfits', 'ratings', 'sync_state', 'wears',
+    'weather_cache',
   ]);
   expect(await version()).toBe(MIGRATIONS.length);
 });
@@ -107,4 +108,26 @@ it('rolls a failing step back completely', async () => {
 it('refuses a database from a newer build', async () => {
   await db.execAsync('PRAGMA user_version = 99');
   await expect(migrate(db)).rejects.toThrow('newer build');
+});
+
+it('queues existing rows, and every later change, for the cloud', async () => {
+  await migrate(db, MIGRATIONS.slice(0, 6));
+  const add = (id: string) =>
+    db.execAsync(`INSERT INTO garments VALUES
+      ('${id}', 1, 2, NULL, '', 'hoodie', '[]', 4, 'solid', '[]', 1, 'available', '')`);
+  await add('old');
+  await migrate(db);
+  const queue = () => db.getAllAsync('SELECT kind, row_id, version, attempts FROM outbox ORDER BY row_id DESC', []);
+  expect(await queue()).toEqual([{ kind: 'garments', row_id: 'old', version: 1, attempts: 0 }]);
+  await add('new');
+  await db.execAsync("UPDATE outbox SET attempts = 3; UPDATE garments SET note = 'x' WHERE id = 'old'");
+  expect(await queue()).toEqual([
+    { kind: 'garments', row_id: 'old', version: 2, attempts: 0 },
+    { kind: 'garments', row_id: 'new', version: 1, attempts: 3 },
+  ]);
+  // An upsert must count as a change too, or restoring a backup would never reach the cloud.
+  await db.execAsync(`INSERT INTO garments VALUES
+    ('new', 1, 3, NULL, '', 'hoodie', '[]', 4, 'solid', '[]', 1, 'available', 'y')
+    ON CONFLICT (id) DO UPDATE SET note = excluded.note`);
+  expect(await queue()).toContainEqual({ kind: 'garments', row_id: 'new', version: 2, attempts: 0 });
 });

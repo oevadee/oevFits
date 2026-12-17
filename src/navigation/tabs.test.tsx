@@ -15,6 +15,7 @@ import { setManualWeather } from '@/weather';
 
 // The real navigator with the real screens; only the phone and the database are stand-ins.
 
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/camera', () => ({
   GuidedCamera: jest.requireActual('@/wardrobe/add/testMocks').MockCamera,
   GuideOutline: () => null,
@@ -56,7 +57,7 @@ const routes = {
   '(tabs)/history/_layout': () => null, '(tabs)/history/index': () => null,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: AddRoute, weather: WeatherRoute, 'rate/[date]': () => null, 'day/[date]': () => null, 'garment/[id]': () => null, 'edit/[id]': () => null,
-  settings: () => null,
+  settings: () => null, 'sign-in': () => null,
 };
 
 beforeEach(() => resetOutfits());

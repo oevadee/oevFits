@@ -1,0 +1,109 @@
+import { act, screen, userEvent } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+
+import RootLayout from '@/app/_layout';
+import TabsLayout from '@/app/(tabs)/_layout';
+import TodayLayout from '@/app/(tabs)/(today)/_layout';
+import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
+import Wardrobe from '@/app/(tabs)/wardrobe/index';
+import Settings from '@/app/settings';
+import SignIn from '@/app/sign-in';
+import { OWNER, resetSync, setSync, sync } from '@/sync/ui/testing';
+
+// Signing in with the real navigator. Only the cloud, the phone and the database are stand-ins.
+
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
+jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
+jest.mock('@/wardrobe/storage', () => {
+  const { emptyCounts } = jest.requireActual('@/wardrobe/storage/rows');
+  return {
+    getMissingPhotoCount: async () => 0,
+    resolveUri: (path: string) => `file:///${path}`,
+    sweepOrphans: async () => {},
+    useGarments: () => ({ garments: [], loading: false, error: null }),
+    useCategoryCounts: emptyCounts,
+  };
+});
+jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
+jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
+jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
+jest.mock('expo-sharing', () => ({ shareAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
+}));
+jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
+jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: { getItemSync: () => null, setItemSync: () => {} },
+}));
+
+const Empty = () => null;
+const routes = {
+  _layout: RootLayout, '(tabs)/_layout': TabsLayout,
+  '(tabs)/(today)/_layout': TodayLayout, '(tabs)/(today)/index': Empty,
+  '(tabs)/history/_layout': Empty, '(tabs)/history/index': Empty,
+  '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
+  add: Empty, 'edit/[id]': Empty, 'garment/[id]': Empty, 'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty,
+  settings: Settings, 'sign-in': SignIn,
+};
+
+beforeEach(() => resetSync());
+
+async function start() {
+  await renderRouter(routes, { initialUrl: '/wardrobe' });
+  return userEvent.setup();
+}
+const press = async (user: Awaited<ReturnType<typeof start>>, name: string) =>
+  user.press(await screen.findByRole('button', { name }));
+async function fillIn(user: Awaited<ReturnType<typeof start>>) {
+  await user.type(await screen.findByLabelText('Email'), OWNER.email);
+  await user.type(screen.getByLabelText('Password'), OWNER.password);
+}
+
+it('starts syncing once, when the app opens', async () => {
+  await start();
+  await act(async () => router.push('/settings'));
+  expect(sync.startSync).toHaveBeenCalledTimes(1);
+});
+
+it('signs in from Settings and comes back to it', async () => {
+  const user = await start();
+  // Every tab has the button; the wardrobe comes last and is the one on screen.
+  await user.press((await screen.findAllByRole('button', { name: 'Settings' })).at(-1)!);
+  await press(user, 'Sign in');
+  expect(screen).toHavePathname('/sign-in');
+  await fillIn(user);
+  await press(user, 'Sign in');
+  expect(screen).toHavePathname('/settings');
+  expect(await screen.findByText(OWNER.email)).toBeTruthy();
+});
+
+it('signs in from the empty wardrobe and waits for the clothes there', async () => {
+  const user = await start();
+  await press(user, 'Already have a wardrobe? Sign in');
+  await fillIn(user);
+  await press(user, 'Sign in');
+  expect(screen).toHavePathname('/wardrobe');
+  expect(await screen.findByText('Getting your wardrobe…')).toBeTruthy();
+});
+
+it('forgets the password when the sign-in is closed', async () => {
+  const user = await start();
+  await press(user, 'Already have a wardrobe? Sign in');
+  await fillIn(user);
+  await press(user, 'Cancel');
+  expect(screen).toHavePathname('/wardrobe');
+  await press(user, 'Already have a wardrobe? Sign in');
+  expect((await screen.findByLabelText('Password')).props.value).toBe('');
+});
+
+it('marks the gear only when the cloud needs the owner', async () => {
+  await start();
+  await act(async () => setSync({ email: OWNER.email, problem: 'offline' }));
+  expect(screen.queryByRole('button', { name: 'Settings, cloud sync needs you' })).toBeNull();
+  await act(async () => setSync({ problem: 'refused' }));
+  expect(screen.getAllByRole('button', { name: 'Settings, cloud sync needs you' }).length).toBeGreaterThan(0);
+});

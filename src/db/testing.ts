@@ -45,6 +45,11 @@ export function createFakeFileSystem(root: { current: string }) {
     async copy(to: Entry) {
       fs.copyFileSync(this.path, to.path, fs.constants.COPYFILE_EXCL);
     }
+    async move(to: Entry) {
+      if (to.exists) throw new Error(`${to.path} already exists`);
+      fs.renameSync(this.path, to.path);
+      this.uri = to.uri;
+    }
     async write(content: string) {
       fs.writeFileSync(this.path, content);
     }

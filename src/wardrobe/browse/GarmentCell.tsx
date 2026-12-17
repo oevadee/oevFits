@@ -3,32 +3,40 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
+import { usePhotoState } from '@/sync/ui/usePhotoState';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { FramedGarment } from '../FramedGarment';
 import { resolveUri } from '../storage';
 import type { Garment, Status } from '../types';
-import { spokenName, STATUS_LABELS } from './labels';
+import { PHOTO_LABELS, spokenName, STATUS_LABELS } from './labels';
+import { PhotoPlaceholder } from './PhotoPlaceholder';
 
 type Props = { garment: Garment; width: number; onPress: (garment: Garment) => void };
 
 export const GarmentCell = memo(function GarmentCell({ garment, width, onPress }: Props) {
   const { photo, category, status } = garment;
+  const state = usePhotoState(photo.thumbnailPath);
+  const name = spokenName(garment);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={spokenName(garment)}
+      accessibilityLabel={state === 'here' ? name : `${name}, ${PHOTO_LABELS[state].toLowerCase()}`}
       accessibilityHint="Opens the garment"
       onPress={() => onPress(garment)}
       style={({ pressed }) => ({ width, opacity: pressed ? 0.6 : 1 })}
     >
-      <FramedGarment
-        uri={resolveUri(photo.thumbnailPath)}
-        cutout={photo}
-        category={category}
-        width={width}
-        dimmed={status !== 'available'}
-      />
+      {state === 'here' ? (
+        <FramedGarment
+          uri={resolveUri(photo.thumbnailPath)}
+          cutout={photo}
+          category={category}
+          width={width}
+          dimmed={status !== 'available'}
+        />
+      ) : (
+        <PhotoPlaceholder category={category} width={width} />
+      )}
       {status === 'available' ? null : <StatusTag status={status} />}
     </Pressable>
   );

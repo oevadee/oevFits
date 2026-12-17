@@ -109,7 +109,10 @@ function planGarment(garment: Garment, state: GarmentState | null, folder: strin
   }
 
   const { photo } = state;
-  const onPhone = KINDS.filter((kind) => findFile(Paths.document, photo[kind])).length;
+  // Files that are on their way from the cloud are as good as here.
+  const onPhone = photo.isArriving
+    ? KINDS.length
+    : KINDS.filter((kind) => findFile(Paths.document, photo[kind])).length;
   const isSamePhoto = photo.cutoutPath === garment.photo.cutoutPath;
   // A photo on the phone never makes way for one with fewer files.
   const usesBackup = isSamePhoto
@@ -146,7 +149,8 @@ async function restoreGarment(garment: Garment, folder: string): Promise<Plan> {
         if (photo) {
           // The old files are left to `sweepOrphans`.
           await retirePhoto(tx, garment.id, now);
-          await insertPhoto(tx, photoId, garment.id, photo, now);
+          // As old as in the backup, so that a newer photo in the cloud wins.
+          await insertPhoto(tx, photoId, garment.id, photo, garment.updatedAt);
         }
         return true;
       });
