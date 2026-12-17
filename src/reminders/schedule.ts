@@ -1,0 +1,60 @@
+import * as Notifications from 'expo-notifications';
+
+import { getWornDay } from '@/ratings/storage';
+import { calendarDate } from '@/weather';
+
+import { ID_PREFIX, planReminders, type PlannedReminder } from './plan';
+import { getReminderSettings } from './settings';
+
+let running: Promise<void> | null = null;
+let again = false;
+
+/**
+ * Makes what waits in iOS match the settings and the day. Safe to call at any time and as often as
+ * you like: one run at a time, and a call during a run is followed by one more. Never throws.
+ */
+export function syncReminders(): Promise<void> {
+  again = true;
+  running ??= (async () => {
+    while (again) {
+      again = false;
+      try {
+        await sync();
+      } catch (error) {
+        console.warn('Could not set the reminders', error);
+      }
+    }
+    running = null;
+  })();
+  return running;
+}
+
+async function sync(): Promise<void> {
+  const settings = getReminderSettings();
+  const now = new Date();
+  const worn = settings.evening.on ? await getWornDay(calendarDate(now)) : null;
+  // Nothing is left to rate when its clothes were deleted.
+  const unrated = worn !== null && worn.rating === null && worn.outfit.items.length > 0;
+  const planned = planReminders(settings, now, unrated);
+
+  const waiting = (await Notifications.getAllScheduledNotificationsAsync()).filter(({ identifier }) =>
+    identifier.startsWith(ID_PREFIX),
+  );
+  const keep = new Set(planned.map(({ id }) => id));
+  for (const { identifier } of waiting) {
+    if (!keep.has(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+  }
+  const missing = planned.filter((reminder) => !waiting.some((request) => isSame(request, reminder)));
+  // iOS would drop them without permission. They follow once it is there.
+  if (missing.length === 0 || !(await Notifications.getPermissionsAsync()).granted) return;
+  for (const { id, title, target, at, trigger } of missing) {
+    await Notifications.scheduleNotificationAsync({
+      identifier: id,
+      content: { title, sound: 'default', data: { ...target, at } },
+      trigger,
+    });
+  }
+}
+
+const isSame = ({ identifier, content }: Notifications.NotificationRequest, { id, title, at }: PlannedReminder) =>
+  identifier === id && content.title === title && content.data?.at === at;
