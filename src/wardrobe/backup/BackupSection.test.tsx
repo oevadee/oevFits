@@ -42,10 +42,10 @@ jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }))
 
 const preview = {
   exportedAt: null, added: 12, updated: 3, repaired: 0, unchanged: 40, older: 0, unreadable: 0, missingPhotos: 0,
-  labItems: 0, outfits: 0, source: {},
+  outfits: 0, ratings: 0, source: {},
 } as unknown as BackupPreview;
 const result = {
-  added: 12, updated: 3, repaired: 0, skipped: 40, failed: 0, missingPhotos: 0, labItems: 0, outfits: 0,
+  added: 12, updated: 3, repaired: 0, skipped: 40, failed: 0, missingPhotos: 0, outfits: 0, ratings: 0,
 };
 const press = (name: string) => userEvent.setup().press(screen.getByRole('button', { name }));
 

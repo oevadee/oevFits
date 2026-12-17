@@ -17,9 +17,9 @@ jest.mock('@/camera', () => ({
   GuideOutline: () => null,
 }));
 jest.mock('garment-cutout', () => ({ isCutoutSupported: () => true, release: async () => {} }));
-jest.mock('@/lab/convert', () => ({ toWebp: jest.fn() }));
-jest.mock('@/lab/capture/pickPhoto', () => ({ pickPhoto: jest.fn() }));
-jest.mock('@/lab/storage', () => ({ clearCaptureCache: () => {}, recordLaunch: async () => {} }));
+jest.mock('@/wardrobe/photo/convert', () => ({ toWebp: jest.fn() }));
+jest.mock('@/wardrobe/photo/pickPhoto', () => ({ pickPhoto: jest.fn() }));
+jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
   const { defaultDetails } = jest.requireActual('@/wardrobe/categories');
   const photo = { cutoutPath: 'c', thumbnailPath: 't', originalPath: 'o', width: 900, height: 1200 };
@@ -31,6 +31,9 @@ jest.mock('@/wardrobe/storage', () => {
     useGarment: () => ({ garment, loading: false, error: null }),
   };
 });
+jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
+jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
+jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
 }));
@@ -45,9 +48,10 @@ const Empty = () => null;
 const routes = {
   _layout: RootLayout, '(tabs)/_layout': TabsLayout,
   '(tabs)/(today)/_layout': TodayLayout, '(tabs)/(today)/index': Empty,
+  '(tabs)/history/_layout': () => null, '(tabs)/history/index': () => null,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Empty,
-  weather: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
-  settings: Empty, 'lab/index': Empty, 'lab/capture': Empty, 'lab/item/[id]': Empty,
+  'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
+  settings: Empty,
 };
 
 /** Opens the screen on top of the wardrobe. As the first screen it would not be a modal. */

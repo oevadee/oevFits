@@ -1,12 +1,10 @@
 import type { AnalyzeResult, RenderOptions, RenderResult } from 'garment-cutout';
 
-import type { PickResult } from '@/lab/capture/controller';
-import type { NormalizedPoint } from '@/lab/capture/geometry';
-import { messageFor } from '@/lab/capture/messages';
-import { createSessions } from '@/lab/capture/sessions';
-import type { ConvertResult } from '@/lab/convert';
-
 import { newDetails, type Edits } from '../form/details';
+import type { ConvertResult } from '../photo/convert';
+import type { NormalizedPoint } from '../photo/geometry';
+import { messageFor } from '../photo/messages';
+import { createSessions } from '../photo/sessions';
 import type { Category, GarmentColor, NewGarment } from '../types';
 import {
   reduce,
@@ -20,7 +18,7 @@ import {
 
 export type FlowDeps = {
   /** Resolves to null when the user cancels. */
-  pickFromLibrary(): Promise<PickResult>;
+  pickFromLibrary(): Promise<{ uri: string } | null>;
   analyze(uri: string): Promise<AnalyzeResult>;
   chooseObjects(analysis: AnalyzeResult, source: Source, category: Category): Choice;
   render(sessionId: string, options: RenderOptions): Promise<RenderResult>;
@@ -68,8 +66,7 @@ export function createFlow(deps: FlowDeps, category: Category | null) {
     const { run } = state;
     try {
       const result = await deps.pickFromLibrary();
-      const uri = result !== null && 'uri' in result ? result.uri : null;
-      send({ type: 'pickEnded', run, uri, failed: result !== null && uri === null });
+      send({ type: 'pickEnded', run, uri: result?.uri ?? null, failed: false });
     } catch {
       send({ type: 'pickEnded', run, uri: null, failed: true });
     }

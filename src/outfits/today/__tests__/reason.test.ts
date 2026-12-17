@@ -17,7 +17,7 @@ const ago = (days: number, garmentIds: string[]) => ({
   date: new Date(Date.UTC(2026, 11, 17 - days)).toISOString().slice(0, 10), garmentIds,
 });
 const say = (garments: Garment[], feels: number, options: {
-  worn?: ReturnType<typeof ago>[]; wet?: boolean; rare?: boolean; colour?: number; tooLight?: boolean;
+  worn?: ReturnType<typeof ago>[]; wet?: boolean; rare?: boolean; colour?: number; tooLight?: boolean; warmthOffset?: number;
   /** 0 for the most notable reason, 1 for the next one. */
   choice?: 0 | 1;
 } = {}) =>
@@ -25,6 +25,7 @@ const say = (garments: Garment[], feels: number, options: {
     plan: { breakdown: { ...breakdown, colour: options.colour ?? 0.9 }, rare: options.rare ?? false },
     garments, weather: weather(feels, { wet: options.wet ?? false }),
     history: { worn: options.worn ?? [], passed: [], rejected: [] }, tooLight: options.tooLight ?? false,
+    warmthOffset: options.warmthOffset ?? 0,
     position: (dayNumber('2026-12-17') % 2) + (options.choice ?? 0),
   });
 
@@ -96,4 +97,10 @@ test('garments are read and tapped from top to bottom', () => {
   const [tee, jeans] = [areas[3]!.area, areas[4]!.area];
   expect(jeans.top).toBeGreaterThanOrEqual(tee.top + tee.height - 0.001);
   expect(jeans.height).toBeGreaterThan(44);
+});
+
+test('judges warmth for this owner, as learned from ratings', () => {
+  const light = outfit.filter(({ id }) => id !== 'jacket');
+  expect(say(light, 14)).toMatch(/^Warm enough for/);
+  expect(say(light, 14, { warmthOffset: 0.4 })).toMatch(/^A little light for/);
 });

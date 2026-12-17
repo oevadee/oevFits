@@ -268,6 +268,24 @@ describe('sweepOrphans', () => {
     expect(await storage.getMissingPhotoCount()).toBe(0);
   });
 
+  it('deletes the files of the old cutout lab, and nothing else', async () => {
+    const { photo } = await storage.addGarment(makeInput());
+    for (const dir of ['lab/a', 'laboratory', 'garments/unknown/lab']) mkdirSync(docs(dir), { recursive: true });
+    writeFileSync(docs('lab/a/cutout.webp'), 'x');
+    await storage.sweepOrphans();
+    await storage.sweepOrphans();
+    expect(['lab', 'laboratory', 'garments/unknown/lab', photo.cutoutPath, 'oevfits.db'].map((path) => existsSync(docs(path))))
+      .toEqual([false, true, true, true, true]);
+  });
+
+  it('keeps the files of the lab when the database cannot be opened', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    mkdirSync(docs('lab/a'), { recursive: true });
+    writeFileSync(docs('oevfits.db'), 'this is not a database, and it is long enough to be read');
+    await storage.sweepOrphans();
+    expect(existsSync(docs('lab/a'))).toBe(true);
+  });
+
   it('never throws', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     mkdirSync(docs('garments'));

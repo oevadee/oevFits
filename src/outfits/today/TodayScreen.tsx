@@ -1,9 +1,16 @@
 import { useRouter } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useMemo, useRef, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
+import { RatedNote } from '@/ratings/ui/RatedNote';
+import { useRatingTime } from '@/ratings/ui/ratingTime';
+import { skipRating, useSkippedDate } from '@/ratings/ui/skipped';
+import { ratingParts, spokenRating } from '@/ratings/ui/words';
+import { useTold } from '@/ratings/ui/told';
+import { YesterdayCard } from '@/ratings/ui/YesterdayCard';
 import { spacing, useTheme } from '@/theme';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Category, Garment } from '@/wardrobe/types';
@@ -21,12 +28,18 @@ import { WeatherLine } from './WeatherLine';
 const BARS = 44 + 49;
 /** The weather line, dots, sentence and buttons, at the default text size. */
 const AROUND_TILE = 270;
+/** The question about yesterday, with the gap below it. */
+const CARD = 60;
+/** One small line, with its gap. */
+const NOTE = 26;
 const MIN_TILE = 200;
 
+const TURNED_DOWN = 'You said "Not for me" to the other outfits.';
+
 /** Leaves room for the buttons, also on a small phone and with larger text. */
-function tileHeightFor(width: number, height: number, fontScale: number): number {
+function tileHeightFor(width: number, height: number, fontScale: number, extra: number): number {
   const { top, bottom } = initialWindowMetrics?.insets ?? { top: 47, bottom: 34 };
-  const room = height - top - bottom - BARS - AROUND_TILE * Math.max(1, fontScale);
+  const room = height - top - bottom - BARS - (AROUND_TILE + extra) * Math.max(1, fontScale);
   return Math.round(Math.min(width * 1.3, Math.max(MIN_TILE, room)));
 }
 
@@ -40,14 +53,51 @@ export function TodayScreen() {
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
   const garmentsOf = (outfit: DayOutfit) => outfit.items.flatMap(({ garmentId }) => byId.get(garmentId) ?? []);
 
+  // Its day is yesterday, or today when only that one is left. Today has its own button.
+  const unrated = useUnrated(today.date).day;
+  const skipped = useSkippedDate();
+  const yesterday = unrated && unrated.date < today.date && unrated.date !== skipped ? unrated.date : null;
+  const rating = useWornDay(today.date).day?.rating ?? null;
+  const ratingTime = useRatingTime(today.date);
+  const rate = (date: string) => router.navigate({ pathname: '/rate/[date]', params: { date } });
+
+  const told = useTold();
+
+  const checking = useRef(false);
+  /**
+   * A rating belongs to what was worn, so it goes when something else is chosen. Asks first, also
+   * when the outfit itself is out of sight because one of its garments was deleted.
+   */
+  const replace = async (title: string, confirm: string, action: () => unknown) => {
+    if (checking.current) return;
+    checking.current = true;
+    try {
+      // What is on screen may still be loading.
+      const worn = await getWornDay(today.date);
+      if (!worn?.rating) return void action();
+      Alert.alert(title, 'You rated what you wore today. That rating will be removed.', [
+        { text: 'Keep it', style: 'cancel' },
+        { text: confirm, style: 'destructive', onPress: () => void action() },
+      ]);
+    } catch (error) {
+      console.error('Could not check the rating', error);
+      Alert.alert('Could not change the outfit', 'Please try again.');
+    } finally {
+      checking.current = false;
+    }
+  };
+  const change = () => void replace('Change today\u2019s outfit?', 'Change', today.change);
+  const wear = (outfit: DayOutfit) =>
+    void replace('Wear this one instead?', 'Wear this', () => today.wear(outfit));
+
   const tileWidth = width - 2 * spacing.md;
-  const tileHeight = tileHeightFor(tileWidth, height, fontScale);
+  const tileHeight = tileHeightFor(tileWidth, height, fontScale, yesterday ? CARD : told ? NOTE : 0);
   // Outfits made for other weather may be wrong for this one, so then say nothing about it.
   const sentenceOf = (outfit: DayOutfit, position: number) =>
     weather && plan && !today.outdated
       ? reason({
           plan: outfit, garments: garmentsOf(outfit), weather, history: plan.history,
-          tooLight: today.tooLight, position,
+          tooLight: today.tooLight, warmthOffset: plan.basis?.warmthOffset ?? 0, position,
         })
       : null;
 
@@ -91,7 +141,23 @@ export function TodayScreen() {
             onOpen={open}
           />
           {sentence ? <Text>{sentence}</Text> : null}
-          <Button label="Change" variant="secondary" disabled={today.busy} onPress={() => void today.change()} />
+          {rating ? (
+            <Text variant="caption" color="textMuted" accessibilityLabel={`Your rating: ${spokenRating(rating)}`}>
+              {ratingParts(rating).join(' \u00B7 ')}
+            </Text>
+          ) : null}
+          <View style={styles.row}>
+            {rating || ratingTime ? (
+              <Button
+                label={rating ? 'Edit rating' : 'Rate it'}
+                variant={rating ? 'secondary' : 'primary'}
+                disabled={today.busy}
+                onPress={() => rate(today.date)}
+                style={styles.half}
+              />
+            ) : null}
+            <Button label="Change" variant="secondary" disabled={today.busy} onPress={change} style={styles.half} />
+          </View>
         </View>
       );
     }
@@ -117,11 +183,21 @@ export function TodayScreen() {
             tileHeight={tileHeight}
             busy={today.busy}
             onOpen={open}
-            onWear={(outfit) => void today.wear(outfit)}
+            onWear={wear}
             onReject={(outfit) => void today.reject(outfit)}
             onMore={async () => (await today.showOthers())?.addedIds ?? null}
           />
-          {plan.problem ? (
+          {plan.problem?.kind === 'rejected' ? (
+            <View style={styles.padded}>
+              <Text color="textMuted">{TURNED_DOWN}</Text>
+              <Button
+                label="Bring them back"
+                variant="secondary"
+                disabled={today.busy}
+                onPress={() => void today.bringBack()}
+              />
+            </View>
+          ) : plan.problem ? (
             <Note>
               {plan.outfits.length === 1 ? 'Only one outfit fits' : `Only ${plan.outfits.length} outfits fit`} today.
               More clothes give more to choose from.
@@ -139,10 +215,19 @@ export function TodayScreen() {
     if (plan.problem?.kind === 'missing') {
       return <Missing needs={plan.problem.needs} garments={garments} onAdd={add} />;
     }
+    if (plan.problem?.kind === 'rejected') {
+      return (
+        <EmptyState
+          title="Nothing left for today"
+          body={TURNED_DOWN}
+          action={{ label: 'Bring them back', onPress: () => void today.bringBack() }}
+        />
+      );
+    }
     return (
       <EmptyState
         title="Nothing new for today"
-        body="Every combination that fits the weather was worn recently or is not for you. More clothes give more to choose from."
+        body="You have seen every combination that fits the weather. More clothes give more to choose from."
         action={{ label: 'Add garment', onPress: () => add() }}
       />
     );
@@ -150,6 +235,15 @@ export function TodayScreen() {
 
   return (
     <Screen scroll padded={false} style={styles.screen}>
+      {yesterday && !today.loading ? (
+        <View style={styles.weather}>
+          <YesterdayCard onRate={() => rate(yesterday)} onSkip={() => skipRating(yesterday)} />
+        </View>
+      ) : told ? (
+        <View style={styles.weather}>
+          <RatedNote />
+        </View>
+      ) : null}
       {garments.length > 0 && (weather || plan?.chosen || plan?.outfits.length) ? (
         <View style={styles.weather}>
           <WeatherLine weather={weather} place={today.place} failed={today.weatherFailed} onPress={openWeather} />
@@ -234,5 +328,7 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: spacing.md, gap: spacing.md },
   note: { paddingHorizontal: spacing.md },
   need: { gap: spacing.sm, paddingVertical: spacing.sm },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  half: { flexGrow: 1, flexBasis: '45%' },
   fill: { flex: 1 },
 });

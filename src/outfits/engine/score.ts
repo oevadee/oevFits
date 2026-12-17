@@ -9,6 +9,8 @@ export const WEIGHTS: ScoreBreakdown = {
   warmth: 0.35, taste: 0.3, colour: 0.2, freshness: 0.1, pattern: 0.05,
 };
 export const UNKNOWN_TASTE = 0.6;
+/** How much liking garments together counts, next to liking each of them. */
+const PAIR_SHARE = 0.3;
 
 /** A garment with everything the score needs, worked out once. */
 export type Piece = {
@@ -17,6 +19,8 @@ export type Piece = {
   inSeason: boolean;
   tone: Tone;
   taste: number;
+  /** Liking together with other garments, by their id. Null when nothing is known. */
+  pairs: ReadonlyMap<string, number> | null;
   freshness: number;
   busy: boolean;
   /** Not worn for long, while other clothes were. */
@@ -35,7 +39,13 @@ export type Combo = {
 
 export function toPiece(
   garment: Garment,
-  facts: { inSeason: boolean; taste: number | undefined; daysSinceWorn: number | null; rare: boolean },
+  facts: {
+    inSeason: boolean;
+    taste: number | undefined;
+    pairs: ReadonlyMap<string, number> | undefined;
+    daysSinceWorn: number | null;
+    rare: boolean;
+  },
 ): Piece {
   const { pattern } = garment;
   return {
@@ -44,6 +54,7 @@ export function toPiece(
     inSeason: facts.inSeason,
     tone: toneOf(garment.colors),
     taste: facts.taste ?? UNKNOWN_TASTE,
+    pairs: facts.pairs ?? null,
     freshness: freshnessAfter(facts.daysSinceWorn),
     busy: pattern !== 'solid' && pattern !== 'embroidery',
     rare: facts.rare,
@@ -62,6 +73,9 @@ export const warmthScore = (clo: number, target: number): number => Math.exp(-((
 export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
   const { base, mid, outer, bottom, shoes, head, socks } = combo;
   const visible: Tone[] = [bottom.tone];
+  const paired: Piece[] = [];
+  let liking = 0;
+  let likings = 0;
   let clo = 0;
   let taste = 0;
   let pieces = 0;
@@ -83,6 +97,14 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
     if (piece === base && baseHidden) return;
     if (piece.busy) busy += 1;
     if (piece !== bottom) visible.push(piece.tone);
+    if (!piece.pairs) return;
+    for (const other of paired) {
+      const together = piece.pairs.get(other.garment.id);
+      if (together === undefined) continue;
+      liking += together;
+      likings += 1;
+    }
+    paired.push(piece);
   };
   add(base);
   add(mid);
@@ -92,9 +114,10 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
   add(head);
   add(socks);
 
+  const each = taste / pieces;
   return {
     warmth: warmthScore(clo, target),
-    taste: taste / pieces,
+    taste: likings > 0 ? (1 - PAIR_SHARE) * each + PAIR_SHARE * (liking / likings) : each,
     colour: colourScore(visible, (outer ?? mid ?? base).tone, bottom.tone),
     freshness: freshness / fresh,
     pattern: busy >= 2 ? 0.3 : 1,

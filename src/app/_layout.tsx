@@ -10,17 +10,15 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { clearCaptureCache, recordLaunch } from '@/lab/storage';
 import { useHeaderOptions } from '@/navigation/headerOptions';
+import { useReminders } from '@/reminders/useReminders';
 import { ThemeProvider, useTheme } from '@/theme';
+import { clearCaptureCache } from '@/wardrobe/photo/cache';
 import { sweepOrphans } from '@/wardrobe/storage';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 clearCaptureCache();
-recordLaunch().catch((error: unknown) => {
-  console.error('Could not record this launch', error);
-});
 
 /** Keeps the tabs below whatever a link opens, so there is always a way back. */
 export const unstable_settings = { initialRouteName: '(tabs)' };
@@ -38,6 +36,7 @@ export default function RootLayout() {
 function Navigation() {
   const { colors, scheme } = useTheme();
   const headerOptions = useHeaderOptions();
+  useReminders();
 
   const navigationTheme = useMemo(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -71,11 +70,10 @@ function Navigation() {
         {/* These draw their own header. Never toggle headerShown on a modal: it remounts the screen. */}
         <Stack.Screen name="add" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="edit/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="rate/[date]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="day/[date]" options={{ title: '' }} />
         <Stack.Screen name="weather" options={{ title: 'Weather' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="lab/index" options={{ title: 'Cutout lab' }} />
-        <Stack.Screen name="lab/capture" options={{ title: 'New garment', presentation: 'modal' }} />
-        <Stack.Screen name="lab/item/[id]" options={{ title: 'Garment' }} />
       </Stack>
     </NavigationThemeProvider>
   );

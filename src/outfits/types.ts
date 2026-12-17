@@ -41,10 +41,12 @@ export type SuggestInput = {
   history: OutfitHistory;
   /** 3 to 5. */
   count: number;
-  /** Learned warmth preference in clo, -0.4..0.4. Stays 0 until ratings exist. */
+  /** Learned warmth preference in clo, -0.4..0.4. 0 until ratings say otherwise. */
   warmthOffset: number;
   /** Learned liking per garment, 0..1. Missing means no ratings yet. */
   taste: Record<string, number>;
+  /** Learned liking of two garments together, 0..1, keyed by pairKey. Missing means unknown. */
+  pairs: Record<string, number>;
   /** Combinations already offered today, so "Show others" brings new ones. */
   exclude: string[][];
 };
@@ -52,7 +54,9 @@ export type SuggestInput = {
 export type SuggestProblem =
   /** These essential categories have nothing available that fits the season. */
   | { kind: 'missing'; needs: ('base' | 'bottom' | 'shoes')[] }
-  /** Everything that fits has been offered or worn recently. */
+  /** There would be more, but the owner said "Not for me" to them. */
+  | { kind: 'rejected' }
+  /** Everything that fits has been offered. */
   | { kind: 'exhausted' };
 
 export type SuggestResult = {

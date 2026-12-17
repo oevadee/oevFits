@@ -3,7 +3,6 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
-import { useLabItems } from '@/lab/storage';
 import { spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
@@ -112,27 +111,17 @@ export function WardrobeScreen() {
 }
 
 function NoClothes() {
-  const lab = useLabItems();
   return (
-    <View style={styles.noClothes}>
-      <EmptyState
-        title="No clothes yet"
-        body="Photograph your first garment. The background is removed for you."
-      />
-      {lab.items.length > 0 ? (
-        <Text variant="caption" color="textMuted" style={styles.labNote}>
-          Your test photos are still in Settings &gt; Cutout lab.
-        </Text>
-      ) : null}
-    </View>
+    <EmptyState
+      title="No clothes yet"
+      body="Photograph your first garment. The background is removed for you."
+    />
   );
 }
 
 const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingTop: GAP },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
-  noClothes: { flex: 1 },
-  labNote: { textAlign: 'center', padding: spacing.md },
   spinner: { flex: 1 },
   error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

@@ -1,4 +1,5 @@
 import { getDayOutfits, getHistory, saveDayOutfits } from '@/outfits/storage';
+import { loadLearned } from '@/ratings/learn';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 import type { DayWeather } from '@/weather/types';
@@ -31,6 +32,7 @@ export type DayPlan = {
   problem: SuggestProblem | null;
   /** The ones that were added just now, in order. */
   addedIds: string[];
+  /** Also has the `warmthOffset` that was used last. */
   basis: Basis | null;
   history: OutfitHistory;
 };
@@ -62,8 +64,9 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
   // The weather may still be that of yesterday, just after midnight.
   if (plan.chosen || weather?.date !== date || wanted <= 0) return plan;
 
+  const learned = await loadLearned();
   const { outfits, problem, tooLight } = suggest({
-    garments: available, weather, history, count: wanted, warmthOffset: 0, taste: {},
+    garments: available, weather, history, count: wanted, ...learned,
     exclude: mode === 'restart' ? [] : stored.map((outfit) => clean({ date, garmentIds: idsOf(outfit) }).garmentIds),
   });
   // After a restart the old outfits go, even when nothing takes their place.
@@ -76,9 +79,12 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
     problem,
     addedIds: day.filter(({ id }) => !before.has(id)).map(({ id }) => id),
     // Outfits added later do not make the earlier ones fit other weather.
-    basis: mode === 'restart' || plan.outfits.length === 0 || plan.basis === null
-      ? writeBasis(weather, tooLight)
-      : plan.basis,
+    basis: writeBasis({
+      ...(mode === 'restart' || plan.outfits.length === 0 || plan.basis === null
+        ? { date, feelsDay: weather.feelsDay, wet: weather.wet, tooLight }
+        : plan.basis),
+      warmthOffset: learned.warmthOffset,
+    }),
   };
 }
 

@@ -1,11 +1,9 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Share, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Segmented, Text } from '@/components';
-import { buildReport, getSurvivalReport, listLabItems } from '@/lab/storage';
-import type { SurvivalReport } from '@/lab/types';
+import { Screen, Segmented, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
+import { RemindersSection } from '@/reminders/RemindersSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
@@ -19,21 +17,6 @@ const themeOptions: readonly { value: ThemePreference; label: string }[] = [
 
 export default function Settings() {
   const { preference, setPreference } = useTheme();
-  const router = useRouter();
-  const [sharing, setSharing] = useState(false);
-
-  const share = async () => {
-    setSharing(true);
-    try {
-      const [items, survival] = await Promise.all([listLabItems(), getSurvivalReport()]);
-      await Share.share({ message: buildReport(items, survival) });
-    } catch (error) {
-      console.error('Could not share the report', error);
-      Alert.alert('Could not share the report', 'Please try again.');
-    } finally {
-      setSharing(false);
-    }
-  };
 
   return (
     <Screen scroll style={styles.content}>
@@ -50,18 +33,16 @@ export default function Settings() {
         <TodaySettings />
       </Section>
 
+      <Section title="Reminders">
+        <RemindersSection />
+      </Section>
+
       <Section title="Backup">
         <BackupSection />
       </Section>
 
       <Section title="Data check">
         <DataCheck />
-      </Section>
-
-      <Section title="Cutout lab">
-        <Text color="textMuted">Your test photos, and where to try the background removal.</Text>
-        <Button label="Open cutout lab" variant="secondary" onPress={() => router.navigate('/lab')} />
-        <Button label="Share lab report" variant="secondary" loading={sharing} onPress={share} />
       </Section>
     </Screen>
   );
@@ -81,17 +62,15 @@ const ANY_STATUS = [...STATUSES];
 function DataCheck() {
   const wardrobe = useGarments({ statuses: ANY_STATUS });
   const { colors } = useTheme();
-  const [report, setReport] = useState<SurvivalReport | 'failed' | null>(null);
+  const [missing, setMissing] = useState<number | 'failed' | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getSurvivalReport(), getMissingPhotoCount()]).then(
-      ([survival, missingPhotos]) =>
-        // One number for the wardrobe and the lab.
-        active && setReport({ ...survival, missingFiles: survival.missingFiles + missingPhotos }),
+    getMissingPhotoCount().then(
+      (count) => active && setMissing(count),
       (error: unknown) => {
         console.error('Could not check the saved data', error);
-        if (active) setReport('failed');
+        if (active) setMissing('failed');
       },
     );
     return () => {
@@ -99,23 +78,15 @@ function DataCheck() {
     };
   }, []);
 
-  if (report === null || wardrobe.loading) {
+  if (missing === null || wardrobe.loading) {
     return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Checking your data" />;
   }
-  if (report === 'failed' || wardrobe.error) return <Text color="danger">Your saved data could not be read.</Text>;
+  if (missing === 'failed' || wardrobe.error) return <Text color="danger">Your saved data could not be read.</Text>;
 
   return (
     <View style={styles.rows}>
-      <Row label="First opened" value={new Date(report.firstLaunchAt).toLocaleDateString()} />
-      <Row label="Times opened" value={String(report.launchCount)} />
-      <Row label="Times the app folder moved" value={String(report.containerMoves)} />
-      <Row label="Wardrobe garments" value={String(wardrobe.garments.length)} />
-      <Row label="Lab garments" value={String(report.items)} />
-      <Row
-        label="Missing photos"
-        value={report.missingFiles === 0 ? 'None' : String(report.missingFiles)}
-        alert={report.missingFiles > 0}
-      />
+      <Row label="Garments" value={String(wardrobe.garments.length)} />
+      <Row label="Missing photos" value={missing === 0 ? 'None' : String(missing)} alert={missing > 0} />
     </View>
   );
 }

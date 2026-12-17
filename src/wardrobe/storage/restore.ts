@@ -4,12 +4,10 @@ import { unzip } from 'garment-cutout';
 import { getDb } from '@/db/db';
 import { removeStoredDir } from '@/db/files';
 import { createId } from '@/db/id';
-import { listLabItems } from '@/lab/storage';
-import { insertRestoredItem, notifyLabItems } from '@/lab/storage/backup';
-import type { LabItem } from '@/lab/types';
 import {
-  notifyOutfits, outfitNeedsRestore, restoreOutfit, type StoredOutfit, type StoredWear,
+  notifyOutfits, outfitNeedsRestore, restoreOutfit, wearNeedsRestore, type StoredOutfit, type StoredWear,
 } from '@/outfits/storage/backup';
+import { notifyRatings, ratingNeedsRestore, restoreRating } from '@/ratings/storage/backup';
 
 import type { Garment, GarmentPhoto } from '../types';
 import { BackupError, parseManifest, type ParsedBackup } from './content';
@@ -33,10 +31,10 @@ export type BackupPreview = {
   older: number;
   /** Garments that are too damaged to restore. */
   unreadable: number;
-  /** Photo files that will still be missing afterwards, of garments and lab items together. */
+  /** Photo files that will still be missing afterwards. */
   missingPhotos: number;
-  labItems: number;
   outfits: number;
+  ratings: number;
   /** For `restoreBackup` only. */
   source: { unpacked: string; folder: string; backup: ParsedBackup };
 };
@@ -50,8 +48,8 @@ export type RestoreResult = {
   /** Could not be saved or read. The phone's own version is untouched, and trying again is safe. */
   failed: number;
   missingPhotos: number;
-  labItems: number;
   outfits: number;
+  ratings: number;
 };
 
 const KINDS = ['cutoutPath', 'thumbnailPath', 'originalPath'] as const;
@@ -160,26 +158,6 @@ async function restoreGarment(garment: Garment, folder: string): Promise<Plan> {
   throw new Error('The garment kept changing');
 }
 
-/** Returns how many of its photos are missing. */
-async function restoreLabItem(item: LabItem, folder: string): Promise<number> {
-  const sources = findSources(folder, item);
-  const dir = `lab/${item.id}/${createId(Date.now())}`;
-  try {
-    const { cutoutPath, thumbnailPath, originalPath } = await copySources(dir, item, sources);
-    await insertRestoredItem({ ...item, cutoutPath, thumbnailPath, originalPath });
-  } catch (error) {
-    removeStoredDir(dir);
-    throw error;
-  }
-  return KINDS.length - countFiles(sources);
-}
-
-async function missingLabItems({ labItems }: ParsedBackup): Promise<LabItem[]> {
-  if (labItems.length === 0) return [];
-  const known = new Set((await listLabItems()).map((item) => item.id));
-  return labItems.filter((item) => !known.has(item.id));
-}
-
 function outfitsWithWears({ outfits, wears }: ParsedBackup): [StoredOutfit, StoredWear | null][] {
   const byOutfit = new Map(wears.map((wear) => [wear.outfitId, wear]));
   return outfits.map((outfit) => {
@@ -232,7 +210,7 @@ export async function inspectBackup(uri: string): Promise<BackupPreview> {
     const folder = root.uri;
     const preview: BackupPreview = {
       exportedAt: backup.exportedAt,
-      added: 0, updated: 0, repaired: 0, unchanged: 0, older: 0, labItems: 0, outfits: 0,
+      added: 0, updated: 0, repaired: 0, unchanged: 0, older: 0, outfits: 0, ratings: 0,
       unreadable: backup.unreadable,
       missingPhotos: 0,
       source: { unpacked: unpacked.uri, folder, backup },
@@ -243,12 +221,16 @@ export async function inspectBackup(uri: string): Promise<BackupPreview> {
       preview[plan.action] += 1;
       preview.missingPhotos += plan.missingPhotos;
     }
-    for (const item of await missingLabItems(backup)) {
-      preview.labItems += 1;
-      preview.missingPhotos += KINDS.length - countFiles(findSources(folder, item));
-    }
+    const returning = new Set<string>();
+    const arriving = new Set(backup.garments.map(({ id }) => id));
+    const deleted = new Map(backup.deletedGarments.map((garment) => [garment.id, garment]));
     for (const [outfit, wear] of outfitsWithWears(backup)) {
-      if (await outfitNeedsRestore(outfit, wear)) preview.outfits += 1;
+      if (!(await outfitNeedsRestore(outfit, wear, deleted, arriving))) continue;
+      preview.outfits += 1;
+      if (wear && (await wearNeedsRestore(wear))) returning.add(wear.id);
+    }
+    for (const rating of backup.ratings) {
+      if (await ratingNeedsRestore(rating, returning)) preview.ratings += 1;
     }
     return preview;
   } catch (error) {
@@ -273,7 +255,7 @@ export async function restoreBackup(
 ): Promise<RestoreResult> {
   if (!new File(folder, 'manifest.json').exists) throw new Error('The unpacked backup is gone');
   const result: RestoreResult = {
-    added: 0, updated: 0, repaired: 0, skipped: 0, failed: unreadable, missingPhotos: 0, labItems: 0, outfits: 0,
+    added: 0, updated: 0, repaired: 0, skipped: 0, failed: unreadable, missingPhotos: 0, outfits: 0, ratings: 0,
   };
   const attempt = async (what: string, task: () => Promise<void>) => {
     try {
@@ -284,8 +266,7 @@ export async function restoreBackup(
     }
   };
   try {
-    const labItems = await missingLabItems(backup);
-    const total = backup.garments.length + labItems.length;
+    const total = backup.garments.length;
     let done = 0;
     // One at a time, to keep memory low with hundreds of photos.
     for (const garment of backup.garments) {
@@ -296,23 +277,23 @@ export async function restoreBackup(
       });
       onProgress?.(++done, total);
     }
-    for (const item of labItems) {
-      await attempt(`lab item ${item.id}`, async () => {
-        result.missingPhotos += await restoreLabItem(item, folder);
-        result.labItems += 1;
-      });
-      onProgress?.(++done, total);
-    }
     // After the garments, which they refer to.
+    const deleted = new Map(backup.deletedGarments.map((garment) => [garment.id, garment]));
     for (const [outfit, wear] of outfitsWithWears(backup)) {
       await attempt(`outfit ${outfit.id}`, async () => {
-        if (await restoreOutfit(outfit, wear)) result.outfits += 1;
+        if (await restoreOutfit(outfit, wear, deleted)) result.outfits += 1;
+      });
+    }
+    // After the wears, for the same reason.
+    for (const rating of backup.ratings) {
+      await attempt(`rating ${rating.id}`, async () => {
+        if (await restoreRating(rating)) result.ratings += 1;
       });
     }
   } finally {
     if (result.added + result.updated + result.repaired > 0) notifyGarments();
-    if (result.labItems > 0) notifyLabItems();
     if (result.outfits > 0) notifyOutfits();
+    if (result.ratings > 0) notifyRatings();
   }
   return result;
 }

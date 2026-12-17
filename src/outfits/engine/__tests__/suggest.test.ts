@@ -1,3 +1,4 @@
+import { pairKey } from '@/ratings/types';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 
@@ -185,7 +186,11 @@ describe('history', () => {
     const rejected = every.map((garmentIds) => worn(50, garmentIds));
     const { outfits, problem } = suggest(input(tiny, weather(2), { history: { ...history, rejected } }));
     expect(outfits).toEqual([]);
-    expect(problem).toEqual({ kind: 'exhausted' });
+    expect(problem).toEqual({ kind: 'rejected' });
+    // Nothing to bring back when the same looks were offered today as well.
+    const exclude = rejected.map(({ garmentIds }) => garmentIds);
+    expect(suggest(input(tiny, weather(2), { history: { ...none, rejected }, exclude })).problem).toEqual({ kind: 'exhausted' });
+    expect(suggest(input(tiny, weather(2), { exclude })).problem).toEqual({ kind: 'exhausted' });
   });
 
   test('only prefers others over a passed combination', () => {
@@ -215,6 +220,30 @@ describe('history', () => {
   });
 });
 
+test('being new does not make up for being cold, with the clothes of the owner', () => {
+  const owned = [
+    garment('tee', 'tshirt', { seasons: [] }), garment('hoodie', 'hoodie', { seasons: [] }), garment('pants', 'pants', { seasons: [] }),
+    garment('shoes1', 'shoes', { seasons: [] }), garment('shoes2', 'shoes', { seasons: [] }),
+    garment('parka', 'jacket', { warmth: 4, seasons: [] }),
+  ];
+  const warm = (plan: OutfitPlan) => ['parka', 'hoodie'].every((id) => ids(plan).includes(id));
+  const history: SuggestInput['history'] = { worn: [], passed: [], rejected: [] };
+  for (let day = 0; day < 10; day++) {
+    const date = new Date(Date.UTC(2026, 11, 17 + day)).toISOString().slice(0, 10);
+    for (const warmthOffset of [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.4]) {
+      const { outfits } = suggest(input(owned, weather(1, { date }), { history, warmthOffset }));
+      const order = outfits.map(warm);
+      expect([day, warmthOffset, order]).toEqual([day, warmthOffset, [...order].sort((a, b) => Number(b) - Number(a))]);
+      expect(order[0]).toBe(true);
+    }
+    const [first] = suggest(input(owned, weather(1, { date }), { history, warmthOffset: 0.15 })).outfits;
+    history.worn.unshift({ date, garmentIds: ids(first!) });
+  }
+  // The two pairs of shoes still take turns.
+  const shoes = history.worn.map(({ garmentIds }) => garmentIds.find((id) => id.startsWith('shoes')));
+  shoes.slice(1).forEach((id, index) => expect(id).not.toBe(shoes[index]));
+});
+
 test('prefers a rainproof jacket and insists on rainproof shoes', () => {
   const wet = [...tiny, garment('boots', 'shoes', { rainOk: true }), garment('shell', 'jacket', { rainOk: true })];
   const { outfits } = suggest(input(wet, weather(4, { wet: true }), { count: 3 }));
@@ -225,9 +254,13 @@ test('prefers a rainproof jacket and insists on rainproof shoes', () => {
 test('handles 300 garments quickly', () => {
   const garments = randomWardrobe(5, 300);
   suggest(input(garments, weather(0)));
+  const { chance, next } = random(5);
+  const pairs = Object.fromEntries(
+    garments.flatMap((a, i) => garments.slice(i + 1).flatMap((b) => (chance(0.1) ? [[pairKey(a.id, b.id), next()]] : []))),
+  );
   for (const feels of [-10, 2, 12, 20, 30]) {
     const start = performance.now();
-    const { outfits } = suggest(input(garments, weather(feels, { date: '2026-10-01' }), { count: 5 }));
+    const { outfits } = suggest(input(garments, weather(feels, { date: '2026-10-01' }), { count: 5, pairs }));
     const took = performance.now() - start;
     if (process.env.TIMINGS) console.log(feels, took);
     expect(outfits).toHaveLength(5);
@@ -245,11 +278,13 @@ describe('day after day', () => {
   ];
   const seen = (plan: OutfitPlan) => look(ids(plan), wardrobe);
 
-  test.each([2, -3, 6])('shows every look there is before one comes back, at %i degrees', (feels) => {
+  test.each([2, -3, 6])('shows every look that suits the day before one comes back, at %i degrees', (feels) => {
     const target = targetClo(feels);
+    const inside = everyCore(input(wardrobe, weather(feels)))
+      .filter((core) => totalClo(core) >= target - MAX_UNDER && totalClo(core) <= target + MAX_OVER);
+    const suited = inside.filter((core) => totalClo(core) >= target - 0.25);
     const possible = new Set(
-      everyCore(input(wardrobe, weather(feels)))
-        .filter((core) => totalClo(core) >= target - MAX_UNDER && totalClo(core) <= target + MAX_OVER)
+      (suited.length > 0 ? suited : inside)
         .map((core) => look(core.map((g) => g.id), wardrobe)),
     ).size;
     const history: SuggestInput['history'] = { worn: [], passed: [], rejected: [] };

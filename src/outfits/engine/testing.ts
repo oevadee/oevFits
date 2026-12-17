@@ -22,7 +22,7 @@ export function weather(feelsDay: number, patch: Partial<DayWeather> = {}): DayW
 export function input(garments: Garment[], day: DayWeather, patch: Partial<SuggestInput> = {}): SuggestInput {
   return {
     garments, weather: day, history: { worn: [], passed: [], rejected: [] },
-    count: 4, warmthOffset: 0, taste: {}, exclude: [], ...patch,
+    count: 4, warmthOffset: 0, taste: {}, pairs: {}, exclude: [], ...patch,
   };
 }
 

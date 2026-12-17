@@ -1,5 +1,4 @@
-import { analysis } from '@/lab/capture/testFixtures';
-
+import { analysis } from '../photo/testFixtures';
 import { hasUnsavedWork, reduce, sessionsOf, start, type Cutout, type FlowEvent, type FlowState } from './machine';
 
 const cutout: Cutout = {

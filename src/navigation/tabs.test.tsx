@@ -20,11 +20,9 @@ jest.mock('@/camera', () => ({
   GuideOutline: () => null,
 }));
 jest.mock('garment-cutout', () => ({ isCutoutSupported: () => true, release: async () => {} }));
-jest.mock('@/lab/convert', () => ({ toWebp: jest.fn() }));
-jest.mock('@/lab/capture/pickPhoto', () => ({ pickPhoto: jest.fn() }));
-jest.mock('@/lab/storage', () => ({
-  clearCaptureCache: () => {}, recordLaunch: async () => {}, useLabItems: () => ({ items: [] }),
-}));
+jest.mock('@/wardrobe/photo/convert', () => ({ toWebp: jest.fn() }));
+jest.mock('@/wardrobe/photo/pickPhoto', () => ({ pickPhoto: jest.fn() }));
+jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
   const { garment } = jest.requireActual('@/outfits/engine/testing');
   const garments = ['tshirt', 'hoodie', 'jacket', 'pants', 'shoes'].map((category) => garment(category, category));
@@ -38,6 +36,9 @@ jest.mock('@/wardrobe/storage', () => {
   };
 });
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
+jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
+jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
+jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
 }));
@@ -52,9 +53,10 @@ jest.mock('expo-sqlite/kv-store', () => ({
 const routes = {
   _layout: RootLayout, '(tabs)/_layout': TabsLayout,
   '(tabs)/(today)/_layout': TodayLayout, '(tabs)/(today)/index': Today,
+  '(tabs)/history/_layout': () => null, '(tabs)/history/index': () => null,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
-  add: AddRoute, weather: WeatherRoute, 'garment/[id]': () => null, 'edit/[id]': () => null,
-  settings: () => null, 'lab/index': () => null, 'lab/capture': () => null, 'lab/item/[id]': () => null,
+  add: AddRoute, weather: WeatherRoute, 'rate/[date]': () => null, 'day/[date]': () => null, 'garment/[id]': () => null, 'edit/[id]': () => null,
+  settings: () => null,
 };
 
 beforeEach(() => resetOutfits());

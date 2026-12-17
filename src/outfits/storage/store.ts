@@ -106,6 +106,24 @@ export async function rejectOutfit(id: string): Promise<boolean> {
   return rejected;
 }
 
+/** How many outfits "Not for me" still keeps away. One with a deleted garment could not come back anyway. */
+export async function countRejected(): Promise<number> {
+  const row = await (await getDb()).getFirstAsync<{ count: number }>(
+    `SELECT COUNT(*) AS count FROM outfits o WHERE o.outcome = 'rejected' AND o.deleted_at IS NULL AND ${COMPLETE}`,
+    [],
+  );
+  return row?.count ?? 0;
+}
+
+/** Takes back every "Not for me", those of today included. */
+export async function restoreRejected(): Promise<void> {
+  const { changes } = await (await getDb()).runAsync(
+    "UPDATE outfits SET outcome = 'shown', updated_at = ? WHERE outcome = 'rejected' AND deleted_at IS NULL",
+    [Date.now()],
+  );
+  if (changes > 0) notify();
+}
+
 function daysBefore(date: string, days: number): string {
   const day = new Date(`${date}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() - days);

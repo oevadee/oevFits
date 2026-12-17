@@ -8,11 +8,6 @@ const mockShare = jest.fn(async () => {});
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
 jest.mock('expo-sharing', () => ({ shareAsync: () => mockShare() }));
 jest.mock('expo-haptics', () => ({}));
-jest.mock('@/lab/storage', () => ({
-  getSurvivalReport: async () => ({
-    firstLaunchAt: 1, launchCount: 2, containerMoves: 0, items: 3, missingFiles: 1,
-  }),
-}));
 jest.mock('@/wardrobe/storage', () => ({
   exportBackup: () => mockExport(),
   getMissingPhotoCount: async () => 2,
@@ -22,6 +17,9 @@ jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },
 }));
+jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
+jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
+jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 
 async function exportWith(result: () => Promise<unknown>) {
@@ -33,11 +31,11 @@ const backup = { uri: 'file:///b.zip', bytes: 5_000_000, garments: 2, missingPho
 
 beforeEach(() => jest.clearAllMocks());
 
-test('checks the wardrobe and the lab together', async () => {
+test('counts garments and missing photos', async () => {
   await exportWith(async () => backup);
-  expect(screen.getByLabelText('Wardrobe garments: 2')).toBeTruthy();
-  expect(screen.getByLabelText('Lab garments: 3')).toBeTruthy();
-  expect(screen.getByLabelText('Missing photos: 3')).toBeTruthy();
+  expect(screen.getByLabelText('Garments: 2')).toBeTruthy();
+  expect(screen.getByLabelText('Missing photos: 2')).toBeTruthy();
+  expect(screen.queryByText(/lab/i)).toBeNull();
 });
 
 test('shares the backup, with a warning only when photos are missing', async () => {

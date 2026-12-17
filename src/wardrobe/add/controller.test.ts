@@ -1,8 +1,7 @@
 import type { AnalyzeResult, RenderResult } from 'garment-cutout';
 
-import { analysis, rendered } from '@/lab/capture/testFixtures';
-
 import { defaultDetails } from '../categories';
+import { analysis, rendered } from '../photo/testFixtures';
 import type { GarmentColor, NewGarment } from '../types';
 import { createFlow, FlowError, type FlowDeps } from './controller';
 
@@ -28,7 +27,7 @@ function setup(overrides: Partial<FlowDeps> = {}) {
     instanceAt: jest.fn(async () => 1),
     release,
     toWebp: jest.fn(async () => ({
-      format: 'webp' as const, uri: 'file:///cutout.webp', pngBytes: 2, webpBytes: 1, webpKeptAlpha: true,
+      format: 'webp' as const, uri: 'file:///cutout.webp',
     })),
     extractColors: jest.fn(async (): Promise<GarmentColor[]> => [color]),
     save,

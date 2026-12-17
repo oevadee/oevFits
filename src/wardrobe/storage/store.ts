@@ -125,5 +125,5 @@ export async function countGarments(
 /** How many photo files of saved garments are gone. Each garment has three. */
 export async function getMissingPhotoCount(): Promise<number> {
   const garments = await listGarments({ statuses: [...STATUSES] });
-  return countMissing(photoPaths({ garments, labItems: [] }));
+  return countMissing(photoPaths(garments));
 }

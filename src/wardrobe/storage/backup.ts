@@ -2,14 +2,14 @@ import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import { zipDirectory } from 'garment-cutout';
 
-import { listLabItems } from '@/lab/storage';
 import { listStoredOutfits } from '@/outfits/storage/backup';
+import { listStoredRatings } from '@/ratings/storage/backup';
 
 import { STATUSES } from '../types';
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
 import { listGarments } from './store';
 
-/** `missingPhotos` counts files, of garments and lab items together. */
+/** `missingPhotos` counts files. */
 export type BackupResult = { uri: string; bytes: number; garments: number; missingPhotos: number };
 
 /** Returns false when the photo is gone. Other problems, such as a full disk, throw. */
@@ -34,10 +34,10 @@ async function copyPhoto(path: string, folder: Directory): Promise<boolean> {
 async function createBackup(): Promise<BackupResult> {
   const exportedAt = new Date();
   const name = backupName(exportedAt);
+  const garments = await listGarments({ statuses: [...STATUSES] });
+  const { deletedGarments, outfits, wears } = await listStoredOutfits();
   const content: BackupContent = {
-    garments: await listGarments({ statuses: [...STATUSES] }),
-    labItems: await listLabItems(),
-    ...(await listStoredOutfits()),
+    garments, deletedGarments, outfits, wears, ratings: await listStoredRatings(wears),
   };
   const work = new Directory(Paths.cache, 'backup');
   try {
@@ -48,7 +48,7 @@ async function createBackup(): Promise<BackupResult> {
 
     const missingPhotos: string[] = [];
     // One at a time, to keep memory low with hundreds of photos.
-    for (const path of photoPaths(content)) {
+    for (const path of photoPaths(content.garments)) {
       if (!(await copyPhoto(path, folder))) missingPhotos.push(path);
     }
     const appVersion = Constants.expoConfig?.version ?? 'unknown';
@@ -56,7 +56,7 @@ async function createBackup(): Promise<BackupResult> {
     await new File(folder, 'manifest.json').write(JSON.stringify(manifest, null, 2));
 
     const { uri, bytes } = await zipDirectory(folder.uri, name);
-    return { uri, bytes, garments: content.garments.length, missingPhotos: missingPhotos.length };
+    return { uri, bytes, garments: garments.length, missingPhotos: missingPhotos.length };
   } finally {
     try {
       if (work.exists) work.delete();
@@ -68,7 +68,7 @@ async function createBackup(): Promise<BackupResult> {
 
 let running: Promise<BackupResult> | null = null;
 
-/** Zips all garments, lab items and outfits, with the photos. Calls during an export share its result. */
+/** Zips all garments, outfits and ratings, with the photos. Calls during an export share its result. */
 export function exportBackup(): Promise<BackupResult> {
   running ??= createBackup().finally(() => {
     running = null;

@@ -1,9 +1,9 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 
-import { analysis, rendered } from '@/lab/capture/testFixtures';
 import { ThemeProvider } from '@/theme';
 
 import { defaultDetails } from '../categories';
+import { analysis, rendered } from '../photo/testFixtures';
 import type { Garment } from '../types';
 import { EditScreen } from './EditScreen';
 
@@ -39,8 +39,8 @@ jest.mock('@/camera', () => ({
   GuidedCamera: jest.requireActual('../add/testMocks').MockCamera,
   GuideOutline: () => null,
 }));
-jest.mock('@/lab/convert', () => ({ toWebp: async (uri: string) => ({ format: 'png', uri }) }));
-jest.mock('@/lab/capture/pickPhoto', () => ({ pickPhoto: async () => null }));
+jest.mock('../photo/convert', () => ({ toWebp: async (uri: string) => ({ format: 'png', uri }) }));
+jest.mock('../photo/pickPhoto', () => ({ pickPhoto: async () => null }));
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useRouter: () => mockRouter,

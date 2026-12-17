@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { chooseOutfit, rejectOutfit, subscribeOutfits, undoChoice } from '@/outfits/storage';
+import { chooseOutfit, rejectOutfit, restoreRejected, subscribeOutfits, undoChoice } from '@/outfits/storage';
 import { useGarments } from '@/wardrobe/storage';
 import { STATUSES } from '@/wardrobe/types';
 import { useDayWeather } from '@/weather';
@@ -77,6 +77,7 @@ export function useToday() {
   const failed = error || garmentsError !== null;
   const changed = today?.basis != null && weather !== null && weatherChanged(today.basis, weather);
   return {
+    date,
     weather,
     place,
     weatherLoading,
@@ -100,5 +101,7 @@ export function useToday() {
     wear: (outfit: DayOutfit) => act(() => chooseOutfit(outfit.id, weather)),
     change: () => act(() => undoChoice(date)),
     reject: (outfit: DayOutfit) => act(() => rejectOutfit(outfit.id)),
+    /** Takes back every "Not for me". */
+    bringBack: () => act(restoreRejected),
   };
 }
