@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Screen, Segmented, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
+import { RemindersSection } from '@/reminders/RemindersSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
@@ -30,6 +31,10 @@ export default function Settings() {
 
       <Section title="Today">
         <TodaySettings />
+      </Section>
+
+      <Section title="Reminders">
+        <RemindersSection />
       </Section>
 
       <Section title="Backup">
