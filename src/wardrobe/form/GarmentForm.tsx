@@ -9,7 +9,7 @@ import { CATEGORIES, PATTERNS, SEASONS, type Category, type GarmentDetails } fro
 import { Choices } from './Choices';
 import { ColorList } from './ColorList';
 import { toggled, type Edits } from './details';
-import { FORMALITY_LABELS, LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from './labels';
+import { LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from './labels';
 
 const CATEGORY_LABELS = Object.fromEntries(
   CATEGORIES.map((category) => [category, CATEGORY_INFO[category].label]),
@@ -96,17 +96,6 @@ export function GarmentForm({ value, onChange, onResetColors, disabled = false }
           labels={WARMTH_LABELS}
           selected={[value.warmth]}
           onPress={(warmth) => onChange({ warmth })}
-          disabled={disabled}
-        />
-      </Field>
-
-      <Field title="Formality">
-        <Choices
-          label="Formality"
-          options={LEVELS}
-          labels={FORMALITY_LABELS}
-          selected={[value.formality]}
-          onPress={(formality) => onChange({ formality })}
           disabled={disabled}
         />
       </Field>

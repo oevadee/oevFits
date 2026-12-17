@@ -14,6 +14,7 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   s.frameworks = 'Vision', 'CoreImage', 'ImageIO', 'UniformTypeIdentifiers'
+  s.libraries = 'compression'
 
   # Swift/Objective-C compatibility
   s.pod_target_xcconfig = {

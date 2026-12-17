@@ -32,3 +32,8 @@ internal final class CutoutZipException: GenericException<String>, @unchecked Se
   override var code: String { "ERR_CUTOUT_ZIP" }
   override var reason: String { param }
 }
+
+internal final class CutoutUnzipException: GenericException<String>, @unchecked Sendable {
+  override var code: String { "ERR_CUTOUT_UNZIP" }
+  override var reason: String { param }
+}

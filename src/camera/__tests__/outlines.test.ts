@@ -32,7 +32,7 @@ function extent(path: string) {
 }
 
 describe.each(CATEGORIES)('%s outline', (category) => {
-  const { width, height, shift, shape, detail } = OUTLINES[category];
+  const { width, height, shift, whole, shape, detail } = OUTLINES[category];
 
   test('touches its box on every side, like a trimmed cutout', () => {
     const { left, right, top, bottom } = extent(shape);
@@ -45,8 +45,8 @@ describe.each(CATEGORIES)('%s outline', (category) => {
       expect(Math.abs(shift + right - width)).toBeLessThan(0.5);
       return;
     }
-    // Shoes are two separate shapes. Everything else meets its mirror image in the middle.
-    if (category === 'shoes') expect(right).toBeLessThan(width / 2);
+    // Everything that is not drawn whole meets its mirror image in the middle.
+    if (whole) expect(Math.abs(right - width)).toBeLessThan(0.5);
     else expect(right).toBeCloseTo(width / 2);
   });
 
@@ -54,7 +54,7 @@ describe.each(CATEGORIES)('%s outline', (category) => {
     if (!detail) return;
     const { left, right, top, bottom } = extent(detail);
     expect(left).toBeGreaterThanOrEqual(0);
-    expect(right).toBeLessThanOrEqual(width / 2);
+    expect(right).toBeLessThanOrEqual(whole ? width : width / 2);
     expect(top).toBeGreaterThanOrEqual(0);
     expect(bottom).toBeLessThanOrEqual(height);
   });

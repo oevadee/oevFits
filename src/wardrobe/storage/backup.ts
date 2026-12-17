@@ -3,6 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { zipDirectory } from 'garment-cutout';
 
 import { listLabItems } from '@/lab/storage';
+import { listStoredOutfits } from '@/outfits/storage/backup';
 
 import { STATUSES } from '../types';
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
@@ -36,6 +37,7 @@ async function createBackup(): Promise<BackupResult> {
   const content: BackupContent = {
     garments: await listGarments({ statuses: [...STATUSES] }),
     labItems: await listLabItems(),
+    ...(await listStoredOutfits()),
   };
   const work = new Directory(Paths.cache, 'backup');
   try {
@@ -66,7 +68,7 @@ async function createBackup(): Promise<BackupResult> {
 
 let running: Promise<BackupResult> | null = null;
 
-/** Zips all garments and lab items with their photos. Calls during an export share its result. */
+/** Zips all garments, lab items and outfits, with the photos. Calls during an export share its result. */
 export function exportBackup(): Promise<BackupResult> {
   running ??= createBackup().finally(() => {
     running = null;

@@ -174,6 +174,33 @@ internal final class CutoutProcessor: @unchecked Sendable {
     }
   }
 
+  /// Runs on the same queue as `zipDirectory`. Leaves nothing behind when it fails.
+  func unzip(uri: String, directoryName: String, cacheDirectory: URL?) throws -> UnzipResultRecord {
+    guard let name = DirectoryArchive.plainName(from: directoryName) else {
+      throw CutoutZipException("'\(directoryName)' is not a valid folder name")
+    }
+    do {
+      let source = try ImageFiles.fileURL(from: uri)
+      let destination = try Self.makeDirectory("unzipped/\(name)", in: cacheDirectory)
+      do {
+        // An earlier one may have been interrupted.
+        try FileManager.default.removeItem(at: destination)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        try ZipReader.unzip(source, to: destination)
+      } catch {
+        try? FileManager.default.removeItem(at: destination)
+        throw error
+      }
+      var result = UnzipResultRecord()
+      result.uri = destination.absoluteString
+      return result
+    } catch let error as ZipReaderError {
+      throw CutoutUnzipException(error.localizedDescription)
+    } catch {
+      throw CutoutZipException("Could not unpack the zip file").causedBy(error)
+    }
+  }
+
   private func makeInstance(
     _ region: LabelMap.Region,
     labels: LabelMap,

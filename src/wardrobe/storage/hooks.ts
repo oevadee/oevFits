@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type { Category, Garment } from '../types';
 import type { GarmentFilter } from './filter';
@@ -13,6 +13,9 @@ type Live<T> = { key: string; data: T; loading: boolean; error: string | null };
  */
 function useLive<T>(load: (key: string) => Promise<T>, key: string, initial: T) {
   const [state, setState] = useState<Live<T>>({ key, data: initial, loading: true, error: null });
+  const [attempt, setAttempt] = useState(0);
+  /** Reads again, for "Try again" after an error. */
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
 
   useEffect(() => {
     let latest = 0;
@@ -40,7 +43,7 @@ function useLive<T>(load: (key: string) => Promise<T>, key: string, initial: T) 
       latest = -1;
       unsubscribe();
     };
-  }, [load, key, initial]);
+  }, [load, key, initial, attempt]);
 
   const current = state.key === key;
   return {
@@ -48,6 +51,7 @@ function useLive<T>(load: (key: string) => Promise<T>, key: string, initial: T) 
     current,
     loading: state.loading || !current,
     error: current ? state.error : null,
+    retry,
   };
 }
 
@@ -59,11 +63,11 @@ const loadCounts = (key: string) => countGarments(JSON.parse(key) as GarmentFilt
 /** Newest first. The filter may be a new object on every render. */
 export function useGarments(
   filter: GarmentFilter = {},
-): { garments: Garment[]; loading: boolean; error: string | null } {
+): { garments: Garment[]; loading: boolean; error: string | null; retry: () => void } {
   const { category, seasons, statuses, search } = filter;
   const key = JSON.stringify({ category, seasons, statuses, search });
-  const { data, loading, error } = useLive(loadGarments, key, NO_GARMENTS);
-  return { garments: data, loading, error };
+  const { data, loading, error, retry } = useLive(loadGarments, key, NO_GARMENTS);
+  return { garments: data, loading, error, retry };
 }
 
 /** `garment` is null while loading and when there is no such garment. */

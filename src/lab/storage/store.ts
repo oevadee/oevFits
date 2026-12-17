@@ -18,7 +18,7 @@ import {
 import { readLaunches, writeLaunch } from './launches';
 
 const { subscribe, notify } = createChanges();
-export { subscribe };
+export { notify as notifyLabItems, subscribe };
 
 /** Moves the cache files into permanent storage, then saves the item. */
 export async function addLabItem(input: NewLabItem): Promise<LabItem> {

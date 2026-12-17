@@ -120,14 +120,14 @@ it('keeps touched fields when the category changes', async () => {
   const { user } = await open('tshirt');
   await user.press(button('Shutter'));
   await user.type(await screen.findByLabelText('Name, optional'), 'Old one');
-  await user.press(button('Formality, Formal'));
+  await user.press(button('Pattern, Sports jersey'));
   await user.press(button('Remove Navy'));
   await user.press(button('Change category'));
   await user.press(button('Category, Jacket'));
   await user.press(button('Save and close'));
   expect(mockAddGarment).toHaveBeenCalledWith(
     expect.objectContaining({
-      category: 'jacket', name: 'Old one', formality: 5, warmth: 3, seasons: ['spring', 'autumn', 'winter'], colors: [white],
+      category: 'jacket', name: 'Old one', pattern: 'jersey', warmth: 3, seasons: ['spring', 'autumn', 'winter'], colors: [white],
     }),
   );
 });

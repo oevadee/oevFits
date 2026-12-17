@@ -5,6 +5,9 @@ import { renderRouter } from 'expo-router/testing-library';
 import AddRoute from '@/app/add';
 import EditRoute from '@/app/edit/[id]';
 import RootLayout from '@/app/_layout';
+import TabsLayout from '@/app/(tabs)/_layout';
+import TodayLayout from '@/app/(tabs)/(today)/_layout';
+import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 
 // The screens run in the real navigator here. react-native-screens remounts a modal whose header
 // appears or disappears, which once sent every choice of category straight back to the list.
@@ -40,13 +43,16 @@ jest.mock('expo-sqlite/kv-store', () => ({
 
 const Empty = () => null;
 const routes = {
-  _layout: RootLayout, index: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
+  _layout: RootLayout, '(tabs)/_layout': TabsLayout,
+  '(tabs)/(today)/_layout': TodayLayout, '(tabs)/(today)/index': Empty,
+  '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Empty,
+  weather: Empty, add: AddRoute, 'edit/[id]': EditRoute, 'garment/[id]': Empty,
   settings: Empty, 'lab/index': Empty, 'lab/capture': Empty, 'lab/item/[id]': Empty,
 };
 
 /** Opens the screen on top of the wardrobe. As the first screen it would not be a modal. */
 async function open(href: Href) {
-  await renderRouter(routes, { initialUrl: '/' });
+  await renderRouter(routes, { initialUrl: '/wardrobe' });
   await act(async () => router.push(href));
   return userEvent.setup();
 }

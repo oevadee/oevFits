@@ -1,8 +1,16 @@
 export { resolveUri } from '@/db/files';
 
 export { exportBackup, type BackupResult } from './backup';
+export { BackupError, type BackupProblem } from './content';
 export type { GarmentFilter } from './filter';
 export { useCategoryCounts, useGarment, useGarments } from './hooks';
+export {
+  discardBackup,
+  inspectBackup,
+  restoreBackup,
+  type BackupPreview,
+  type RestoreResult,
+} from './restore';
 export {
   addGarment,
   deleteGarment,

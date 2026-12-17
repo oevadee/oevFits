@@ -1,0 +1,72 @@
+import type { Garment, Slot } from '@/wardrobe/types';
+import type { DayWeather } from '@/weather/types';
+
+export type OutfitItem = { slot: Slot; garmentId: string };
+
+/** Each part is 0..1 before weighting. */
+export type ScoreBreakdown = {
+  warmth: number;
+  taste: number;
+  colour: number;
+  freshness: number;
+  pattern: number;
+};
+
+export type OutfitPlan = {
+  /** In the order of OUTFIT_SLOTS, one garment per slot. */
+  items: OutfitItem[];
+  /** Weighted, 0..1. */
+  score: number;
+  breakdown: ScoreBreakdown;
+  /** Fills the place kept for clothes that are rarely worn. */
+  rare: boolean;
+};
+
+/** Top to bottom, as outfits are drawn. */
+export const OUTFIT_SLOTS = ['head', 'outer', 'mid', 'base', 'bottom', 'socks', 'shoes'] as const satisfies readonly Slot[];
+
+/** What happened before, as far as the rules care. Dates are YYYY-MM-DD. */
+export type OutfitHistory = {
+  worn: { date: string; garmentIds: string[] }[];
+  /** Offered but not picked. Only a short rest, never a dislike. */
+  passed: { date: string; garmentIds: string[] }[];
+  /** "Not for me". */
+  rejected: { date: string; garmentIds: string[] }[];
+};
+
+export type SuggestInput = {
+  /** Available garments only. */
+  garments: Garment[];
+  weather: DayWeather;
+  history: OutfitHistory;
+  /** 3 to 5. */
+  count: number;
+  /** Learned warmth preference in clo, -0.4..0.4. Stays 0 until ratings exist. */
+  warmthOffset: number;
+  /** Learned liking per garment, 0..1. Missing means no ratings yet. */
+  taste: Record<string, number>;
+  /** Combinations already offered today, so "Show others" brings new ones. */
+  exclude: string[][];
+};
+
+export type SuggestProblem =
+  /** These essential categories have nothing available that fits the season. */
+  | { kind: 'missing'; needs: ('base' | 'bottom' | 'shoes')[] }
+  /** Everything that fits has been offered or worn recently. */
+  | { kind: 'exhausted' };
+
+export type SuggestResult = {
+  /** Best first. May be fewer than asked for. */
+  outfits: OutfitPlan[];
+  /** Why there are fewer than asked for. */
+  problem: SuggestProblem | null;
+  /** Even the warmest clothes are light for this day. The outfits are the warmest there are. */
+  tooLight: boolean;
+};
+
+/** An outfit as stored for a day. */
+export type DayOutfit = OutfitPlan & {
+  id: string;
+  date: string;
+  outcome: 'shown' | 'chosen' | 'rejected';
+};

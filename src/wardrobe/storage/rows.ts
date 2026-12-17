@@ -11,7 +11,6 @@ const DETAIL_COLUMNS = {
   category: 'category',
   seasons: 'seasons',
   warmth: 'warmth',
-  formality: 'formality',
   pattern: 'pattern',
   colors: 'colors',
   rainOk: 'rain_ok',
@@ -40,7 +39,7 @@ function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-function toLevel(value: SqlValue): Level {
+function toLevel(value: unknown): Level {
   return Math.min(5, Math.max(1, Math.round(Number(value)) || 3)) as Level;
 }
 
@@ -65,23 +64,35 @@ function isColor(value: unknown): value is GarmentColor {
 /** Keeps a garment of an unknown category visible, so it can be corrected by hand. */
 const FALLBACK_CATEGORY: Category = 'tshirt';
 
-/** Replaces anything unusable by a safe value, so that one bad row cannot break the list. */
-export function fromRow(row: GarmentRow): Garment {
-  const seasons = toList(row.seasons);
+/** Replaces anything unusable by a safe value, so that one bad field does not cost the garment. */
+export function toDetails(values: Partial<Record<keyof GarmentDetails, unknown>>): GarmentDetails {
+  const { name, seasons, colors, note } = values;
   return {
+    name: typeof name === 'string' ? name : '',
+    category: oneOf(CATEGORIES, values.category, FALLBACK_CATEGORY),
+    seasons: SEASONS.filter((season) => Array.isArray(seasons) && seasons.includes(season)),
+    warmth: toLevel(values.warmth),
+    pattern: oneOf(PATTERNS, values.pattern, 'solid'),
+    colors: (Array.isArray(colors) ? colors : [])
+      .filter(isColor)
+      .map(({ hex, share }) => ({ hex, share })),
+    rainOk: values.rainOk === true,
+    status: oneOf(STATUSES, values.status, 'available'),
+    note: typeof note === 'string' ? note : '',
+  };
+}
+
+export function fromRow(row: GarmentRow): Garment {
+  return {
+    ...toDetails({
+      ...row,
+      seasons: toList(row.seasons),
+      colors: toList(row.colors),
+      rainOk: row.rain_ok === 1,
+    }),
     id: String(row.id),
     createdAt: Number(row.created_at) || 0,
     updatedAt: Number(row.updated_at) || 0,
-    name: String(row.name ?? ''),
-    category: oneOf(CATEGORIES, row.category, FALLBACK_CATEGORY),
-    seasons: SEASONS.filter((season) => seasons.includes(season)),
-    warmth: toLevel(row.warmth),
-    formality: toLevel(row.formality),
-    pattern: oneOf(PATTERNS, row.pattern, 'other'),
-    colors: toList(row.colors).filter(isColor).map(({ hex, share }) => ({ hex, share })),
-    rainOk: row.rain_ok === 1,
-    status: oneOf(STATUSES, row.status, 'available'),
-    note: String(row.note ?? ''),
     photo: {
       cutoutPath: String(row.cutout_path),
       thumbnailPath: String(row.thumbnail_path),
@@ -130,6 +141,46 @@ export async function updateDetails(
     [now, ...values.map((v) => v.value), id],
   );
   return changes > 0;
+}
+
+/** Saves a garment from a backup with its own times, over an older one or a deleted one. */
+export async function upsertGarment(db: SqlDb, garment: Garment): Promise<void> {
+  const { id, createdAt, updatedAt } = garment;
+  const details = DETAILS.map((key) => DETAIL_COLUMNS[key]);
+  const columns = ['id', 'created_at', 'updated_at', ...details];
+  await db.runAsync(
+    `INSERT INTO garments (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})
+     ON CONFLICT (id) DO UPDATE SET deleted_at = NULL,
+       ${['updated_at', ...details].map((c) => `${c} = excluded.${c}`).join(', ')}
+     WHERE excluded.updated_at > garments.updated_at`,
+    [id, createdAt, updatedAt, ...DETAILS.map((key) => toSql(garment[key]))],
+  );
+}
+
+/** What a restore must know about a garment, also when it has been deleted. */
+export type GarmentState = {
+  /** Deleting counts as a change. */
+  updatedAt: number;
+  deleted: boolean;
+  photo: Pick<GarmentPhoto, 'cutoutPath' | 'thumbnailPath' | 'originalPath'> | null;
+};
+
+export async function selectState(db: SqlDb, id: string): Promise<GarmentState | null> {
+  const row = await db.getFirstAsync<Record<string, SqlValue>>(
+    `SELECT g.updated_at, g.deleted_at, p.cutout_path, p.thumbnail_path, p.original_path
+     FROM garments g LEFT JOIN garment_photos p ON p.garment_id = g.id AND p.deleted_at IS NULL
+     WHERE g.id = ?`,
+    [id],
+  );
+  return row && {
+    updatedAt: Math.max(Number(row.updated_at), Number(row.deleted_at)),
+    deleted: row.deleted_at !== null,
+    photo: row.cutout_path === null ? null : {
+      cutoutPath: String(row.cutout_path),
+      thumbnailPath: String(row.thumbnail_path),
+      originalPath: String(row.original_path),
+    },
+  };
 }
 
 /** Marks the current photo as deleted and returns its id. */

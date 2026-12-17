@@ -1,9 +1,10 @@
-import { extractColors, render, zipDirectory } from '../api';
+import { extractColors, render, unzip, zipDirectory } from '../api';
 
 const mockNative = {
   render: jest.fn(async () => ({})),
   extractColors: jest.fn(async () => []),
   zipDirectory: jest.fn(async () => ({})),
+  unzip: jest.fn(async () => ({})),
 };
 jest.mock('../GarmentCutoutModule', () => ({
   __esModule: true,
@@ -28,4 +29,9 @@ test('extractColors asks for three colours and refuses counts that would crash S
 test('zipDirectory passes its arguments on', async () => {
   await zipDirectory('file:///wardrobe/', 'backup.zip');
   expect(mockNative.zipDirectory).toHaveBeenCalledWith('file:///wardrobe/', 'backup.zip');
+});
+
+test('unzip passes its arguments on', async () => {
+  await unzip('file:///backup.zip', 'restore');
+  expect(mockNative.unzip).toHaveBeenCalledWith('file:///backup.zip', 'restore');
 });

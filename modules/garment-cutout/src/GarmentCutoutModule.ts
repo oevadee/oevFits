@@ -6,6 +6,7 @@ import type {
   ExtractedColor,
   RenderOptions,
   RenderResult,
+  UnzipResult,
   ZipResult,
 } from './GarmentCutout.types';
 
@@ -17,6 +18,7 @@ declare class GarmentCutoutModule extends NativeModule<{}> {
   inspectAlpha(uri: string): Promise<AlphaReport>;
   extractColors(uri: string, maxColors: number): Promise<ExtractedColor[]>;
   zipDirectory(directoryUri: string, fileName: string): Promise<ZipResult>;
+  unzip(uri: string, directoryName: string): Promise<UnzipResult>;
   release(sessionId: string): Promise<void>;
 }
 

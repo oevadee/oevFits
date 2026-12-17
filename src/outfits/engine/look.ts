@@ -1,0 +1,25 @@
+import { CATEGORY_INFO } from '@/wardrobe/categories';
+import type { Category } from '@/wardrobe/types';
+
+/** Whatever lies over the base covers it, so nobody sees which T-shirt it is. */
+export const coversBase = (category: Category): boolean => CATEGORY_INFO[category].slot === 'mid';
+
+/**
+ * The garments that make two outfits look different: not socks or headwear, and not a covered base.
+ * An id without a known category stays in.
+ */
+export function lookIds(ids: readonly string[], categoryOf: (id: string) => Category | undefined): string[] {
+  const covered = ids.some((id) => {
+    const category = categoryOf(id);
+    return category !== undefined && coversBase(category);
+  });
+  return ids.filter((id) => {
+    const category = categoryOf(id);
+    if (category === undefined) return true;
+    const { slot } = CATEGORY_INFO[category];
+    return slot !== 'socks' && slot !== 'head' && !(slot === 'base' && covered);
+  });
+}
+
+export const lookKey = (ids: readonly string[], categoryOf: (id: string) => Category | undefined): string =>
+  lookIds(ids, categoryOf).sort().join(' ');

@@ -35,6 +35,7 @@ export const GuideOutline = memo(function GuideOutline({ category, width, height
 
   const second =
     outline.shift === undefined ? `translate(${outline.width} 0) scale(-1 1)` : `translate(${outline.shift} 0)`;
+  const parts = outline.whole ? [''] : ['', second];
 
   // The dark casing keeps the light line visible over white sheets. It goes below every line,
   // also below the other half's, so that it never cuts one.
@@ -48,7 +49,7 @@ export const GuideOutline = memo(function GuideOutline({ category, width, height
       <G transform={`translate(${left} ${top}) scale(${scale})`}>
         {layers.map(({ key, stroke, opacity, extra }) => (
           <G key={key} stroke={stroke} opacity={opacity} fill="none" strokeLinecap="round" strokeLinejoin="round">
-            {['', second].map((transform) => (
+            {parts.map((transform) => (
               <G key={transform} transform={transform || undefined}>
                 {outline.detail ? <Path d={outline.detail} strokeWidth={(DETAIL_WIDTH + extra) * weight} /> : null}
                 <Path d={outline.shape} strokeWidth={(SHAPE_WIDTH + extra) * weight} />
