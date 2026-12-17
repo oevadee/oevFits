@@ -2,12 +2,13 @@
 
 A personal iPhone wardrobe app: photograph your clothes, get daily outfit suggestions, rate what you wore.
 
-It works offline; only the forecast needs the internet. What it does now:
+It works offline; only the forecast and the optional cloud sync need the internet. What it does now:
 
 - **Today**: three to five outfits that fit the weather, with one sentence on why. Wear one, turn one down, or ask for others.
 - **Wardrobe**: a guided camera with an outline per category, browsing and swiping by category, and editing.
 - **History**: every day you wore an outfit, with the weather and your rating.
 - **Backup**: export everything to one file, and restore it on this or another iPhone.
+- **Cloud sync**: keeps a copy in your own Supabase project, so a new phone gets everything back. Optional.
 
 ## What you need
 
@@ -41,7 +42,7 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 1. Pick a category and line the garment up with the outline.
 2. Use a plain surface in a contrasting colour, in even light, shooting straight down.
 3. Tap **Save and add another** to stay in the same category.
-4. Go to **Settings > Export backup** after every batch. Until cloud sync arrives, the phone holds the only copy. **Restore from backup** in the same place brings it back and deletes nothing.
+4. Go to **Settings > Export backup** after every batch. Without [cloud sync](#cloud-sync) the phone holds the only copy. **Restore from backup** in the same place brings it back and deletes nothing.
 
 ## Get outfits for the day
 
@@ -58,6 +59,18 @@ A look you wore rests for 14 days when there is enough else to wear. Weather dat
 3. Turn on reminders in **Settings > Reminders**: one in the morning, and one in the evening on days you have not rated. Both are off at first, and nothing is sent over the internet.
 
 From your ratings the app learns which garments you like, which ones you like together, and how warmly you need to dress. It uses this for the next outfits it makes. Outfits already shown today stay.
+
+## Cloud sync
+
+Without these steps the app works the same, and shows nothing about sync.
+
+1. Create a free project at [supabase.com](https://supabase.com/) and run the files in `supabase/migrations` in its **SQL Editor**, oldest first.
+2. Under **Authentication**, turn off new sign-ups. Then go to **Users > Add user**, enter your email and a password, and tick **Auto Confirm User**.
+3. Copy `.env.example` to `.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
+4. Rebuild with `npm run ios:release`. Do this after every change to `.env.local`.
+5. In the app, go to **Settings > Cloud sync** and sign in.
+
+A free project pauses after about a week without use. Nothing is lost on the phone: resume the project at supabase.com, then tap **Sync now**.
 
 ## Good to know
 
