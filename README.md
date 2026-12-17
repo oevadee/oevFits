@@ -2,7 +2,13 @@
 
 A personal iPhone wardrobe app: photograph your clothes, get daily outfit suggestions, rate what you wore.
 
-**Current stage: phase 1.** A fully offline wardrobe: a guided camera with an outline per category, browsing and swiping by category, editing, and a backup export. Daily outfit suggestions come next.
+It works offline; only the forecast needs the internet. What it does now:
+
+- **Today**: three to five outfits that fit the weather, with one sentence on why. Wear one, turn one down, or ask for others.
+- **Wardrobe**: a guided camera with an outline per category, browsing and swiping by category, and editing.
+- **Backup**: export everything to one file, and restore it on this or another iPhone.
+
+Rating what you wore comes next.
 
 ## What you need
 
@@ -36,9 +42,19 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 1. Pick a category and line the garment up with the outline.
 2. Use a plain surface in a contrasting colour, in even light, shooting straight down.
 3. Tap **Save and add another** to stay in the same category.
-4. Go to **Settings > Export backup** after every batch. Until cloud sync arrives, the phone holds the only copy. The app cannot restore a backup yet.
+4. Go to **Settings > Export backup** after every batch. Until cloud sync arrives, the phone holds the only copy. **Restore from backup** in the same place brings it back and deletes nothing.
 
-The phase 0 test screens are still there, under **Settings > Cutout lab**.
+## Get outfits for the day
+
+1. Add at least one T-shirt, one pair of pants and one pair of shoes. Layers make cold days possible.
+2. On **Today**, choose **Use the forecast** and pick your city or your rough location. Or say how it feels outside.
+3. Swipe, then tap **Wear this**. **Not for me** means that look never comes back.
+
+A look you wore rests for 14 days when there is enough else to wear. Weather data comes from [Open-Meteo](https://open-meteo.com/).
+
+## Good to know
+
+The background removal test screens are under **Settings > Cutout lab**.
 
 Background removal does not run in the iOS simulator. The simulator uses a stand-in shape so you can still work on screens.
 
