@@ -3,7 +3,7 @@ import type { Slot } from '@/wardrobe/types';
 
 import { OUTFIT_SLOTS, type OutfitPlan, type SuggestInput, type SuggestProblem, type SuggestResult } from '../types';
 import { lookIds, lookKey } from './look';
-import { daysBetween, headwearAllowed, inSeason, shortsAllowed } from './rules';
+import { daysBetween, headwearAllowed, inSeason, isDetail, isFreezing, layersFor, shortsAllowed } from './rules';
 import { breakdownOf, toPiece, warmthScore, weighted, type Combo, type Piece } from './score';
 import { isEnough, MAX_OVER, MAX_UNDER, NEAR_LIMIT, targetClo } from './warmth';
 
@@ -49,7 +49,9 @@ type Candidate = {
 /** 2 added today and not offered yet, 1 only not offered yet, 0 offered today. All 0 for the first outfits of a day. */
 type Novelty = (piece: Piece | null) => 0 | 1 | 2;
 type Window = { low: number; high: number; tooLight: boolean };
-type Target = { clo: number; wet: boolean };
+type Layers = { mid: boolean; outer: boolean };
+/** `needs`: the layers that every outfit has today. */
+type Target = { clo: number; wet: boolean; needs: Layers };
 
 /** Picks outfits for one day. Deterministic: the same input always gives the same outfits. */
 export function suggest(input: SuggestInput): SuggestResult {
@@ -167,14 +169,16 @@ const newest = ({ base, mid, outer, bottom, shoes }: Combo, novelty: Novelty): n
 
 function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const { weather } = input;
-  const target: Target = { clo: targetClo(weather.feelsDay, input.warmthOffset), wet: weather.wet };
+  const cold = layersFor(weather);
+  const needs = { mid: cold.mid && all.mid.length > 0, outer: cold.outer && all.outer.length > 0 };
+  const target: Target = { clo: targetClo(weather.feelsDay, input.warmthOffset), wet: weather.wet, needs };
   const pools: Pools = { ...all };
   const novelty = noveltyOf(input, new Set(input.exclude.flat()));
   for (const slot of ['base', 'mid', 'outer', 'bottom', 'shoes'] as const) {
     pools[slot] = narrow(all[slot], POOL[slot] * scale, weather.wet, novelty);
   }
   const beam = BEAM * scale;
-  const cores = combineCores(pools);
+  const cores = combineCores(pools, needs);
   const extras = warmestExtras(pools);
   const window = findWindow(cores, pools.shoes, extras, target);
   if (!window) return { outfits: [], tooLight: false, narrowed: false, possible: false, rejected: false };
@@ -183,17 +187,18 @@ function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const narrowed = cut || (['base', 'mid', 'outer', 'bottom', 'shoes'] as const).some(
     (slot) => pools[slot].length < all[slot].length,
   );
-  return { outfits: dress(chosen, pools, window, target), tooLight: window.tooLight, narrowed, possible: true, rejected };
+  const tooLight = window.tooLight || (isFreezing(weather) && !needs.mid);
+  return { outfits: dress(chosen, pools, window, target), tooLight, narrowed, possible: true, rejected };
 }
 
 type Core = { combo: Combo; clo: number };
 
 /** Everything but shoes, socks and headwear. */
-function combineCores(pools: Pools): Core[] {
+function combineCores(pools: Pools, needs: Layers): Core[] {
   const cores: Core[] = [];
   for (const base of pools.base) {
-    for (const mid of [null, ...pools.mid]) {
-      for (const outer of [null, ...pools.outer]) {
+    for (const mid of needs.mid ? pools.mid : [null, ...pools.mid]) {
+      for (const outer of needs.outer ? pools.outer : [null, ...pools.outer]) {
         if (!base.inSeason && !mid && !outer) continue;
         const top = base.clo + (mid?.clo ?? 0) + (outer?.clo ?? 0);
         for (const bottom of pools.bottom) {
@@ -220,8 +225,8 @@ function warmestExtras(pools: Pools): (bottom: Piece) => number {
 
 /** Whether the outfit would do without its mid or outer layer. A rain jacket has another reason. */
 function hasNeedlessLayer({ mid, outer }: Combo, clo: number, target: Target): boolean {
-  if (mid && isEnough(clo - mid.clo, target.clo)) return true;
-  return outer !== null && !(target.wet && outer.garment.rainOk) && isEnough(clo - outer.clo, target.clo);
+  if (mid && !target.needs.mid && isEnough(clo - mid.clo, target.clo)) return true;
+  return outer !== null && !target.needs.outer && !(target.wet && outer.garment.rainOk) && isEnough(clo - outer.clo, target.clo);
 }
 
 /** How warm outfits may be today, given what there is to wear. Null when every layer is too much. */
@@ -267,7 +272,8 @@ function rankCandidates(
   const keyOf = (ids: readonly string[]) => lookKey(ids, categoryOf);
   const never = new Set(history.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
   const offered = new Set(exclude.map(keyOf));
-  const offeredIds = new Set(exclude.flat());
+  const details = new Set(garments.filter(isDetail).map(({ id }) => id));
+  const offeredCores = new Set(exclude.map((ids) => ids.filter((id) => !details.has(id)).sort().join(' ')));
   let rejected = false;
   // On a day with a choice, the others were not turned down: only one can be worn.
   const chosenDays = new Set(history.worn.map(({ date }) => date));
@@ -321,8 +327,8 @@ function rankCandidates(
         const full = { ...combo, shoes };
         const look = lookIds(coreIds(full), categoryOf);
         const key = [...look].sort().join(' ');
-        // A T-shirt nobody has seen today is worth showing, also under the same hoodie.
-        if (offered.has(key) && offeredIds.has(combo.base.garment.id)) continue;
+        // The same look with another T-shirt underneath may follow, once there is no other look.
+        if (offered.has(key) && offeredCores.has(coreIds(full).sort().join(' '))) continue;
         if (never.has(key)) {
           rejected = true;
           continue;

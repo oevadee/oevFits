@@ -21,7 +21,7 @@ type Props = {
   onOpen: (garment: Garment) => void;
   onWear: (outfit: DayOutfit) => void;
   onReject: (outfit: DayOutfit) => void;
-  /** Resolves to the ids of the outfits it added, or null when it could not look. */
+  /** Brings another set. Resolves to its ids, none when there are no others, or null when it could not look. */
   onMore: () => Promise<string[] | null>;
 };
 
@@ -35,8 +35,10 @@ export function OutfitPager({
   // list, and after one has left it, `index` says which page is on screen.
   const [shown, setShown] = useState({ id: outfits[0]!.id, index: 0 });
   const [nothingNew, setNothingNew] = useState(false);
+  /** While another set is on its way, which starts from its first page. */
+  const [renewing, setRenewing] = useState(false);
   const found = outfits.findIndex(({ id }) => id === shown.id);
-  const index = found >= 0 ? found : Math.min(shown.index, outfits.length - 1);
+  const index = found >= 0 ? found : renewing ? 0 : Math.min(shown.index, outfits.length - 1);
   const outfit = outfits[index]!;
   const sentence = sentenceOf(outfit, index);
 
@@ -58,11 +60,12 @@ export function OutfitPager({
     if (page !== index) show(page);
   };
   const more = async () => {
+    setRenewing(true);
     const added = await onMore();
+    setRenewing(false);
     setNothingNew(added?.length === 0);
     const first = added?.[0];
-    // Keeps the current page until the list has the new one.
-    if (first !== undefined) setShown({ id: first, index });
+    if (first !== undefined) setShown({ id: first, index: 0 });
   };
 
   return (

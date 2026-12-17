@@ -29,6 +29,18 @@ export function inSeason({ seasons }: Pick<Garment, 'seasons'>, { date, feelsDay
   return seasons.length === 0 || seasons.some((season) => now.includes(season));
 }
 
+/**
+ * A thick jacket over a T-shirt adds up to enough on paper, but nobody is warm in that in winter.
+ * So in the cold there is a layer in between, and a jacket on top, as long as there is one to wear.
+ */
+export const layersFor = ({ feelsDay }: DayWeather): { mid: boolean; outer: boolean } => ({
+  mid: feelsDay < 10,
+  outer: feelsDay < 8,
+});
+
+/** Without a layer in between, every outfit is light on such a day. */
+export const isFreezing = ({ feelsDay }: DayWeather): boolean => feelsDay < 5;
+
 export const shortsAllowed = ({ feelsHigh }: DayWeather): boolean => feelsHigh >= 18;
 
 export function headwearAllowed({ category }: Pick<Garment, 'category'>, { feelsDay, wet }: DayWeather): boolean {

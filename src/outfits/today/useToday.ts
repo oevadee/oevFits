@@ -96,7 +96,7 @@ export function useToday() {
       if (garmentsError !== null) reloadGarments();
       else void run('fill');
     },
-    showOthers: () => act(() => run('more')),
+    showOthers: () => act(() => run('others')),
     startAgain: () => act(() => run('restart')),
     wear: (outfit: DayOutfit) => act(() => chooseOutfit(outfit.id, weather)),
     change: () => act(() => undoChoice(date)),
