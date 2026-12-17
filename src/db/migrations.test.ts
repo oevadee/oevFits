@@ -23,18 +23,39 @@ it('never changes the step that is already on the phone', () => {
   );
 });
 
-it('keeps every row when a version 1 database is upgraded', async () => {
-  await migrate(db, MIGRATIONS.slice(0, 1));
-  expect(await version()).toBe(1);
+it('drops only the cutout lab when a version 4 database is upgraded', async () => {
+  await migrate(db, MIGRATIONS.slice(0, 4));
+  expect(await version()).toBe(4);
   await db.execAsync(LAB_ROW);
   await db.execAsync("INSERT INTO meta VALUES ('launchCount', '7'), ('documentUri', 'file:///A/')");
-  const before = { items: await all('lab_items'), meta: await all('meta') };
-  expect(before.items).toHaveLength(1);
+  await db.execAsync(`
+    INSERT INTO garments VALUES
+      ('g1', 1, 2, NULL, 'Bluza', 'hoodie', '["winter"]', 4, 'solid', '[{"hex":"#112233","share":1}]', 0, 'available', 'ciepła'),
+      ('g2', 3, 4, 5, '', 'shoes', '[]', 2, 'graphic', '[]', 1, 'archived', '');
+    INSERT INTO garment_photos VALUES
+      ('p1', 'g1', 1, 1, NULL, 'garments/g1/p1/cutout.webp', 'garments/g1/p1/thumbnail.png', 'garments/g1/p1/original.jpg', 9, 12);
+    INSERT INTO outfits VALUES ('o1', 1, 2, NULL, '2026-12-16', 0, 'chosen', 0.7, '{"warmth":1}', 0);
+    INSERT INTO outfit_items VALUES ('o1', 'mid', 'g1'), ('o1', 'shoes', 'g2');
+    INSERT INTO wears VALUES ('w1', 1, 2, NULL, '2026-12-16', 'o1', '{"code":3}');
+    INSERT INTO weather_cache VALUES ('2026-12-17', 'Warszawa', 9, '{"code":3}');`);
+  const tables = ['garments', 'garment_photos', 'outfits', 'outfit_items', 'wears', 'weather_cache'];
+  const rows = async () => Object.fromEntries(await Promise.all(tables.map(async (t) => [t, await all(t)])));
+  const before = await rows();
+  expect(before.garments).toHaveLength(2);
 
   await migrate(db);
 
   expect(await version()).toBe(MIGRATIONS.length);
-  expect({ items: await all('lab_items'), meta: await all('meta') }).toEqual(before);
+  expect(await rows()).toEqual(before);
+  expect(await all('ratings')).toEqual([]);
+  await expect(all('lab_items')).rejects.toThrow('no such table');
+});
+
+it('upgrades a version 1 database', async () => {
+  await migrate(db, MIGRATIONS.slice(0, 1));
+  await db.execAsync(LAB_ROW);
+  await migrate(db);
+  expect(await version()).toBe(MIGRATIONS.length);
   expect(await all('garments')).toEqual([]);
 });
 
@@ -60,19 +81,19 @@ it('creates the tables of a new database', async () => {
     [],
   );
   expect(tables.map((t) => t.name)).toEqual([
-    'garment_photos', 'garments', 'lab_items', 'meta', 'outfit_items', 'outfits', 'wears', 'weather_cache',
+    'garment_photos', 'garments', 'outfit_items', 'outfits', 'ratings', 'wears', 'weather_cache',
   ]);
   expect(await version()).toBe(MIGRATIONS.length);
 });
 
 it('runs only new steps, and each one once', async () => {
   await migrate(db);
-  await db.execAsync(LAB_ROW);
-  const next = [...MIGRATIONS, 'ALTER TABLE lab_items ADD COLUMN extra TEXT'];
+  await db.execAsync("INSERT INTO weather_cache VALUES ('2026-12-17', '', 9, '{}')");
+  const next = [...MIGRATIONS, 'ALTER TABLE weather_cache ADD COLUMN extra TEXT'];
   await migrate(db, next);
   await migrate(db, next);
   expect(await version()).toBe(MIGRATIONS.length + 1);
-  expect(await all('lab_items')).toHaveLength(1);
+  expect(await all('weather_cache')).toHaveLength(1);
 });
 
 it('rolls a failing step back completely', async () => {
