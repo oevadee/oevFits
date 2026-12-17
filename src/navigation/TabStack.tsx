@@ -1,8 +1,10 @@
 import { Stack, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { minTouch, useTheme } from '@/theme';
+import { useSyncStatus } from '@/sync';
+import { needsOwner } from '@/sync/ui/words';
+import { minTouch, radius, useTheme } from '@/theme';
 
 import { useHeaderOptions } from './headerOptions';
 
@@ -18,15 +20,17 @@ export function TabStack({ title }: { title: string }) {
 function SettingsButton() {
   const { colors } = useTheme();
   const router = useRouter();
+  const attention = needsOwner(useSyncStatus(), Date.now());
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Settings"
+      accessibilityLabel={attention ? 'Settings, cloud sync needs you' : 'Settings'}
       accessibilityState={{ disabled: false }}
       onPress={() => router.push('/settings')}
       style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
     >
       <Image source="sf:gearshape" tintColor={colors.accent} style={styles.icon} />
+      {attention ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
     </Pressable>
   );
 }
@@ -39,5 +43,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
+  dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: radius.full },
   icon: { width: 24, height: 24 },
 });
