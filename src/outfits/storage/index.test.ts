@@ -181,3 +181,18 @@ it('makes every change newer than what it changes, also after the clock was set 
   await storage.saveDayOutfits(DAY, [], 'replace');
   expect(await versions()).toContainEqual({ id: a, at: 9000000000005 });
 });
+
+it('remembers everything offered on a day for "Show others", in order, also what was replaced', async () => {
+  await save(DAY, 'a', 'b');
+  await storage.saveDayOutfits(DAY, [plan('c')], 'replace');
+  await storage.saveDayOutfits(DAY, [plan('a')], 'replace');
+  await storage.saveDayOutfits('2026-12-18', [plan('d')], 'replace');
+  const names = async () => (await storage.getOffered(DAY)).map((ids) => ids[0]);
+  expect(await names()).toEqual(['a', 'b', 'c', 'a']);
+  const [last] = await storage.getDayOutfits(DAY);
+  await storage.rejectOutfit(last!.id);
+  expect(await names()).toEqual(['a', 'b', 'c']);
+  // What cannot be worn any more does not count.
+  await deleteGarment('b');
+  expect(await names()).toEqual(['a', 'c']);
+});

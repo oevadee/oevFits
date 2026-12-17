@@ -9,5 +9,6 @@ iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 17+. Offline first.
 - Colours come from `useTheme()`. Never hard-code one in a screen. Dark is the default theme.
 - Never change `headerShown` on a modal after it opens: that remounts the screen and loses its state. Use `StepHeader`. Cover new modal flows in `src/navigation/modals.test.tsx`, which runs the real navigator.
 - Store file paths relative to the document directory. The app's folder moves on reinstall.
+- "Show others" must reach every combination of the clothes there are before one comes back. Two outfits are the same only when every garment is, headwear and socks included. `src/outfits/today/__tests__/everyCombination.test.ts` guards this: never loosen it, and add each new slot or rule to it.
 - Name branches after what they deliver, with a type: `feat/daily-outfits`, `fix/camera-rotation`. No phase numbers.
 - Before finishing: `npm run typecheck && npm test`.
