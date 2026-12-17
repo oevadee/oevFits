@@ -19,6 +19,8 @@ const LIGHT_CLO = 0.25;
 const PASSED_PENALTY = 0.1;
 const WORN_PENALTY = 1;
 const NOT_RAINPROOF_PENALTY = 0.1;
+/** Keeps clothes that were not offered yet from being cut in a large wardrobe. */
+const NOVELTY_BONUS = 0.05;
 /** Only call something rarely worn once there is a history to compare with. */
 const RARE_MIN_HISTORY = 5;
 const RARE_MIN_OWNED_DAYS = 14;
@@ -44,6 +46,8 @@ type Candidate = {
   rank: number;
   overlap: number;
 };
+/** 2 added today and not offered yet, 1 only not offered yet, 0 offered today. All 0 for the first outfits of a day. */
+type Novelty = (piece: Piece | null) => 0 | 1 | 2;
 type Window = { low: number; high: number; tooLight: boolean };
 type Target = { clo: number; wet: boolean };
 
@@ -127,10 +131,11 @@ const isRainproof = ({ garment }: Piece): boolean => garment.rainOk;
 const missing = (pools: Pools) => (['base', 'bottom', 'shoes'] as const).filter((slot) => pools[slot].length === 0);
 
 /** The most promising garments of a slot, with all levels of warmth and one rarely worn. */
-function narrow(pieces: Piece[], limit: number, wet: boolean): Piece[] {
+function narrow(pieces: Piece[], limit: number, wet: boolean, novelty: Novelty): Piece[] {
   if (pieces.length <= limit) return pieces;
   const merit = (piece: Piece) =>
-    piece.taste * 0.3 + piece.freshness * 0.1 - (piece.busy ? 0.02 : 0) + (wet && piece.garment.rainOk ? 0.1 : 0);
+    piece.taste * 0.3 + piece.freshness * 0.1 - (piece.busy ? 0.02 : 0) + (wet && piece.garment.rainOk ? 0.1 : 0) +
+    novelty(piece);
   const sorted = pieces.map((piece) => ({ piece, merit: merit(piece) })).sort((a, b) => b.merit - a.merit);
   const kept = new Set<Piece>();
   const levels = new Set<string>();
@@ -149,19 +154,31 @@ function narrow(pieces: Piece[], limit: number, wet: boolean): Piece[] {
   return pieces.filter((piece) => kept.has(piece));
 }
 
+function noveltyOf({ exclude, added = [] }: SuggestInput, offered: ReadonlySet<string>): Novelty {
+  const isAdded = new Set(added);
+  return (piece) => {
+    if (exclude.length === 0 || !piece || offered.has(piece.garment.id)) return 0;
+    return isAdded.has(piece.garment.id) ? 2 : 1;
+  };
+}
+
+const newest = ({ base, mid, outer, bottom, shoes }: Combo, novelty: Novelty): number =>
+  Math.max(novelty(base), novelty(mid), novelty(outer), novelty(bottom), novelty(shoes));
+
 function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const { weather } = input;
   const target: Target = { clo: targetClo(weather.feelsDay, input.warmthOffset), wet: weather.wet };
   const pools: Pools = { ...all };
+  const novelty = noveltyOf(input, new Set(input.exclude.flat()));
   for (const slot of ['base', 'mid', 'outer', 'bottom', 'shoes'] as const) {
-    pools[slot] = narrow(all[slot], POOL[slot] * scale, weather.wet);
+    pools[slot] = narrow(all[slot], POOL[slot] * scale, weather.wet, novelty);
   }
   const beam = BEAM * scale;
   const cores = combineCores(pools);
   const extras = warmestExtras(pools);
   const window = findWindow(cores, pools.shoes, extras, target);
   if (!window) return { outfits: [], tooLight: false, narrowed: false, possible: false, rejected: false };
-  const { candidates, cut, rejected } = rankCandidates(input, pools, cores, extras, window, target, beam);
+  const { candidates, cut, rejected } = rankCandidates(input, pools, cores, extras, window, target, beam, novelty);
   const chosen = select(candidates, count, input);
   const narrowed = cut || (['base', 'mid', 'outer', 'bottom', 'shoes'] as const).some(
     (slot) => pools[slot].length < all[slot].length,
@@ -243,12 +260,14 @@ function rankCandidates(
   window: Window,
   target: Target,
   beam: number,
+  novelty: Novelty,
 ): { candidates: Candidate[]; cut: boolean; rejected: boolean } {
   const categories = new Map(garments.map(({ id, category }) => [id, category]));
   const categoryOf = (id: string) => categories.get(id);
   const keyOf = (ids: readonly string[]) => lookKey(ids, categoryOf);
   const never = new Set(history.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
   const offered = new Set(exclude.map(keyOf));
+  const offeredIds = new Set(exclude.flat());
   let rejected = false;
   // On a day with a choice, the others were not turned down: only one can be worn.
   const chosenDays = new Set(history.worn.map(({ date }) => date));
@@ -288,7 +307,10 @@ function rankCandidates(
   const fresh: Candidate[] = [];
   const recent: Candidate[] = [];
   for (const list of fitting.values()) {
-    if (total > beam) list.sort((a, b) => b.rank - a.rank);
+    if (total > beam) {
+      const order = ({ core, rank }: (typeof list)[number]) => rank + NOVELTY_BONUS * newest(core.combo, novelty);
+      list.sort((a, b) => order(b) - order(a));
+    }
     const end = total > beam ? Math.min(share, list.length) : list.length;
     for (let i = 0; i < end; i++) {
       const { combo, clo } = list[i]!.core;
@@ -299,7 +321,8 @@ function rankCandidates(
         const full = { ...combo, shoes };
         const look = lookIds(coreIds(full), categoryOf);
         const key = [...look].sort().join(' ');
-        if (offered.has(key)) continue;
+        // A T-shirt nobody has seen today is worth showing, also under the same hoodie.
+        if (offered.has(key) && offeredIds.has(combo.base.garment.id)) continue;
         if (never.has(key)) {
           rejected = true;
           continue;
@@ -326,7 +349,7 @@ function rankCandidates(
   }
   const everything = [...fresh, ...recent];
   judgeFit(everything);
-  const looks = new Set(fresh.filter(({ fit }) => fit === 0).map(({ key }) => key)).size;
+  const looks = new Set(fresh.filter(({ fit, key }) => fit === 0 && !offered.has(key)).map(({ key }) => key)).size;
   // Better something worn lately than something new that does not suit the day.
   const wornToo = looks < MIN_FRESH || (looks < count && fresh.some(({ fit }) => fit > 0));
   return { candidates: wornToo ? everything : fresh, cut: total > beam, rejected };
@@ -356,7 +379,8 @@ const isRare = ({ base, mid, outer, bottom }: Combo): boolean =>
   base.rare || bottom.rare || mid?.rare === true || outer?.rare === true;
 
 /** One at a time: the best that is not too much like what was already picked or offered. */
-function select(candidates: Candidate[], count: number, { exclude, garments }: SuggestInput): Candidate[] {
+function select(candidates: Candidate[], count: number, input: SuggestInput): Candidate[] {
+  const { exclude, garments } = input;
   const avoid = (others: ReadonlySet<string>) => {
     for (const candidate of candidates) {
       candidate.overlap = Math.max(candidate.overlap, jaccard(candidate.look, others));
@@ -368,7 +392,9 @@ function select(candidates: Candidate[], count: number, { exclude, garments }: S
 
   let left = candidates;
   const usedBases = new Set<string>();
-  const usedLooks = new Set<string>();
+  const usedLooks = new Set(exclude.map((ids) => lookKey(ids, (id) => categories.get(id))));
+  const offered = new Set(exclude.flat());
+  const novelty = noveltyOf(input, offered);
   const chosen: Candidate[] = [];
   while (chosen.length < count && left.length > 0) {
     // The same look with another T-shirt underneath is better than nothing, but only just.
@@ -377,6 +403,9 @@ function select(candidates: Candidate[], count: number, { exclude, garments }: S
     const order = ({ fit, tier }: Candidate) => fit * 3 + tier;
     const first = choices.reduce((least, choice) => Math.min(least, order(choice)), Infinity);
     choices = choices.filter((choice) => order(choice) === first);
+    // "Show others" starts with clothes that were added today, then with others not offered yet.
+    const level = choices.reduce((most, { combo }) => Math.max(most, newest(combo, novelty)), 0);
+    choices = choices.filter(({ combo }) => newest(combo, novelty) === level);
     choices = prefer(choices, ({ combo }) => !usedBases.has(combo.base.garment.id));
     // The last place is for something rarely worn, unless that is in already.
     if (count >= 3 && chosen.length === count - 1 && !chosen.some(({ combo }) => isRare(combo))) {
@@ -389,6 +418,7 @@ function select(candidates: Candidate[], count: number, { exclude, garments }: S
     left = left.filter((candidate) => candidate !== best);
     usedBases.add(best.combo.base.garment.id);
     usedLooks.add(best.key);
+    for (const id of coreIds(best.combo)) offered.add(id);
     avoid(new Set(best.look));
   }
   return chosen;

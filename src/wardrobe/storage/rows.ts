@@ -1,5 +1,6 @@
 import type { SqlDb, SqlValue } from '@/db/sql';
 
+import { seasonsFor } from '../categories';
 import {
   CATEGORIES, PATTERNS, SEASONS, STATUSES,
   type Category, type Garment, type GarmentColor, type GarmentDetails, type GarmentPhoto,
@@ -67,10 +68,11 @@ const FALLBACK_CATEGORY: Category = 'tshirt';
 /** Replaces anything unusable by a safe value, so that one bad field does not cost the garment. */
 export function toDetails(values: Partial<Record<keyof GarmentDetails, unknown>>): GarmentDetails {
   const { name, seasons, colors, note } = values;
+  const category = oneOf(CATEGORIES, values.category, FALLBACK_CATEGORY);
   return {
     name: typeof name === 'string' ? name : '',
-    category: oneOf(CATEGORIES, values.category, FALLBACK_CATEGORY),
-    seasons: SEASONS.filter((season) => Array.isArray(seasons) && seasons.includes(season)),
+    category,
+    seasons: seasonsFor(category, SEASONS.filter((season) => Array.isArray(seasons) && seasons.includes(season))),
     warmth: toLevel(values.warmth),
     pattern: oneOf(PATTERNS, values.pattern, 'solid'),
     colors: (Array.isArray(colors) ? colors : [])

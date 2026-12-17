@@ -4,7 +4,7 @@ import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-
 import { Button, Text } from '@/components';
 import { radius, spacing, type, useTheme } from '@/theme';
 
-import { CATEGORY_INFO } from '../categories';
+import { CATEGORY_INFO, isAllYear } from '../categories';
 import { CATEGORIES, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
 import { Choices } from './Choices';
 import { ColorList } from './ColorList';
@@ -78,16 +78,18 @@ export function GarmentForm({ value, onChange, onResetColors, disabled = false }
         />
       </Field>
 
-      <Field title="Seasons">
-        <Choices
-          label="Season"
-          options={SEASONS}
-          labels={SEASON_LABELS}
-          selected={value.seasons}
-          onPress={(season) => onChange({ seasons: toggled(SEASONS, value.seasons, season) })}
-          disabled={disabled}
-        />
-      </Field>
+      {isAllYear(value.category) ? null : (
+        <Field title="Seasons">
+          <Choices
+            label="Season"
+            options={SEASONS}
+            labels={SEASON_LABELS}
+            selected={value.seasons}
+            onPress={(season) => onChange({ seasons: toggled(SEASONS, value.seasons, season) })}
+            disabled={disabled}
+          />
+        </Field>
+      )}
 
       <Field title="Warmth">
         <Choices

@@ -46,3 +46,15 @@ it('reads what an older version wrote down', () => {
   mockValues.set('today.basis', JSON.stringify({ date: day.date, feelsDay: 1, wet: false, tooLight: false }));
   expect(readBasis(day.date)).toMatchObject({ feelsDay: 1, warmthOffset: 0 });
 });
+
+it('brings a T-shirt that was added after the outfits were made', async () => {
+  const few = garments.filter(({ id }) => id !== 'parka');
+  const first = await planDay({ ...request, garments: few, count: 4 });
+  const [year, month, date] = day.date.split('-').map(Number);
+  const tee = garment('new', 'tshirt', { createdAt: new Date(year!, month! - 1, date!, 12).getTime() });
+  const before = first.outfits.length;
+  const more = await planDay({ ...request, garments: [...few, tee], count: 4, mode: 'more' });
+  expect(more.outfits.length).toBeGreaterThan(before);
+  const added = more.outfits.find(({ id }) => id === more.addedIds[0])!;
+  expect(added.items).toContainEqual({ slot: 'base', garmentId: 'new' });
+});

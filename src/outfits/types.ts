@@ -49,6 +49,8 @@ export type SuggestInput = {
   pairs: Record<string, number>;
   /** Combinations already offered today, so "Show others" brings new ones. */
   exclude: string[][];
+  /** Added to the wardrobe today. "Show others" brings these first. */
+  added?: readonly string[];
 };
 
 export type SuggestProblem =
