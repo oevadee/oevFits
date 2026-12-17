@@ -43,6 +43,12 @@ jobs:
           xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           xcodebuild -version
+      - name: Export and unpack a backup with the system's own zip
+        if: matrix.name == 'iphone'
+        working-directory: modules/garment-cutout
+        run: |
+          swiftc -swift-version 5 ios/DirectoryArchive.swift ios/ZipReader.swift tests/main.swift -o /tmp/zip-test
+          /tmp/zip-test
       - run: npm ci
       - run: npx expo prebuild --platform ios --no-install
       - run: pod install
