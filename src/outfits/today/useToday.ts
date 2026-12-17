@@ -1,0 +1,97 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { chooseOutfit, rejectOutfit, subscribeOutfits, undoChoice } from '@/outfits/storage';
+import { useGarments } from '@/wardrobe/storage';
+import { STATUSES } from '@/wardrobe/types';
+import { useDayWeather } from '@/weather';
+
+import type { DayOutfit } from '../types';
+import { weatherChanged } from './basis';
+import { useOutfitCount } from './count';
+import { planDay, type DayPlan, type PlanRequest } from './planDay';
+
+const EVERY_STATUS = [...STATUSES];
+
+export function useToday() {
+  const { date, weather, place, loading: weatherLoading, failed: weatherFailed } = useDayWeather();
+  const { garments, loading: garmentsLoading, error: garmentsError } = useGarments({ statuses: EVERY_STATUS });
+  const count = useOutfitCount();
+  const [plan, setPlan] = useState<DayPlan | null>(null);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  // One at a time, or two runs would both add the same missing outfits.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const latest = useRef(0);
+  const current = useRef<Omit<PlanRequest, 'mode'>>({ date, garments, weather, count });
+  useEffect(() => {
+    current.current = { date, garments, weather, count };
+  }, [date, garments, weather, count]);
+
+  const run = useCallback((mode: PlanRequest['mode']): Promise<DayPlan | null> => {
+    const id = ++latest.current;
+    const work = queue.current.then(async () => {
+      // Newer work will look at everything again. Work the user asked for always runs.
+      if (mode === 'fill' && id !== latest.current) return null;
+      try {
+        const next = await planDay({ ...current.current, mode });
+        if (id === latest.current) {
+          setPlan(next);
+          setError(false);
+        }
+        return next;
+      } catch (cause) {
+        console.error('Could not prepare the outfits', cause);
+        if (id === latest.current) setError(true);
+        return null;
+      }
+    });
+    queue.current = work;
+    return work;
+  }, []);
+
+  const ready = !garmentsLoading && garmentsError === null;
+  useEffect(() => {
+    if (!ready) return;
+    void run('fill');
+    return subscribeOutfits(() => void run('fill'));
+  }, [ready, date, garments, weather, count, run]);
+
+  /** For taps: one at a time. */
+  const act = async <T,>(action: () => Promise<T>): Promise<T | null> => {
+    if (busy) return null;
+    setBusy(true);
+    try {
+      return await action();
+    } catch (cause) {
+      console.error('Could not save the choice', cause);
+      setError(true);
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // After midnight the old plan is not today's any more.
+  const today = plan?.date === date ? plan : null;
+  const failed = error || garmentsError !== null;
+  return {
+    weather,
+    place,
+    weatherLoading,
+    weatherFailed,
+    garments,
+    plan: today,
+    loading: garmentsLoading || (today === null && !failed),
+    failed,
+    busy,
+    /** The outfits were made for other weather. */
+    outdated: today?.basis != null && !today.chosen && weather !== null && weatherChanged(today.basis, weather),
+    retry: () => void run('fill'),
+    showOthers: () => act(() => run('more')),
+    startAgain: () => act(() => run('restart')),
+    wear: (outfit: DayOutfit) => act(() => chooseOutfit(outfit.id, weather)),
+    change: () => act(() => undoChoice(date)),
+    reject: (outfit: DayOutfit) => act(() => rejectOutfit(outfit.id)),
+  };
+}

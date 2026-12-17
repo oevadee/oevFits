@@ -1,0 +1,49 @@
+import type { DayOutfit, OutfitHistory, OutfitPlan } from '../types';
+
+// An in-memory stand-in for '@/outfits/storage'.
+let outfits: DayOutfit[] = [];
+let history: OutfitHistory = { worn: [], passed: [], rejected: [] };
+let nextId = 1;
+const listeners = new Set<() => void>();
+
+const change = (next: DayOutfit[]) => {
+  outfits = next;
+  listeners.forEach((listener) => listener());
+};
+
+export const stored = () => outfits;
+export function resetOutfits(past?: Partial<OutfitHistory>) {
+  outfits = [];
+  history = { worn: [], passed: [], rejected: [], ...past };
+}
+
+export const storage = {
+  getDayOutfits: async (date: string) => outfits.filter((o) => o.date === date && o.outcome !== 'rejected'),
+  saveDayOutfits: async (date: string, plans: OutfitPlan[], mode: 'replace' | 'append') => {
+    const kept = mode === 'replace' ? outfits.filter((o) => o.date !== date || o.outcome !== 'shown') : outfits;
+    change([...kept, ...plans.map((plan) => ({ ...plan, id: `o${nextId++}`, date, outcome: 'shown' as const }))]);
+    return storage.getDayOutfits(date);
+  },
+  chooseOutfit: async (id: string) => {
+    change(outfits.map((o) => (o.id === id ? { ...o, outcome: 'chosen' } : o)));
+    return true;
+  },
+  undoChoice: async () => change(outfits.map((o) => (o.outcome === 'chosen' ? { ...o, outcome: 'shown' } : o))),
+  rejectOutfit: async (id: string) => {
+    change(outfits.map((o) => (o.id === id ? { ...o, outcome: 'rejected' } : o)));
+    return true;
+  },
+  getHistory: async (): Promise<OutfitHistory> => ({
+    ...history,
+    rejected: [
+      ...history.rejected,
+      ...outfits
+        .filter(({ outcome }) => outcome === 'rejected')
+        .map(({ date, items }) => ({ date, garmentIds: items.map(({ garmentId }) => garmentId) })),
+    ],
+  }),
+  subscribeOutfits: (listener: () => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  },
+};
