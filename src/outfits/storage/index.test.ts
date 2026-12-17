@@ -130,6 +130,25 @@ it('collects the history before a date, and every rejection', async () => {
   });
 });
 
+it('counts rejections that matter, and takes all of them back', async () => {
+  const [old = ''] = await save('2025-01-01', 'a');
+  const [b = '', c = ''] = await save(DAY, 'b', 'c', 'd');
+  for (const id of [old, b, c]) await storage.rejectOutfit(id);
+  await deleteGarment('c');
+  expect(await storage.countRejected()).toBe(2);
+  const before = await sql(`SELECT updated_at FROM outfits WHERE id = '${old}'`);
+  jest.spyOn(Date, 'now').mockReturnValueOnce(9e12);
+  const listener = jest.fn();
+  storage.subscribeOutfits(listener);
+  await storage.restoreRejected();
+  await storage.restoreRejected();
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(await storage.countRejected()).toBe(0);
+  expect((await storage.getHistory(DAY)).rejected).toEqual([]);
+  expect(await tops()).toEqual(['b shown', 'd shown']);
+  expect(await sql(`SELECT updated_at FROM outfits WHERE id = '${old}'`)).not.toEqual(before);
+});
+
 it('tells listeners about real changes only', async () => {
   const listener = jest.fn();
   const unsubscribe = storage.subscribeOutfits(listener);
