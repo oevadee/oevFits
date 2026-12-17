@@ -9,14 +9,16 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 
+import { usePhotoState } from '@/sync/ui/usePhotoState';
 import { radius } from '@/theme';
 
 import { FramedGarment, GarmentTile } from '../FramedGarment';
 import { FRAME_RATIO } from '../framing';
 import { resolveUri } from '../storage';
 import type { Garment } from '../types';
-import { spokenName } from './labels';
+import { PHOTO_LABELS, spokenName } from './labels';
 import { pageAt } from './pager';
+import { PhotoPlaceholder } from './PhotoPlaceholder';
 
 type Props = {
   pages: Garment[];
@@ -92,18 +94,26 @@ export function GarmentPager({ pages, index, width, onShow }: Props) {
         initialNumToRender={3}
         maxToRenderPerBatch={2}
         windowSize={5}
-        renderItem={({ item }) => (
-          <FramedGarment
-            uri={resolveUri(item.photo.cutoutPath)}
-            thumbnailUri={resolveUri(item.photo.thumbnailPath)}
-            cutout={item.photo}
-            category={item.category}
-            width={width}
-            tile={false}
-          />
-        )}
+        renderItem={({ item }) => <Page garment={item} width={width} />}
       />
     </View>
+  );
+}
+
+function Page({ garment: { photo, category }, width }: { garment: Garment; width: number }) {
+  const state = usePhotoState(photo.cutoutPath);
+  if (state !== 'here') {
+    return <PhotoPlaceholder category={category} width={width} tile={false} caption={PHOTO_LABELS[state]} />;
+  }
+  return (
+    <FramedGarment
+      uri={resolveUri(photo.cutoutPath)}
+      thumbnailUri={resolveUri(photo.thumbnailPath)}
+      cutout={photo}
+      category={category}
+      width={width}
+      tile={false}
+    />
   );
 }
 

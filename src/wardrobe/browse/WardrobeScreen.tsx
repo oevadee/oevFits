@@ -3,6 +3,8 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { syncNow, useSyncStatus } from '@/sync';
+import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
 import { spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
@@ -52,6 +54,10 @@ export function WardrobeScreen() {
   );
   const add = () =>
     router.navigate({ pathname: '/add', params: filter.category ? { category: filter.category } : {} });
+
+  const sync = useSyncStatus();
+  const noClothes =
+    !loading && !everything.loading && !error && !everything.error && everything.garments.length === 0;
 
   const empty = () => {
     if (loading || everything.loading) {
@@ -105,12 +111,39 @@ export function WardrobeScreen() {
       />
       <View style={styles.footer}>
         <Button label="Add garment" onPress={add} />
+        {noClothes && sync.configured && needsSignIn(sync) ? (
+          <Button
+            label="Already have a wardrobe? Sign in"
+            variant="quiet"
+            onPress={() => router.navigate('/sign-in')}
+          />
+        ) : null}
       </View>
     </Screen>
   );
 }
 
 function NoClothes() {
+  const { colors } = useTheme();
+  const sync = useSyncStatus();
+  // A new phone that has not heard from the cloud yet. Its wardrobe only looks empty.
+  if (sync.configured && !needsSignIn(sync) && sync.lastSyncedAt === null) {
+    if (sync.problem && !sync.running) {
+      return (
+        <EmptyState
+          title="Your wardrobe is not here yet"
+          body={sync.problem === 'offline' ? 'No connection. It arrives once you are online.' : PROBLEMS[sync.problem]}
+          action={{ label: 'Sync now', onPress: () => void syncNow() }}
+        />
+      );
+    }
+    return (
+      <View accessible accessibilityLabel="Getting your wardrobe" accessibilityState={{ busy: true }} style={styles.getting}>
+        <ActivityIndicator color={colors.textMuted} />
+        <Text color="textMuted">Getting your wardrobe…</Text>
+      </View>
+    );
+  }
   return (
     <EmptyState
       title="No clothes yet"
@@ -123,6 +156,7 @@ const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingTop: GAP },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
   spinner: { flex: 1 },
+  getting: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
 });
