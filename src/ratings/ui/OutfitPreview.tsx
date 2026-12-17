@@ -1,0 +1,49 @@
+import { memo, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { layOut } from '@/outfits/today/layout';
+import { spokenName } from '@/outfits/today/names';
+import { FramedGarment, GarmentTile } from '@/wardrobe/FramedGarment';
+import { resolveUri } from '@/wardrobe/storage';
+import type { Garment } from '@/wardrobe/types';
+
+type Props = {
+  /** The same array as long as nothing changes, or every row of a list draws again. */
+  garments: readonly Garment[];
+  width: number;
+  height: number;
+};
+
+export const outfitInWords = (garments: readonly Garment[]): string =>
+  garments.length > 0 ? garments.map(spokenName).join(', ') : 'These clothes were deleted';
+
+/** A small picture of an outfit, from the thumbnails only, so a long list stays light. */
+export const OutfitPreview = memo(function OutfitPreview({ garments, width, height }: Props) {
+  const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={outfitInWords(garments)}
+      style={[styles.tile, { width, height }]}
+    >
+      <GarmentTile />
+      {placed.map(({ garment, area }) => (
+        <View key={garment.id} pointerEvents="none" style={[styles.piece, { left: area.left, top: area.top }]}>
+          <FramedGarment
+            uri={resolveUri(garment.photo.thumbnailPath)}
+            cutout={garment.photo}
+            category={garment.category}
+            width={area.width}
+            tile={false}
+          />
+        </View>
+      ))}
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  tile: { overflow: 'hidden' },
+  piece: { position: 'absolute' },
+});
