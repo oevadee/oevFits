@@ -2,7 +2,7 @@
   "expo": {
     "name": "oevFits",
     "slug": "oevfits",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "scheme": "oevfits",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -54,6 +54,12 @@
         "expo-sensors",
         {
           "motionPermission": "oevFits uses motion to help you hold the phone level over your clothes."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "oevFits uses your approximate location for the weather, so outfits fit the day."
         }
       ]
     ],
