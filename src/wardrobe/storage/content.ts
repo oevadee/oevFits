@@ -1,4 +1,5 @@
 import { parseOutfit, parseWear } from '@/outfits/storage/backup';
+import { parseRating } from '@/ratings/storage/backup';
 
 import type { Garment, Pattern } from '../types';
 import { BACKUP_FORMAT_VERSION, type BackupContent } from './manifest';
@@ -60,5 +61,6 @@ export function parseManifest(json: string): ParsedBackup {
     unreadable: garments.unreadable,
     outfits: toEntries(manifest.outfits, parseOutfit).entries,
     wears: toEntries(manifest.wears, parseWear).entries,
+    ratings: toEntries(manifest.ratings, parseRating).entries,
   };
 }

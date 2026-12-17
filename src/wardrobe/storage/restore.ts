@@ -5,8 +5,9 @@ import { getDb } from '@/db/db';
 import { removeStoredDir } from '@/db/files';
 import { createId } from '@/db/id';
 import {
-  notifyOutfits, outfitNeedsRestore, restoreOutfit, type StoredOutfit, type StoredWear,
+  notifyOutfits, outfitNeedsRestore, restoreOutfit, wearNeedsRestore, type StoredOutfit, type StoredWear,
 } from '@/outfits/storage/backup';
+import { notifyRatings, ratingNeedsRestore, restoreRating } from '@/ratings/storage/backup';
 
 import type { Garment, GarmentPhoto } from '../types';
 import { BackupError, parseManifest, type ParsedBackup } from './content';
@@ -33,6 +34,7 @@ export type BackupPreview = {
   /** Photo files that will still be missing afterwards. */
   missingPhotos: number;
   outfits: number;
+  ratings: number;
   /** For `restoreBackup` only. */
   source: { unpacked: string; folder: string; backup: ParsedBackup };
 };
@@ -47,6 +49,7 @@ export type RestoreResult = {
   failed: number;
   missingPhotos: number;
   outfits: number;
+  ratings: number;
 };
 
 const KINDS = ['cutoutPath', 'thumbnailPath', 'originalPath'] as const;
@@ -207,7 +210,7 @@ export async function inspectBackup(uri: string): Promise<BackupPreview> {
     const folder = root.uri;
     const preview: BackupPreview = {
       exportedAt: backup.exportedAt,
-      added: 0, updated: 0, repaired: 0, unchanged: 0, older: 0, outfits: 0,
+      added: 0, updated: 0, repaired: 0, unchanged: 0, older: 0, outfits: 0, ratings: 0,
       unreadable: backup.unreadable,
       missingPhotos: 0,
       source: { unpacked: unpacked.uri, folder, backup },
@@ -218,8 +221,13 @@ export async function inspectBackup(uri: string): Promise<BackupPreview> {
       preview[plan.action] += 1;
       preview.missingPhotos += plan.missingPhotos;
     }
+    const returning = new Set<string>();
     for (const [outfit, wear] of outfitsWithWears(backup)) {
       if (await outfitNeedsRestore(outfit, wear)) preview.outfits += 1;
+      if (wear && (await wearNeedsRestore(wear))) returning.add(wear.id);
+    }
+    for (const rating of backup.ratings) {
+      if (await ratingNeedsRestore(rating, returning)) preview.ratings += 1;
     }
     return preview;
   } catch (error) {
@@ -244,7 +252,7 @@ export async function restoreBackup(
 ): Promise<RestoreResult> {
   if (!new File(folder, 'manifest.json').exists) throw new Error('The unpacked backup is gone');
   const result: RestoreResult = {
-    added: 0, updated: 0, repaired: 0, skipped: 0, failed: unreadable, missingPhotos: 0, outfits: 0,
+    added: 0, updated: 0, repaired: 0, skipped: 0, failed: unreadable, missingPhotos: 0, outfits: 0, ratings: 0,
   };
   const attempt = async (what: string, task: () => Promise<void>) => {
     try {
@@ -272,9 +280,16 @@ export async function restoreBackup(
         if (await restoreOutfit(outfit, wear)) result.outfits += 1;
       });
     }
+    // After the wears, for the same reason.
+    for (const rating of backup.ratings) {
+      await attempt(`rating ${rating.id}`, async () => {
+        if (await restoreRating(rating)) result.ratings += 1;
+      });
+    }
   } finally {
     if (result.added + result.updated + result.repaired > 0) notifyGarments();
     if (result.outfits > 0) notifyOutfits();
+    if (result.ratings > 0) notifyRatings();
   }
   return result;
 }

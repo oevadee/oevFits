@@ -80,7 +80,8 @@ export function parseOutfit(value: Fields): StoredOutfit | null {
   };
 }
 
-function toWeather(value: unknown): DayWeather | null {
+/** Null when it cannot be used. */
+export function toWeather(value: unknown): DayWeather | null {
   if (!isFields(value) || !isDate(value.date)) return null;
   const { date, feelsDay, feelsHigh, feelsLow, rainChance, rainMm, fetchedAt, code } = value;
   const numbers = { feelsDay, feelsHigh, feelsLow, rainChance, rainMm, fetchedAt };
@@ -104,8 +105,8 @@ export function parseWear(value: Fields): StoredWear | null {
 }
 
 /** True when the phone has no such row, or an older one. Deleting a row counts as a change. */
-async function isNewer(
-  db: SqlDb, table: 'outfits' | 'wears', { id, updatedAt }: { id: string; updatedAt: number },
+export async function isNewer(
+  db: SqlDb, table: 'outfits' | 'wears' | 'ratings', { id, updatedAt }: { id: string; updatedAt: number },
 ): Promise<boolean> {
   const row = await db.getFirstAsync<{ at: number }>(
     `SELECT MAX(updated_at, COALESCE(deleted_at, 0)) AS at FROM ${table} WHERE id = ?`,
@@ -123,11 +124,16 @@ async function isDateTaken(db: SqlDb, wear: StoredWear): Promise<boolean> {
   );
 }
 
+/** Whether a restore would bring this wear back. */
+export async function wearNeedsRestore(wear: StoredWear): Promise<boolean> {
+  const db = await getDb();
+  return (await isNewer(db, 'wears', wear)) && !(await isDateTaken(db, wear));
+}
+
 /** Whether restoring this outfit, with what was worn, would change anything. */
 export async function outfitNeedsRestore(outfit: StoredOutfit, wear: StoredWear | null): Promise<boolean> {
-  const db = await getDb();
-  if (await isNewer(db, 'outfits', outfit)) return true;
-  return wear !== null && (await isNewer(db, 'wears', wear)) && !(await isDateTaken(db, wear));
+  if (await isNewer(await getDb(), 'outfits', outfit)) return true;
+  return wear !== null && (await wearNeedsRestore(wear));
 }
 
 /**

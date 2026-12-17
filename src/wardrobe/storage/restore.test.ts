@@ -45,6 +45,7 @@ jest.mock('expo-sqlite', () => ({
 
 type App = typeof import('./index') & {
   outfits: typeof import('@/outfits/storage');
+  ratings: typeof import('@/ratings/storage');
   sql: (query: string) => Promise<Record<string, unknown>[]>;
 };
 
@@ -63,6 +64,7 @@ function startApp(root = mkdtempSync(join(tmpdir(), 'restore-'))): App {
   return {
     ...(require('./index') as typeof import('./index')),
     outfits: require('@/outfits/storage'),
+    ratings: require('@/ratings/storage'),
     sql: async (query) => {
       const { getDb } = require('@/db/db') as typeof import('@/db/db');
       return (await getDb()).getAllAsync(query, []);
@@ -153,6 +155,11 @@ it('brings everything back on an empty phone, and nothing twice', async () => {
   } as const;
   await first.outfits.chooseOutfit(worn?.id ?? '', weather);
   await first.outfits.rejectOutfit(rejected?.id ?? '');
+  await first.ratings.saveRating((await first.ratings.getWornDay('2026-12-16'))?.wearId ?? '', {
+    look: 5, feel: 4, comfort: 3, warmth: 'cold', note: 'zimno',
+  });
+  const rated = await first.ratings.getWornDay('2026-12-16');
+  expect(rated?.rating?.look).toBe(5);
   const before = await list(first);
   const history = await first.outfits.getHistory('2026-12-17');
   const getWears = async (app: App) =>
@@ -167,10 +174,10 @@ it('brings everything back on an empty phone, and nothing twice', async () => {
   const { preview, result } = await restore(second, uri);
   expect(preview).toMatchObject({
     added: 2, updated: 0, repaired: 0, unchanged: 0, older: 0, unreadable: 0, missingPhotos: 0,
-    outfits: 2, exportedAt: expect.any(Number),
+    outfits: 2, ratings: 1, exportedAt: expect.any(Number),
   });
   expect(result).toEqual({
-    added: 2, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, outfits: 2,
+    added: 2, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, outfits: 2, ratings: 1,
   });
   expect(heard).toHaveBeenCalledTimes(1);
   const after = await list(second);
@@ -178,10 +185,11 @@ it('brings everything back on an empty phone, and nothing twice', async () => {
   expect(read(after.find((g) => g.id === hoodie.id)?.photo.originalPath ?? '')).toBe('hoodie-o');
   expect(await second.outfits.getHistory('2026-12-17')).toEqual(history);
   expect(await getWears(second)).toEqual(wears);
+  expect(await second.ratings.getWornDay('2026-12-16')).toEqual(rated);
   expect(readdirSync(join(mockRoot.current, 'Caches'))).toEqual([]);
 
   const again = await restore(second, uri);
-  expect(again.preview).toMatchObject({ added: 0, updated: 0, unchanged: 2, outfits: 0 });
+  expect(again.preview).toMatchObject({ added: 0, updated: 0, unchanged: 2, outfits: 0, ratings: 0 });
   expect(again.result).toMatchObject({ added: 0, skipped: 2, failed: 0 });
   expect(await list(second)).toEqual(after);
   expect(heard).toHaveBeenCalledTimes(1);
@@ -293,7 +301,7 @@ it('ignores the lab items of older backups', async () => {
   const preview = await app.inspectBackup(zip);
   expect(preview).toMatchObject({ added: 1, unreadable: 0, missingPhotos: 0 });
   expect(await app.restoreBackup(preview, progress)).toEqual({
-    added: 1, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, outfits: 0,
+    added: 1, updated: 0, repaired: 0, skipped: 0, failed: 0, missingPhotos: 0, outfits: 0, ratings: 0,
   });
   expect(progress.mock.calls).toEqual([[1, 1]]);
   expect(existsSync(docs('lab'))).toBe(false);
@@ -371,6 +379,23 @@ it('keeps what the phone says was worn on a day', async () => {
   expect(await app.sql('SELECT outfit_id FROM wears WHERE deleted_at IS NULL')).toEqual([{ outfit_id: other?.id }]);
 });
 
+it('restores a backup without ratings and keeps those on the phone', async () => {
+  const app = startApp();
+  const [a, b] = [await add(app, 'a'), await add(app, 'b')];
+  const [outfit] = await app.outfits.saveDayOutfits('2026-12-16', [plan([a.id, b.id])], 'append');
+  await app.outfits.chooseOutfit(outfit?.id ?? '', null);
+  const { uri } = await app.exportBackup();
+  const { wearId = '' } = (await app.ratings.getWornDay('2026-12-16')) ?? {};
+  await app.ratings.saveRating(wearId, { look: 1, feel: 1, comfort: 1, warmth: 'hot', note: '' });
+  const before = await app.ratings.getWornDay('2026-12-16');
+  const path = join(uri.replace('file://', ''), readdirSync(uri.replace('file://', ''))[0] ?? '', 'manifest.json');
+  const { ratings: _, ...manifest } = JSON.parse(readFileSync(path, 'utf8')) as BackupManifest;
+  writeFileSync(path, JSON.stringify({ ...manifest, formatVersion: 2 }));
+  expect((await restore(app, uri)).result).toMatchObject({ ratings: 0, failed: 0 });
+  expect(await app.ratings.getWornDay('2026-12-16')).toEqual(before);
+  expect((await restore(startApp(), uri)).result).toMatchObject({ added: 2, outfits: 1, ratings: 0, failed: 0 });
+});
+
 it('leaves out outfits that miss a garment', async () => {
   const app = startApp();
   const outfit = {
@@ -387,7 +412,7 @@ it.each([
   ['not-a-backup', { format: 'other' }],
   ['damaged', { format: 'oevfits-backup' }],
   ['damaged', { ...oldManifest(), garments: 'none' }],
-  ['newer-app', { ...oldManifest(), formatVersion: 3 }],
+  ['newer-app', { ...oldManifest(), formatVersion: 4 }],
 ])('says when a file is %s, and cleans up', async (problem, manifest) => {
   const app = startApp();
   await expect(app.inspectBackup(makeZip(manifest))).rejects.toMatchObject({ problem });

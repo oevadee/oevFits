@@ -23,6 +23,9 @@ const content: BackupContent = {
     items: [{ slot: 'shoes', garmentId: 'g' }],
   }],
   wears: [{ id: 'w', createdAt: 1, updatedAt: 2, date: '2026-01-02', outfitId: 'o', weather: null }],
+  ratings: [{
+    id: 'r', wearId: 'w', createdAt: 1, updatedAt: 2, look: 5, feel: 4, comfort: 3, warmth: 'right', note: 'ok',
+  }],
 };
 
 it('lists every photo of the garments', () => {
@@ -40,7 +43,7 @@ it('keeps all data readable after a round trip through JSON', () => {
   });
   expect(JSON.parse(JSON.stringify(manifest))).toEqual({
     format: 'oevfits-backup',
-    formatVersion: 2,
+    formatVersion: 3,
     appVersion: '1.2.3',
     exportedAt: '2026-01-02T03:04:05.000Z',
     missingPhotos: ['garments/g/p/original.jpg'],
