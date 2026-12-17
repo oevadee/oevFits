@@ -1,28 +1,327 @@
-import type { SignInResult, SyncStatus } from './types';
+import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
+import { useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
+
+import { getDb } from '@/db/db';
+import type { Db } from '@/db/sql';
+import { notifyOutfits, subscribeOutfits } from '@/outfits/storage/store';
+import { notifyRatings, subscribeRatings } from '@/ratings/storage/store';
+import { notifyGarments, subscribe as subscribeGarments } from '@/wardrobe/storage/store';
+
+import { CloudError, createCloud, type Cloud } from './cloud';
+import { runSync, type Run } from './run';
+import { adoptAccount, countWork, getAccount, getState, setAccount } from './state';
+import type { SignInResult, SyncProblem, SyncStatus } from './types';
 
 export type { SignInResult, SyncProblem, SyncStatus } from './types';
 
-const IDLE: SyncStatus = {
+const SECOND = 1000;
+const AFTER_CHANGE = 4 * SECOND;
+const FIRST_RETRY = 5 * SECOND;
+const LAST_RETRY = 15 * 60 * SECOND;
+
+let status: SyncStatus = {
   configured: false, email: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
+const listeners = new Set<() => void>();
+
+/** Always a new object, so that screens look again for photos that have arrived. */
+function setStatus(patch: Partial<SyncStatus>): void {
+  status = { ...status, ...patch };
+  for (const listener of [...listeners]) listener();
+}
+
+export const getSyncStatus = (): SyncStatus => status;
+
+function subscribeStatus(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export const useSyncStatus = (): SyncStatus => useSyncExternalStore(subscribeStatus, getSyncStatus);
+
+let cloud: Cloud | null = null;
+let isForeground = true;
+/** Set by a change during a run, which then is followed by another. */
+let isDirty = false;
+/** Set while somebody signs in or out. */
+let isPaused = false;
+/** True while sync itself tells the app about changes. */
+let isNotifying = false;
+/** Runs in a row that did not get through. */
+let failures = 0;
+let running: Promise<void> | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+async function isOffline(): Promise<boolean> {
+  try {
+    return (await getNetworkStateAsync()).isConnected === false;
+  } catch {
+    return false;
+  }
+}
+
+/** Reads the status from the database. */
+async function refresh(db: Db): Promise<{ refused: number }> {
+  const { waiting, refused, downloading } = await countWork(db);
+  const account = await getAccount(db);
+  const lastSyncedAt = await getState(db, 'last_synced_at');
+  setStatus({
+    waiting,
+    downloading,
+    lastSyncedAt: lastSyncedAt === null ? null : Number(lastSyncedAt),
+    email: account?.signedIn && status.problem !== 'signed-out' ? account.email : null,
+  });
+  return { refused };
+}
+
+function notifyApp(changed: Run['changed']): void {
+  const kinds = [...changed];
+  changed.clear();
+  isNotifying = true;
+  try {
+    if (kinds.some((kind) => kind === 'garments' || kind === 'garment_photos')) notifyGarments();
+    if (kinds.some((kind) => kind === 'outfits' || kind === 'wears')) notifyOutfits();
+    if (kinds.includes('ratings')) notifyRatings();
+  } finally {
+    isNotifying = false;
+  }
+}
+
+async function toProblem(error: unknown): Promise<SyncProblem | null> {
+  if (!(error instanceof CloudError)) {
+    console.warn('Sync stopped', error);
+    return /disk is full|no space/i.test(String(error)) ? 'full' : 'unavailable';
+  }
+  switch (error.failure) {
+    case 'stopped':
+      return null;
+    case 'network':
+      // One lost request is nothing special on the move. A host that never answers is a paused project.
+      return failures < 2 || (await isOffline()) ? 'offline' : 'unavailable';
+    case 'auth':
+      return 'unavailable';
+    default:
+      return error.failure;
+  }
+}
+
+/** One run. Never rejects. */
+async function runOnce(activeCloud: Cloud): Promise<void> {
+  isDirty = false;
+  let problem: SyncProblem | null = null;
+  try {
+    const db = await getDb();
+    const account = await getAccount(db);
+    if (account ? !account.signedIn : !(await hasSession(activeCloud))) return;
+    if (await isOffline()) {
+      setStatus({ problem: 'offline' });
+      return;
+    }
+    setStatus({ running: true });
+    const user = await activeCloud.getUser();
+    if (!(await adoptAccount(db, activeCloud, user))) {
+      await activeCloud.signOut();
+      throw new CloudError('signed-out', 'another account');
+    }
+    let notifiedAt = 0;
+    const run: Run = {
+      db, cloud: activeCloud, user,
+      isFull: false,
+      changed: new Set(),
+      checkpoint() {
+        if (!isForeground || isPaused) throw new CloudError('stopped');
+      },
+      notify: () => notifyApp(run.changed),
+      async report() {
+        if (run.changed.size > 0 && Math.abs(Date.now() - notifiedAt) > SECOND) {
+          notifiedAt = Date.now();
+          run.notify();
+        }
+        await refresh(db);
+      },
+    };
+    await runSync(run);
+    failures = 0;
+    const { refused } = await refresh(db);
+    problem = run.isFull ? 'full' : refused > 0 ? 'refused' : null;
+    setStatus({ running: false, problem });
+  } catch (error) {
+    const isStopped = error instanceof CloudError && error.failure === 'stopped';
+    if (!isStopped) failures += 1;
+    problem = await toProblem(error);
+    setStatus({ running: false, ...(isStopped ? {} : { problem }) });
+    // The counts may have changed on the way.
+    await getDb().then(refresh).catch(() => {});
+    if (!isStopped && problem !== 'signed-out') {
+      const wait = Math.min(FIRST_RETRY * 2 ** (failures - 1), LAST_RETRY);
+      schedule(wait * (0.5 + Math.random() / 2));
+    }
+  }
+}
+
+/** After the app was installed again, the keychain may still know the account. */
+async function hasSession(activeCloud: Cloud): Promise<boolean> {
+  try {
+    await activeCloud.getUser();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function runNow(): Promise<void> {
+  const activeCloud = cloud;
+  if (!activeCloud || isPaused) return Promise.resolve();
+  clearTimeout(timer);
+  timer = undefined;
+  running ??= (async () => {
+    do {
+      await runOnce(activeCloud);
+      // After a failure, the next attempt has its own time.
+    } while (isDirty && failures === 0 && isForeground && !isPaused);
+    if (failures === 0) await scheduleRefused();
+  })()
+    .catch((error: unknown) => console.warn('Sync stopped', error))
+    .finally(() => {
+      running = null;
+    });
+  return running;
+}
+
+/** Replaces an earlier plan. There are no timers in the background: coming back starts a run anyway. */
+function schedule(wait: number): void {
+  clearTimeout(timer);
+  timer = undefined;
+  if (!isForeground || !cloud) return;
+  timer = setTimeout(() => void runNow(), wait);
+}
+
+/** What the cloud refused is tried again when its time comes. */
+async function scheduleRefused(): Promise<void> {
+  const next = await (await getDb()).getFirstAsync<{ at: number | null }>('SELECT MIN(next_at) AS at FROM outbox WHERE attempts > 0', []);
+  if (next?.at && timer === undefined) schedule(Math.min(Math.max(next.at - Date.now(), FIRST_RETRY), 24 * 60 * 60 * SECOND));
+}
+
+async function onLocalChange(): Promise<void> {
+  if (isNotifying) return;
+  try {
+    await refresh(await getDb());
+  } catch {
+    return;
+  }
+  if (running) isDirty = true;
+  // While nothing gets through, the next attempt is planned already.
+  else if (status.email !== null && status.waiting > 0 && failures === 0) schedule(AFTER_CHANGE);
+}
+
+async function begin(): Promise<void> {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || cloud) return;
+  cloud = createCloud(url, key);
+  setStatus({ configured: true });
+
+  isForeground = AppState.currentState !== 'background';
+  AppState.addEventListener('change', (state) => {
+    const wasForeground = isForeground;
+    isForeground = state !== 'background';
+    if (!isForeground) clearTimeout(timer);
+    else if (!wasForeground) void runAgain();
+  });
+  let wasOffline = false;
+  addNetworkStateListener(({ isConnected }) => {
+    if ((wasOffline || status.problem === 'offline') && isConnected && isForeground) void runAgain();
+    wasOffline = isConnected === false;
+  });
+  for (const subscribe of [subscribeGarments, subscribeOutfits, subscribeRatings]) {
+    subscribe(() => void onLocalChange());
+  }
+  await refresh(await getDb());
+  await runNow();
+}
+
+/** Starts over, without waiting for the next attempt. A run that is just stopping is followed by another. */
+async function runAgain(): Promise<void> {
+  failures = 0;
+  if (running) await running;
+  await runNow();
+}
 
 /** Call once at app start. Never throws. Does nothing in a build without cloud settings. */
-export function startSync(): void {}
+export function startSync(): void {
+  begin().catch((error: unknown) => console.warn('Sync could not start', error));
+}
 
-/** Sends and fetches everything now. Never rejects; the status tells what went wrong. */
-export async function syncNow(): Promise<void> {}
+/** Sends and fetches everything now, also what was refused before. Never rejects; the status tells what went wrong. */
+export async function syncNow(): Promise<void> {
+  if (!cloud || status.email === null) return;
+  try {
+    await (await getDb()).runAsync('UPDATE outbox SET next_at = 0', []);
+    failures = 0;
+    if (running) isDirty = true;
+    await runNow();
+  } catch (error) {
+    console.warn('Could not sync', error);
+  }
+}
 
-export async function signIn(_email: string, _password: string): Promise<SignInResult> {
-  return 'unavailable';
+/** Waits until the current run has stopped, and keeps others from starting. */
+async function paused<T>(task: () => Promise<T>): Promise<T> {
+  isPaused = true;
+  clearTimeout(timer);
+  try {
+    await running;
+    return await task();
+  } finally {
+    isPaused = false;
+  }
+}
+
+export async function signIn(email: string, password: string): Promise<SignInResult> {
+  const activeCloud = cloud;
+  if (!activeCloud) return 'unavailable';
+  const result = await paused(async (): Promise<SignInResult> => {
+    if (await isOffline()) return 'offline';
+    try {
+      const user = await activeCloud.signIn(email.trim(), password);
+      if (user === 'wrong-password') return user;
+      const db = await getDb();
+      try {
+        if (!(await adoptAccount(db, activeCloud, user))) {
+          await activeCloud.signOut();
+          return 'other-account';
+        }
+      } catch (error) {
+        // Whose phone this is could not be settled, so nobody is signed in.
+        await activeCloud.signOut();
+        throw error;
+      }
+      setStatus({ problem: null });
+      await refresh(db);
+      return 'ok';
+    } catch (error) {
+      if (!(error instanceof CloudError)) console.warn('Could not sign in', error);
+      return (await isOffline()) ? 'offline' : 'unavailable';
+    }
+  });
+  if (result === 'ok') void runAgain();
+  return result;
 }
 
 /** Keeps all data on the phone. */
-export async function signOut(): Promise<void> {}
-
-export function getSyncStatus(): SyncStatus {
-  return IDLE;
-}
-
-export function useSyncStatus(): SyncStatus {
-  return IDLE;
+export async function signOut(): Promise<void> {
+  const activeCloud = cloud;
+  if (!activeCloud) return;
+  await paused(async () => {
+    const db = await getDb();
+    const account = await getAccount(db);
+    if (account) await setAccount(db, { ...account, signedIn: false });
+    await activeCloud.signOut();
+    failures = 0;
+    setStatus({ problem: null });
+    await refresh(db);
+  });
 }
