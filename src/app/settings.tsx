@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Share, StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Segmented, Text } from '@/components';
 import { buildReport, getSurvivalReport, listLabItems } from '@/lab/storage';
-import { formatBytes } from '@/lab/format';
 import type { SurvivalReport } from '@/lab/types';
+import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
-import { exportBackup, getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
+import { BackupSection } from '@/wardrobe/backup/BackupSection';
+import { getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
 import { STATUSES } from '@/wardrobe/types';
 
 const themeOptions: readonly { value: ThemePreference; label: string }[] = [
@@ -46,8 +46,12 @@ export default function Settings() {
         />
       </Section>
 
+      <Section title="Today">
+        <TodaySettings />
+      </Section>
+
       <Section title="Backup">
-        <Backup />
+        <BackupSection />
       </Section>
 
       <Section title="Data check">
@@ -69,72 +73,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <Text variant="heading">{title}</Text>
       {children}
     </View>
-  );
-}
-
-type BackupState =
-  | { step: 'idle' | 'preparing' | 'failed' }
-  | { step: 'ready'; summary: string; missingPhotos: number };
-
-function Backup() {
-  const [state, setState] = useState<BackupState>({ step: 'idle' });
-
-  const run = async () => {
-    setState({ step: 'preparing' });
-    try {
-      const { uri, bytes, garments, missingPhotos } = await exportBackup();
-      const count = `${garments} ${garments === 1 ? 'garment' : 'garments'}`;
-      setState({ step: 'ready', summary: `Backup ready: ${count}, ${formatBytes(bytes)}.`, missingPhotos });
-      await Sharing.shareAsync(uri, {
-        mimeType: 'application/zip',
-        UTI: 'public.zip-archive',
-        dialogTitle: 'Export backup',
-      });
-    } catch (error) {
-      console.error('Could not export the backup', error);
-      setState({ step: 'failed' });
-    }
-  };
-
-  return (
-    <>
-      <Text color="textMuted">
-        One file with all your clothes, photos and lab items. Save it to Files or iCloud Drive.
-      </Text>
-      <Text variant="caption" color="textMuted">
-        When the weekly install runs out, rebuild over the app and never delete it: deleting it
-        erases your garments.
-      </Text>
-      <Button
-        label="Export backup"
-        variant="secondary"
-        loading={state.step === 'preparing'}
-        onPress={() => void run()}
-      />
-      {state.step === 'preparing' ? (
-        <Text variant="caption" color="textMuted">
-          Collecting your photos. Keep the app open.
-        </Text>
-      ) : null}
-      {state.step === 'ready' ? (
-        <Text variant="caption" color="textMuted">
-          {state.summary}
-        </Text>
-      ) : null}
-      {state.step === 'ready' && state.missingPhotos > 0 ? (
-        <Text color="danger" accessibilityRole="alert">
-          {state.missingPhotos === 1
-            ? 'One photo is missing on this iPhone and is not in the backup.'
-            : `${state.missingPhotos} photos are missing on this iPhone and are not in the backup.`}{' '}
-          Keep your older backups.
-        </Text>
-      ) : null}
-      {state.step === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
-          The backup was not exported. Check that your iPhone has free space and try again.
-        </Text>
-      ) : null}
-    </>
   );
 }
 
