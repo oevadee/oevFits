@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chooseOutfit, rejectOutfit, restoreRejected, subscribeOutfits, undoChoice } from '@/outfits/storage';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { useGarments } from '@/wardrobe/storage';
-import { STATUSES } from '@/wardrobe/types';
+import { ANY_STATUS } from '@/wardrobe/types';
 import { useDayWeather } from '@/weather';
 
 import { useLocks } from '../lock/store';
@@ -13,11 +13,10 @@ import { useOutfitCount } from './count';
 import { useOccasion } from './occasion';
 import { planDay, type DayPlan, type PlanRequest } from './planDay';
 
-const EVERY_STATUS = [...STATUSES];
 
 export function useToday() {
   const { date, weather, place, loading: weatherLoading, failed: weatherFailed } = useDayWeather();
-  const { garments, loading: garmentsLoading, error: garmentsError, retry: reloadGarments } = useGarments({ statuses: EVERY_STATUS });
+  const { garments, loading: garmentsLoading, error: garmentsError, retry: reloadGarments } = useGarments({ statuses: ANY_STATUS });
   const count = useOutfitCount();
   const locks = useLocks();
   const locked = useMemo(() => locks.map(({ id }) => id), [locks]);

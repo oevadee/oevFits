@@ -80,11 +80,23 @@ function LocationButton({ onFound }: { onFound: (place: Place) => void }) {
 
   const run = async () => {
     setState('busy');
-    const result = await locate();
-    // The screen was closed, or a city was picked while waiting.
-    if (!mounted.current) return;
-    if (result.status === 'found') onFound(result.place);
-    else setState(result.status);
+    let next: 'idle' | 'denied' | 'failed' = 'failed';
+    try {
+      const result = await locate();
+      // The screen was closed, or a city was picked while waiting.
+      if (!mounted.current) return;
+      if (result.status === 'found') {
+        onFound(result.place);
+        next = 'idle';
+      } else {
+        next = result.status;
+      }
+    } catch (error) {
+      console.warn('Could not use the location', error);
+    } finally {
+      // Never left spinning, also when saving the place fails.
+      if (mounted.current) setState(next);
+    }
   };
 
   return (

@@ -18,12 +18,9 @@ export function syncReminders(): Promise<void> {
   running ??= (async () => {
     while (again) {
       again = false;
-      try {
-        await sync();
-        await dismissRated();
-      } catch (error) {
-        console.warn('Could not set the reminders', error);
-      }
+      // Each part on its own: one that fails leaves the other to do its work.
+      await attempt('Could not set the reminders', sync);
+      await attempt('Could not dismiss answered reminders', dismissRated);
     }
     running = null;
   })();
@@ -43,17 +40,19 @@ async function sync(): Promise<void> {
   );
   const keep = new Set(planned.map(({ id }) => id));
   for (const { identifier } of waiting) {
-    if (!keep.has(identifier)) await Notifications.cancelScheduledNotificationAsync(identifier);
+    if (keep.has(identifier)) continue;
+    await attempt(`Could not cancel reminder ${identifier}`, () =>
+      Notifications.cancelScheduledNotificationAsync(identifier));
   }
   const missing = planned.filter((reminder) => !waiting.some((request) => isSame(request, reminder)));
   // iOS would drop them without permission. They follow once it is there.
   if (missing.length === 0 || !(await Notifications.getPermissionsAsync()).granted) return;
   for (const { id, title, target, at, trigger } of missing) {
-    await Notifications.scheduleNotificationAsync({
+    await attempt(`Could not schedule reminder ${id}`, () => Notifications.scheduleNotificationAsync({
       identifier: id,
       content: { title, sound: 'default', data: { ...target, at } },
       trigger,
-    });
+    }));
   }
 }
 
@@ -61,9 +60,19 @@ async function sync(): Promise<void> {
 async function dismissRated(): Promise<void> {
   for (const { request } of await Notifications.getPresentedNotificationsAsync()) {
     const target = request.identifier.startsWith(ID_PREFIX) ? readTarget(request.content.data) : null;
-    if (target?.to === 'rate' && (await getWornDay(target.date))?.rating) {
-      await Notifications.dismissNotificationAsync(request.identifier);
-    }
+    if (target?.to !== 'rate') continue;
+    await attempt(`Could not dismiss reminder ${request.identifier}`, async () => {
+      if ((await getWornDay(target.date))?.rating) await Notifications.dismissNotificationAsync(request.identifier);
+    });
+  }
+}
+
+/** Runs `task` and only logs a failure, so that one bad step does not stop the rest of a pass. */
+async function attempt(what: string, task: () => Promise<unknown>): Promise<void> {
+  try {
+    await task();
+  } catch (error) {
+    console.warn(what, error);
   }
 }
 

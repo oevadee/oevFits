@@ -1,20 +1,17 @@
 import { useMemo } from 'react';
 
-import { useGarments } from '@/wardrobe/storage';
-import { STATUSES, type Category } from '@/wardrobe/types';
+import { useCategoryCounts } from '@/wardrobe/storage';
+import { ANY_STATUS, CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { enabledCategories, useChosenCategories } from './categories';
 
-const ANY_STATUS = [...STATUSES];
-
-/** How many garments each category holds, archived ones too. */
+/** How many garments each category holds, archived ones too. Only categories with clothes are present. */
 export function useOwnedCounts(): ReadonlyMap<Category, number> {
-  const { garments } = useGarments({ statuses: ANY_STATUS });
-  return useMemo(() => {
-    const counts = new Map<Category, number>();
-    for (const { category } of garments) counts.set(category, (counts.get(category) ?? 0) + 1);
-    return counts;
-  }, [garments]);
+  const counts = useCategoryCounts({ statuses: ANY_STATUS });
+  return useMemo(
+    () => new Map(CATEGORIES.filter((category) => counts[category] > 0).map((category) => [category, counts[category]])),
+    [counts],
+  );
 }
 
 /** The categories switched on for this account, in the wardrobe's order. */

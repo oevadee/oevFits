@@ -207,6 +207,10 @@ it('counts per category with the same filter as the list', async () => {
   expect(await countGarments({ statuses: ['archived'] })).toMatchObject({ tshirt: 1, beanie: 0 });
   expect(await countGarments({ seasons: ['winter'] })).toMatchObject({ tshirt: 2, beanie: 1 });
   expect(await countGarments({ seasons: ['summer'] })).toMatchObject({ tshirt: 2, beanie: 0 });
+  // A category this version does not know is shown, and counted, as a T-shirt.
+  sql("UPDATE garments SET category = 'cape' WHERE category = 'beanie'");
+  expect(await countGarments()).toMatchObject({ tshirt: 3, beanie: 0 });
+  expect(await countGarments({ seasons: ['winter'] })).toMatchObject({ tshirt: 3, beanie: 0 });
 });
 
 it('counts missing photo files, also of archived garments', async () => {

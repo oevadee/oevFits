@@ -7,3 +7,5 @@ export { Segmented, type SegmentedProps } from './Segmented';
 export { Text, type TextProps } from './Text';
 export { StepHeader } from './StepHeader';
 export { TextField, type TextFieldProps } from './TextField';
+export { ThemedInput, type ThemedInputProps } from './ThemedInput';
+export { confirmDiscard } from './confirmDiscard';

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
 import { useOccasionsEnabled } from '@/profile/occasions';
@@ -9,14 +9,16 @@ import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
 import { spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
-import { useCategoryCounts, useGarments } from '../storage';
-import { STATUSES, type Garment } from '../types';
+import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
+import { ANY_STATUS, type Garment } from '../types';
 import { activeFilters, NO_FILTER, toParams, toQuery, type WardrobeFilter } from './filter';
 import { FilterBar } from './FilterBar';
 import { GarmentCell } from './GarmentCell';
 import { rememberList } from './lastList';
 
 const GAP = spacing.sm;
+
+const keyExtractor = (garment: Garment) => garment.id;
 
 export function WardrobeScreen() {
   const router = useRouter();
@@ -25,22 +27,21 @@ export function WardrobeScreen() {
   const [chosen, setChosen] = useState<WardrobeFilter>(NO_FILTER);
 
   const list = useRef<FlatList<Garment>>(null);
-  const changeFilter = (next: WardrobeFilter) => {
+  const changeFilter = useCallback((next: WardrobeFilter) => {
     setChosen(next);
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  };
+  }, []);
 
-  const everything = useGarments({ statuses: [...STATUSES] });
+  const everything = useGarmentCounts({ statuses: ANY_STATUS });
   const occasionsOn = useOccasionsEnabled();
   // When the last garment of a category goes, its chip goes too, so fall back to all.
-  const shown =
-    chosen.category === null ||
-    everything.loading ||
-    everything.garments.some((garment) => garment.category === chosen.category)
-      ? chosen
-      : { ...chosen, category: null };
-  // With occasions off there is no way to see or clear that filter.
-  const filter = occasionsOn ? shown : { ...shown, occasion: null };
+  const categoryGone =
+    chosen.category !== null && !everything.loading && everything.counts[chosen.category] === 0;
+  const filter = useMemo(() => {
+    const shown = categoryGone ? { ...chosen, category: null } : chosen;
+    // With occasions off there is no way to see or clear that filter.
+    return occasionsOn ? shown : { ...shown, occasion: null };
+  }, [chosen, categoryGone, occasionsOn]);
   const { garments, loading, error } = useGarments(toQuery(filter));
   const counts = useCategoryCounts({
     seasons: filter.seasons, statuses: filter.statuses, occasion: filter.occasion ?? undefined,
@@ -58,22 +59,31 @@ export function WardrobeScreen() {
     },
     [filter, garments, loading, router],
   );
+  const renderItem = useCallback(
+    ({ item }: ListRenderItemInfo<Garment>) => <GarmentCell garment={item} width={cellWidth} onPress={open} />,
+    [cellWidth, open],
+  );
+  // With more than one column, `index` counts rows.
+  const getItemLayout = useCallback(
+    (_: unknown, index: number) => ({ length: rowHeight, offset: GAP + rowHeight * index, index }),
+    [rowHeight],
+  );
   const add = () =>
     router.navigate({ pathname: '/add', params: filter.category ? { category: filter.category } : {} });
 
   const sync = useSyncStatus();
-  const noClothes =
-    !loading && !everything.loading && !error && !everything.error && everything.garments.length === 0;
+  const busy = loading || everything.loading;
+  const failed = !!error || !!everything.error;
+  const noClothes = !busy && !failed && everything.total === 0;
+  const unfiltered = filter.category === null && activeFilters(filter) === 0;
 
-  const empty = () => {
-    if (loading || everything.loading) {
+  const empty = useMemo(() => {
+    if (busy) {
       return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your wardrobe" style={styles.spinner} />;
     }
-    if (error || everything.error) return undefined;
-    if (everything.garments.length === 0) {
-      return <NoClothes />;
-    }
-    if (filter.category === null && activeFilters(filter) === 0) {
+    if (failed) return undefined;
+    if (noClothes) return <NoClothes />;
+    if (unfiltered) {
       return (
         <EmptyState
           title="Everything is archived"
@@ -88,14 +98,14 @@ export function WardrobeScreen() {
         action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER) }}
       />
     );
-  };
+  }, [busy, failed, noClothes, unfiltered, colors.textMuted]);
 
   return (
     <Screen padded={false}>
-      {everything.garments.length > 0 ? (
+      {everything.total > 0 ? (
         <FilterBar filter={filter} counts={counts} onChange={changeFilter} />
       ) : null}
-      {error || everything.error ? (
+      {failed ? (
         <Text color="danger" accessibilityRole="alert" style={styles.error}>
           Your wardrobe could not be loaded. Close the app and open it again.
         </Text>
@@ -105,15 +115,14 @@ export function WardrobeScreen() {
         key={columns}
         data={garments}
         numColumns={columns}
-        keyExtractor={(garment) => garment.id}
-        renderItem={({ item }) => <GarmentCell garment={item} width={cellWidth} onPress={open} />}
-        // With more than one column, `index` counts rows.
-        getItemLayout={(_, index) => ({ length: rowHeight, offset: GAP + rowHeight * index, index })}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        getItemLayout={getItemLayout}
         initialNumToRender={6}
         windowSize={7}
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={empty()}
+        ListEmptyComponent={empty}
       />
       <View style={styles.footer}>
         <Button label="Add garment" onPress={add} />

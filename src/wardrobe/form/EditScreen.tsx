@@ -1,8 +1,8 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen, StepHeader } from '@/components';
+import { Button, confirmDiscard, EmptyState, Screen, StepHeader } from '@/components';
 import { useTheme } from '@/theme';
 
 import { FooterScreen } from '../add/FooterScreen';
@@ -94,17 +94,10 @@ function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
 
   const allowLeaving = usePreventRemove(changed && status !== 'saved' && !discarding, ({ repeat }) => {
     if (saving) return;
-    Alert.alert('Discard your changes?', 'They have not been saved.', [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => {
-          setDiscarding(true);
-          repeat();
-        },
-      },
-    ]);
+    confirmDiscard('Discard your changes?', 'They have not been saved.', () => {
+      setDiscarding(true);
+      repeat();
+    }, 'Keep editing');
   });
 
   useEffect(() => {

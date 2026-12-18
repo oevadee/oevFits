@@ -1,8 +1,8 @@
 import { usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, StepHeader, Text } from '@/components';
+import { Button, confirmDiscard, StepHeader, Text } from '@/components';
 
 import { replacePhoto } from '../storage';
 import type { Category, GarmentColor } from '../types';
@@ -86,13 +86,6 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
       )}
     </View>
   );
-}
-
-function confirmDiscard(title: string, message: string, onDiscard: () => void) {
-  Alert.alert(title, message, [
-    { text: 'Keep it', style: 'cancel' },
-    { text: 'Discard', style: 'destructive', onPress: onDiscard },
-  ]);
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

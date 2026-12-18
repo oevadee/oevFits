@@ -2,7 +2,7 @@ import { cachedUntilChange } from '@/db/changes';
 import { subscribeOutfits } from '@/outfits/storage';
 import { listRatedDays, subscribeRatings } from '@/ratings/storage';
 import { listGarments, subscribe as subscribeWardrobe } from '@/wardrobe/storage';
-import { STATUSES } from '@/wardrobe/types';
+import { ANY_STATUS } from '@/wardrobe/types';
 
 import type { Learned } from '../types';
 import { learn, NOTHING_LEARNED } from './learn';
@@ -15,7 +15,7 @@ export const loadLearned: () => Promise<Learned> = cachedUntilChange(
   [subscribeOutfits, subscribeRatings, subscribeWardrobe],
   async () => {
     const days = await listRatedDays();
-    return { days, garments: days.length === 0 ? [] : await listGarments({ statuses: [...STATUSES] }) };
+    return { days, garments: days.length === 0 ? [] : await listGarments({ statuses: ANY_STATUS }) };
   },
   ({ days, garments }) => learn(days, garments),
   (error) => {
