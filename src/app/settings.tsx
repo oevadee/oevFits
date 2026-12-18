@@ -6,6 +6,8 @@ import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
 import { RemindersSection } from '@/reminders/RemindersSection';
+import { UsernameSection } from '@/social/ui/UsernameSection';
+import { useSyncStatus } from '@/sync';
 import { SyncSection } from '@/sync/ui/SyncSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
@@ -20,6 +22,7 @@ const themeOptions: readonly { value: ThemePreference; label: string }[] = [
 
 export default function Settings() {
   const { preference, setPreference } = useTheme();
+  const signedIn = useSyncStatus().email !== null;
 
   return (
     <Screen scroll style={styles.content}>
@@ -45,6 +48,12 @@ export default function Settings() {
       </Section>
 
       <SyncSection />
+
+      {signedIn ? (
+        <Section title="Username">
+          <UsernameSection />
+        </Section>
+      ) : null}
 
       <Section title="Reminders">
         <RemindersSection />

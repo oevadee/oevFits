@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { SignInResult, SyncStatus } from '../types';
+import type { SignInResult, SignUpResult, SyncStatus } from '../types';
 
 // An in-memory stand-in for '@/sync'. The test says what the cloud is doing.
 const SIGNED_OUT: SyncStatus = {
@@ -17,7 +17,18 @@ export function setSync(patch: Partial<SyncStatus>) {
   listeners.forEach((listener) => listener());
 }
 
+class CloudCallError extends Error {
+  constructor(readonly problem: 'signed-out' | 'offline' | 'unavailable') {
+    super(`Cloud call: ${problem}`);
+  }
+}
+
 export const sync = {
+  CloudCallError,
+  /** Tests that need answers mock the module that calls this. */
+  callCloud: jest.fn(async (): Promise<never> => {
+    throw new CloudCallError('unavailable');
+  }),
   startSync: jest.fn(),
   syncNow: jest.fn(async () => setSync({ running: true })),
   signIn: jest.fn(async (email: string, password: string): Promise<SignInResult> => {
@@ -26,6 +37,8 @@ export const sync = {
     setSync({ email, problem: null, running: true });
     return 'ok';
   }),
+  /** The owner's email exists already; every other one waits for its confirmation email. */
+  signUp: jest.fn(async (email: string): Promise<SignUpResult> => (email === OWNER.email ? 'exists' : 'confirm')),
   signOut: jest.fn(async () => setSync({ ...SIGNED_OUT, checked: status.checked })),
   deleteAccount: jest.fn(async (): Promise<'ok' | 'offline' | 'unavailable'> => {
     setSync({ ...SIGNED_OUT, checked: status.checked });

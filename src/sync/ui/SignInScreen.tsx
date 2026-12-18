@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, StepHeader, Text } from '@/components';
 import { minTouch, radius, spacing, type, useTheme } from '@/theme';
 
-import { signIn, useSyncStatus, type SignInResult } from '..';
+import { signIn, signUp, useSyncStatus, type SignInResult, type SignUpResult } from '..';
 
 const PROBLEMS: Record<Exclude<SignInResult, 'ok'>, string> = {
   'wrong-password': 'The email or password is not right.',
@@ -18,6 +18,14 @@ const PROBLEMS: Record<Exclude<SignInResult, 'ok'>, string> = {
     'The cloud does not answer. Your project may be paused. Resume it at supabase.com, then try again.',
   'other-account':
     'The clothes on this phone belong to another account, and this one already has its own wardrobe. Sign in with the account you used before.',
+};
+
+const SIGN_UP_PROBLEMS: Record<Exclude<SignUpResult, 'ok' | 'confirm'>, string> = {
+  ...PROBLEMS,
+  exists: 'There is an account with this email already. Sign in instead.',
+  'weak-password': 'Choose a longer password, of at least 8 characters.',
+  'bad-email': 'That email address does not look right.',
+  closed: 'oevFits takes no new accounts right now.',
 };
 
 /** `welcome`: the first screen of the app, before anyone is signed in. There is no way around it. */
@@ -32,6 +40,8 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
   const [typing, setTyping] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   // State updates too late to stop a second tap in the same frame.
   const busy = useRef(false);
   const emailInput = useRef<TextInputInstance>(null);
@@ -52,6 +62,19 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
     setSending(true);
     setProblem(null);
     // The error itself is never logged: it could hold what was typed.
+    setNotice(null);
+    if (creating) {
+      const created = await signUp(email.trim(), password).catch(() => 'unavailable' as const);
+      busy.current = false;
+      setSending(false);
+      if (created === 'confirm') {
+        setCreating(false);
+        setPassword('');
+        return setNotice('Almost there. Open the link in the email we sent you, then sign in here.');
+      }
+      if (created !== 'ok') return setProblem(SIGN_UP_PROBLEMS[created]);
+      return leave();
+    }
     const result = await signIn(email.trim(), password).catch(() => 'unavailable' as const);
     busy.current = false;
     setSending(false);
@@ -66,7 +89,7 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
     // Covers the whole screen, as it compares its own place with that of the keyboard.
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background }]}>
       <StepHeader
-        title={welcome ? 'Welcome to oevFits' : 'Sign in'}
+        title={creating ? 'Create an account' : welcome ? 'Welcome to oevFits' : 'Sign in'}
         left={welcome ? undefined : <Button label="Cancel" variant="quiet" onPress={leave} disabled={sending} />}
       />
       <ScrollView
@@ -107,7 +130,7 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
               ref={passwordInput}
               accessibilityLabel="Password"
               autoFocus={!!known}
-              textContentType="password"
+              textContentType={creating ? 'newPassword' : 'password'}
               secureTextEntry={!visible}
               returnKeyType="go"
               submitBehavior="submit"
@@ -128,16 +151,24 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
           <Text color="danger" accessibilityRole="alert">
             {problem}
           </Text>
-        ) : (
-          <Text variant="caption" color="textMuted">
-            There is no sign-up here yet. Ask whoever invited you for an account.
-          </Text>
-        )}
+        ) : notice ? (
+          <Text accessibilityRole="alert">{notice}</Text>
+        ) : null}
+        <Button
+          label={creating ? 'I have an account' : 'Create an account'}
+          variant="quiet"
+          onPress={() => {
+            setCreating(!creating);
+            setProblem(null);
+            setNotice(null);
+          }}
+          disabled={sending}
+        />
       </ScrollView>
       {/* Above the keyboard there is no home bar to stay away from. */}
       <SafeAreaView edges={typing ? [] : ['bottom']} style={styles.footer}>
         <Button
-          label="Sign in"
+          label={creating ? 'Create account' : 'Sign in'}
           onPress={() => void submit()}
           loading={sending}
           disabled={!sending && (!email.trim() || !password)}

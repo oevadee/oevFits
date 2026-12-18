@@ -6,3 +6,4 @@ export { Screen, type ScreenProps } from './Screen';
 export { Segmented, type SegmentedProps } from './Segmented';
 export { Text, type TextProps } from './Text';
 export { StepHeader } from './StepHeader';
+export { TextField, type TextFieldProps } from './TextField';

@@ -1,0 +1,124 @@
+import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+
+import { resetSync } from '@/sync/ui/testing';
+import { ThemeProvider } from '@/theme';
+
+import type { Account, FriendEntry, SearchHit } from '../../friends/api';
+import { resetFriends } from '../../friends/store';
+import { FriendsScreen } from '../FriendsScreen';
+
+jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
+jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
+jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
+
+// The cloud as the database functions would answer, for two people besides the owner.
+const cloud = {
+  account: null as Account | null,
+  friends: [] as FriendEntry[],
+  people: [
+    { userId: 'maja', username: 'maja.k', displayName: 'Maja' },
+    { userId: 'mark', username: 'markus', displayName: '' },
+  ],
+};
+jest.mock('../../friends/api', () => {
+  const actual = jest.requireActual('../../friends/api');
+  const relation = (userId: string) => cloud.friends.find((entry) => entry.userId === userId)?.state ?? 'none';
+  return {
+    ...actual,
+    fetchMyAccount: jest.fn(async () => cloud.account),
+    fetchFriends: jest.fn(async () => cloud.friends),
+    claimUsername: jest.fn(async (name: string) => {
+      if (name === 'taken') return 'taken';
+      cloud.account = { username: name, displayName: '' };
+      return 'ok';
+    }),
+    searchAccounts: jest.fn(async (query: string): Promise<SearchHit[]> =>
+      cloud.people
+        .filter((person) => person.username.startsWith(query) || person.displayName.toLowerCase().startsWith(query))
+        .map((person) => ({ ...person, relation: relation(person.userId) }))),
+    requestFriend: jest.fn(async (userId: string) => {
+      const person = cloud.people.find((entry) => entry.userId === userId)!;
+      cloud.friends.push({ ...person, state: 'sent', since: '2026-12-18' });
+      return 'sent';
+    }),
+    answerRequest: jest.fn(async (userId: string, accept: boolean) => {
+      const entry = cloud.friends.find((friend) => friend.userId === userId)!;
+      if (accept) entry.state = 'friend';
+      else cloud.friends = cloud.friends.filter((friend) => friend !== entry);
+    }),
+    removeFriend: jest.fn(async (userId: string) => {
+      cloud.friends = cloud.friends.filter((friend) => friend.userId !== userId);
+    }),
+  };
+});
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  resetSync({ email: 'me@example.com', checked: true });
+  resetFriends();
+  cloud.account = { username: 'adi', displayName: 'Adi' };
+  cloud.friends = [];
+});
+afterEach(() => jest.useRealTimers());
+
+async function open() {
+  await render(<FriendsScreen />, { wrapper: ThemeProvider });
+  return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+}
+
+test('asks for a username first, and says when one is taken', async () => {
+  cloud.account = null;
+  const user = await open();
+  expect(await screen.findByText('Pick a username')).toBeTruthy();
+  await user.type(screen.getByLabelText('Username'), 'ab');
+  expect(screen.getByText('At least 3 characters.')).toBeTruthy();
+  await user.clear(screen.getByLabelText('Username'));
+  await user.type(screen.getByLabelText('Username'), 'Taken');
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('@taken is taken. Try another.')).toBeTruthy();
+  await user.clear(screen.getByLabelText('Username'));
+  await user.type(screen.getByLabelText('Username'), 'Adi_O');
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText(/You are @adi_o/)).toBeTruthy();
+});
+
+test('suggests people from three letters on, and sends a request', async () => {
+  const user = await open();
+  const search = await screen.findByLabelText('Find friends by username');
+  await user.type(search, 'ma');
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(screen.queryByText('Maja')).toBeNull();
+  await user.type(search, 'j');
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(await screen.findByText('Maja')).toBeTruthy();
+  expect(screen.queryByText('@markus')).toBeNull();
+  await user.press(screen.getByRole('button', { name: 'Add Maja' }));
+  await act(async () => jest.advanceTimersByTime(500));
+  expect(await screen.findByText('Requested')).toBeTruthy();
+  expect(screen.getByText('Waiting for an answer')).toBeTruthy();
+});
+
+test('accepts and declines requests, and removes a friend after asking', async () => {
+  cloud.friends = [
+    { ...cloud.people[0]!, state: 'received', since: '2026-12-18' },
+    { ...cloud.people[1]!, state: 'received', since: '2026-12-18' },
+  ];
+  const user = await open();
+  await user.press(await screen.findByRole('button', { name: 'Accept Maja' }));
+  await user.press(await screen.findByRole('button', { name: 'Decline @markus' }));
+  expect(screen.queryByText('Requests')).toBeNull();
+  expect(cloud.friends.map(({ userId, state }) => `${userId}:${state}`)).toEqual(['maja:friend']);
+  const alert = jest.spyOn(Alert, 'alert');
+  await user.press(screen.getByRole('button', { name: 'Remove Maja' }));
+  const buttons = alert.mock.calls[0]![2]!;
+  await act(async () => buttons.find(({ text }) => text === 'Remove')!.onPress!());
+  expect(await screen.findByText(/No friends yet/)).toBeTruthy();
+});
+
+test('asks to sign in without an account', async () => {
+  resetSync({ email: null, checked: true });
+  await open();
+  expect(screen.getByText('Sign in to add friends')).toBeTruthy();
+});

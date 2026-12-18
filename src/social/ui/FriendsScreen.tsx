@@ -1,0 +1,188 @@
+import { useState, type ReactNode } from 'react';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+
+import { Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { useSyncStatus } from '@/sync';
+import { spacing, useTheme } from '@/theme';
+
+import { nameOf, type FriendEntry, type Person, type Relation } from '../friends/api';
+import {
+  acceptRequest, declineRequest, refreshFriends, removeFriend, sendRequest, useFriends, type ActionResult,
+} from '../friends/store';
+import { PersonRow } from './PersonRow';
+import { UsernameForm } from './UsernameForm';
+import { useSearch } from './useSearch';
+import { PROBLEM_WORDS } from './words';
+
+export function FriendsScreen() {
+  const { colors } = useTheme();
+  const signedIn = useSyncStatus().email !== null;
+  const { account, friends, loading, problem } = useFriends();
+
+  if (!signedIn) {
+    return (
+      <Screen>
+        <EmptyState title="Sign in to add friends" body="Friends find each other by username, which lives in your account." />
+      </Screen>
+    );
+  }
+  if (account === undefined) {
+    return (
+      <Screen>
+        {problem && !loading ? (
+          <EmptyState title="Your friends could not be loaded" body={PROBLEM_WORDS[problem]} action={{ label: 'Try again', onPress: () => void refreshFriends() }} />
+        ) : (
+          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your friends" style={styles.fill} />
+        )}
+      </Screen>
+    );
+  }
+  if (account === null) {
+    return (
+      <Screen scroll style={styles.content}>
+        <Text variant="title">Pick a username</Text>
+        <Text color="textMuted">
+          Friends find you by it. They see only the outfits you choose to share, never your wardrobe.
+        </Text>
+        <UsernameForm />
+      </Screen>
+    );
+  }
+  return <FriendsList username={account.username} friends={friends} loading={loading} problem={problem} />;
+}
+
+function FriendsList({ username, friends, loading, problem }: {
+  username: string; friends: FriendEntry[]; loading: boolean; problem: ReturnType<typeof useFriends>['problem'];
+}) {
+  const { colors } = useTheme();
+  const [typed, setTyped] = useState('');
+  const [version, setVersion] = useState(0);
+  const search = useSearch(typed, version);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+
+  const run = async (userId: string, task: (id: string) => Promise<ActionResult>) => {
+    if (busy) return;
+    setBusy(userId);
+    setFailure(null);
+    const result = await task(userId);
+    setBusy(null);
+    setVersion((value) => value + 1);
+    if (result !== 'ok') setFailure(PROBLEM_WORDS[result]);
+  };
+
+  const confirmRemove = (person: Person) =>
+    Alert.alert(`Remove ${nameOf(person)}?`, 'You stop seeing each other\u2019s outfits. They are not told.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void run(person.userId, removeFriend) },
+    ]);
+
+  const received = friends.filter(({ state }) => state === 'received');
+  const sent = friends.filter(({ state }) => state === 'sent');
+  const accepted = friends.filter(({ state }) => state === 'friend');
+
+  const actionFor = (person: Person, relation: Relation): ReactNode => {
+    const loadingThis = busy === person.userId;
+    switch (relation) {
+      case 'none':
+        return <Button label="Add" accessibilityLabel={`Add ${nameOf(person)}`} onPress={() => void run(person.userId, sendRequest)} loading={loadingThis} />;
+      case 'received':
+        return <Button label="Accept" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={loadingThis} />;
+      case 'sent':
+        return <Text variant="caption" color="textMuted">Requested</Text>;
+      case 'friend':
+        return <Text variant="caption" color="textMuted">Friends</Text>;
+    }
+  };
+
+  return (
+    <ScrollView
+      testID="friends"
+      style={[styles.fill, { backgroundColor: colors.background }]}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
+      refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refreshFriends()} tintColor={colors.textMuted} />}
+      contentContainerStyle={styles.content}
+    >
+      <View style={styles.section}>
+        <TextField
+          accessibilityLabel="Find friends by username"
+          placeholder="Find friends by username"
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+          value={typed}
+          onChangeText={setTyped}
+        />
+        {search.ready ? (
+          search.problem ? (
+            <Text variant="caption" color="danger">{PROBLEM_WORDS[search.problem]}</Text>
+          ) : search.hits.length === 0 ? (
+            <Text variant="caption" color="textMuted">{search.searching ? 'Searching\u2026' : 'Nobody with that name yet.'}</Text>
+          ) : (
+            search.hits.map((hit) => (
+              <PersonRow key={hit.userId} person={hit}>{actionFor(hit, hit.relation)}</PersonRow>
+            ))
+          )
+        ) : (
+          <Text variant="caption" color="textMuted">You are @{username}. Type three letters to see suggestions.</Text>
+        )}
+      </View>
+
+      {failure ?? (problem && !loading) ? (
+        <Text color="danger" accessibilityRole="alert">
+          {failure ?? (problem ? PROBLEM_WORDS[problem] : '')}
+        </Text>
+      ) : null}
+
+      {received.length > 0 ? (
+        <Section title="Requests">
+          {received.map((person) => (
+            <PersonRow key={person.userId} person={person} note="wants to be friends">
+              <Button label="Accept" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={busy === person.userId} />
+              <Button label="Decline" accessibilityLabel={`Decline ${nameOf(person)}`} variant="quiet" onPress={() => void run(person.userId, declineRequest)} disabled={busy === person.userId} />
+            </PersonRow>
+          ))}
+        </Section>
+      ) : null}
+
+      <Section title="Friends">
+        {accepted.length === 0 ? (
+          <Text color="textMuted">No friends yet. Search for their username above, and they accept your request.</Text>
+        ) : (
+          accepted.map((person) => (
+            <PersonRow key={person.userId} person={person}>
+              <Button label="Remove" accessibilityLabel={`Remove ${nameOf(person)}`} variant="quiet" onPress={() => confirmRemove(person)} disabled={busy === person.userId} />
+            </PersonRow>
+          ))
+        )}
+      </Section>
+
+      {sent.length > 0 ? (
+        <Section title="Waiting for an answer">
+          {sent.map((person) => (
+            <PersonRow key={person.userId} person={person} note="requested">
+              <Button label="Cancel" accessibilityLabel={`Cancel the request to ${nameOf(person)}`} variant="quiet" onPress={() => void run(person.userId, removeFriend)} loading={busy === person.userId} />
+            </PersonRow>
+          ))}
+        </Section>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text variant="heading">{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { padding: spacing.md, gap: spacing.xl },
+  section: { gap: spacing.sm },
+});
