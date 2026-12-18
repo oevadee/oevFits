@@ -27,6 +27,7 @@ jest.mock('@/wardrobe/storage', () => {
     resolveUri: (path: string) => `file:///${path}`,
     sweepOrphans: async () => {},
     useGarments: () => ({ garments: [], loading: false, error: null }),
+    useGarmentCounts: () => ({ counts: emptyCounts(), total: 0, loading: false, error: null }),
     useCategoryCounts: emptyCounts,
   };
 });

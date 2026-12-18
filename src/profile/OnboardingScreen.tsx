@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, StepHeader, Text } from '@/components';
+import { Button, StepHeader, Text, ThemedInput } from '@/components';
 import { RemindersSection } from '@/reminders/RemindersSection';
-import { radius, spacing, type, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { useDayWeather } from '@/weather/useDayWeather';
 import type { Category } from '@/wardrobe/types';
 
@@ -38,7 +38,7 @@ const NO_OWNED = new Map<Category, number>();
 /** Once per account, after the first sign-in. Every step can be skipped, and Settings changes it all later. */
 export function OnboardingScreen() {
   const router = useRouter();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { place } = useDayWeather();
   const [step, setStep] = useState<Step>('name');
   const [name, setName] = useState('');
@@ -74,19 +74,16 @@ export function OnboardingScreen() {
             <Text variant="title">Welcome to oevFits</Text>
             <Text color="textMuted">A few questions, and your wardrobe is ready for its first clothes. You can skip any of them.</Text>
             <Text style={styles.label}>What should we call you?</Text>
-            <TextInput
+            <ThemedInput
               accessibilityLabel="Your name"
               placeholder="Your name"
-              placeholderTextColor={colors.textMuted}
-              keyboardAppearance={scheme}
-              selectionColor={colors.accent}
               textContentType="givenName"
               returnKeyType="next"
               maxLength={40}
               value={name}
               onChangeText={setName}
               onSubmitEditing={next}
-              style={[styles.input, { color: colors.text, backgroundColor: colors.surface }]}
+              style={styles.input}
             />
           </>
         ) : null}
@@ -203,7 +200,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.lg },
   label: { fontWeight: '600' },
-  input: { fontSize: type.body.fontSize, padding: spacing.md, borderRadius: radius.md },
+  input: { padding: spacing.md },
   card: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xs },
   footer: { padding: spacing.md, gap: spacing.sm },
 });

@@ -34,6 +34,7 @@ jest.mock('@/wardrobe/storage', () => {
     sweepOrphans: async () => {},
     useGarments: () => ({ garments, loading: false, error: null }),
     useCategoryCounts: emptyCounts,
+    useGarmentCounts: () => ({ counts: emptyCounts(), total: garments.length, loading: false, error: null }),
   };
 });
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);

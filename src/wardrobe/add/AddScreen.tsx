@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, StepHeader } from '@/components';
+import { Button, confirmDiscard, StepHeader } from '@/components';
 import { useEnabledCategories } from '@/profile/useCategories';
 
 import { draftDetails } from '../form/details';
@@ -30,17 +30,10 @@ export function AddScreen() {
   const allowLeaving = usePreventRemove(hasUnsavedWork(state) && !leaving, ({ repeat }) => {
     // While saving there is nothing to ask: the screen closes or moves on by itself.
     if (step === 'saving') return;
-    Alert.alert('Discard this garment?', 'It has not been saved.', [
-      { text: 'Keep it', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => {
-          setLeaving(true);
-          repeat();
-        },
-      },
-    ]);
+    confirmDiscard('Discard this garment?', 'It has not been saved.', () => {
+      setLeaving(true);
+      repeat();
+    });
   });
 
   const leave = useCallback(() => {

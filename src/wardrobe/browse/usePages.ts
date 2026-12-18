@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useGarments } from '../storage';
-import { STATUSES, type Garment } from '../types';
+import { ANY_STATUS, type Garment } from '../types';
 import { toQuery, type WardrobeFilter } from './filter';
 import { recallList } from './lastList';
 import { pagesFor, pageToShow } from './pager';
@@ -24,8 +24,6 @@ function openedFrom(garments: Garment[], id: string, filter: WardrobeFilter): Op
     ? { order, showArchived: filter.statuses.includes('archived') }
     : { order: [id], showArchived: true };
 }
-
-const ANY_STATUS = [...STATUSES];
 
 /** The pages of the pager: the list the user came from, kept in its order while it is open. */
 export function usePages(openedId: string, filter: WardrobeFilter): Pages {

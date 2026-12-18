@@ -1,14 +1,14 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { 
-  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View,
+  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Segmented, StepHeader, Text } from '@/components';
+import { Button, confirmDiscard, EmptyState, Segmented, StepHeader, Text, ThemedInput } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
-import { radius, spacing, type, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 import type { WornDay } from '../types';
 import { isDate } from './dates';
@@ -50,7 +50,7 @@ export function RateScreen() {
 }
 
 function RatingForm({ day }: { day: WornDay }) {
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const leave = useLeave();
   const saved = draftOf(day.rating);
   const [draft, setDraft] = useState(saved);
@@ -68,17 +68,10 @@ function RatingForm({ day }: { day: WornDay }) {
 
   const allowLeaving = usePreventRemove(changed && status !== 'done' && !discarding, ({ repeat }) => {
     if (waiting) return;
-    Alert.alert('Discard your rating?', 'What you filled in has not been saved.', [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => {
-          setDiscarding(true);
-          repeat();
-        },
-      },
-    ]);
+    confirmDiscard('Discard your rating?', 'What you filled in has not been saved.', () => {
+      setDiscarding(true);
+      repeat();
+    }, 'Keep editing');
   });
 
   useEffect(() => {
@@ -159,23 +152,20 @@ function RatingForm({ day }: { day: WornDay }) {
             onChange={(warmth) => setDraft((current) => ({ ...current, warmth }))}
           />
         </View>
-        <TextInput
+        <ThemedInput
           accessibilityLabel="Note, optional"
           accessibilityState={{ disabled: waiting }}
           editable={!waiting}
           multiline
           maxLength={MAX_NOTE}
           placeholder="Note, optional"
-          placeholderTextColor={colors.textMuted}
-          keyboardAppearance={scheme}
-          selectionColor={colors.accent}
           value={draft.note}
           onChangeText={(note) => setDraft((current) => ({ ...current, note }))}
           onFocus={() => setWriting(true)}
           onBlur={() => setWriting(false)}
           // It grows with the text.
           onContentSizeChange={showNote}
-          style={[styles.note, { color: colors.text, backgroundColor: colors.surface }]}
+          style={styles.note}
         />
         {day.rating ? (
           <Button
@@ -249,8 +239,6 @@ const styles = StyleSheet.create({
     minHeight: 72,
     padding: spacing.md,
     paddingTop: spacing.md,
-    borderRadius: radius.md,
-    fontSize: type.body.fontSize,
     textAlignVertical: 'top',
   },
   actions: { flexDirection: 'row', gap: spacing.sm },

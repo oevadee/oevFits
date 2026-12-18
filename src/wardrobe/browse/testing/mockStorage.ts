@@ -36,10 +36,15 @@ export function useGarments(filter: GarmentFilter = {}) {
   return { garments: matching, loading: false, error: null };
 }
 
-export function useCategoryCounts(filter: GarmentFilter = {}) {
+export function useGarmentCounts(filter: GarmentFilter = {}) {
+  const { garments: matching } = useGarments(filter);
   const counts = emptyCounts();
-  for (const item of useGarments(filter).garments) counts[item.category] += 1;
-  return counts;
+  for (const item of matching) counts[item.category] += 1;
+  return { counts, total: matching.length, loading: false, error: null };
+}
+
+export function useCategoryCounts(filter: GarmentFilter = {}) {
+  return useGarmentCounts(filter).counts;
 }
 
 export async function updateGarment(id: string, patch: Partial<GarmentDetails>) {

@@ -27,6 +27,8 @@ export type Occasion = (typeof OCCASIONS)[number];
 
 export const STATUSES = ['available', 'laundry', 'archived'] as const;
 export type Status = (typeof STATUSES)[number];
+/** Every status, for a filter that must see archived garments too. One stable value, so hooks keep their key. */
+export const ANY_STATUS: readonly Status[] = STATUSES;
 
 /** 1 is lightest, 5 is warmest. */
 export type Level = 1 | 2 | 3 | 4 | 5;

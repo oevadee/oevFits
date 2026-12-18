@@ -30,12 +30,17 @@ jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
   const { garment: make } = jest.requireActual('@/outfits/engine/testing');
   const garments = ['tshirt', 'hoodie', 'jacket', 'pants', 'shoes'].map((category) => make(category, category));
+  const { emptyCounts } = jest.requireActual('@/wardrobe/storage/rows');
   return {
     resolveUri: (path: string) => `file:///${path}`,
     sweepOrphans: async () => {},
     useGarments: () => mockClothes.failed
       ? { garments: [], loading: false, error: 'disk', retry: mockClothes.retry }
       : { garments, loading: false, error: null, retry: mockClothes.retry },
+    useGarmentCounts: () => mockClothes.failed
+      ? { counts: emptyCounts(), total: 0, loading: false, error: 'disk' }
+      : { counts: emptyCounts(), total: garments.length, loading: false, error: null },
+    useCategoryCounts: emptyCounts,
   };
 });
 jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));

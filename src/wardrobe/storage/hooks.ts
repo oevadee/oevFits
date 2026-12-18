@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+
 import { useLive } from '@/db/useLive';
 
 import type { Category, Garment } from '../types';
@@ -28,14 +30,23 @@ export function useGarment(
   return { garment: current ? data : null, loading, error };
 }
 
+type CountFilter = Pick<GarmentFilter, 'seasons' | 'statuses' | 'search' | 'occasion'>;
+
 /**
- * Garments per category, with the same filter rules and defaults as `useGarments`.
- * Every category is present; all are 0 until the first load.
+ * Garments per category and in all, with the same filter rules and defaults as `useGarments`, without
+ * loading the garments. Every category is present; all are 0 until the first load.
  */
-export function useCategoryCounts(
-  filter: Pick<GarmentFilter, 'seasons' | 'statuses' | 'search' | 'occasion'> = {},
-): Record<Category, number> {
+export function useGarmentCounts(
+  filter: CountFilter = {},
+): { counts: Record<Category, number>; total: number; loading: boolean; error: string | null } {
   const { seasons, statuses, search, occasion } = filter;
   const key = JSON.stringify({ seasons, statuses, search, occasion });
-  return useLive(subscribe, loadCounts, key, NO_COUNTS).data;
+  const { data, loading, error } = useLive(subscribe, loadCounts, key, NO_COUNTS);
+  const total = useMemo(() => Object.values(data).reduce((sum, count) => sum + count, 0), [data]);
+  return { counts: data, total, loading, error };
+}
+
+/** Just the counts of `useGarmentCounts`. */
+export function useCategoryCounts(filter: CountFilter = {}): Record<Category, number> {
+  return useGarmentCounts(filter).counts;
 }

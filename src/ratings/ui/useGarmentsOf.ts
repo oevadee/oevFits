@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
 
 import { useGarments } from '@/wardrobe/storage';
-import { STATUSES, type Garment } from '@/wardrobe/types';
+import { ANY_STATUS, type Garment } from '@/wardrobe/types';
 
 import type { WornDay } from '../types';
-
-const EVERY_STATUS = [...STATUSES];
 
 type GarmentsOf = {
   garmentsOf: (day: WornDay) => Garment[];
@@ -16,7 +14,7 @@ type GarmentsOf = {
 
 /** The clothes of worn days, as they are now. Each day keeps its array until a garment changes. */
 export function useGarmentsOf(): GarmentsOf {
-  const { garments, loading, error, retry } = useGarments({ statuses: EVERY_STATUS });
+  const { garments, loading, error, retry } = useGarments({ statuses: ANY_STATUS });
   const garmentsOf = useMemo(() => {
     const byId = new Map(garments.map((garment) => [garment.id, garment]));
     const known = new WeakMap<WornDay['outfit'], Garment[]>();

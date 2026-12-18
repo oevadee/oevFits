@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, Switch, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, Text, ThemedInput, type ThemedInputProps } from '@/components';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
-import { radius, spacing, type, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 import { CATEGORY_INFO, isAllYear } from '../categories';
 import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
@@ -175,18 +175,14 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Input({ label, disabled, style, ...rest }: TextInputProps & { label: string; disabled: boolean }) {
-  const { colors, scheme } = useTheme();
+function Input({ label, disabled, style, ...rest }: ThemedInputProps & { label: string; disabled: boolean }) {
   return (
-    <TextInput
+    <ThemedInput
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       editable={!disabled}
-      placeholderTextColor={colors.textMuted}
-      keyboardAppearance={scheme}
-      selectionColor={colors.accent}
       {...rest}
-      style={[styles.input, { color: colors.text, backgroundColor: colors.surface }, style]}
+      style={[styles.input, style]}
     />
   );
 }
@@ -196,6 +192,6 @@ const styles = StyleSheet.create({
   field: { gap: spacing.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   grow: { flex: 1 },
-  input: { fontSize: type.body.fontSize, padding: spacing.md, borderRadius: radius.md },
+  input: { padding: spacing.md },
   note: { minHeight: 88, paddingTop: spacing.md, textAlignVertical: 'top' },
 });

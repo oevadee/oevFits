@@ -12,8 +12,8 @@ import { SyncSection } from '@/sync/ui/SyncSection';
 import { TasteSection } from '@/taste/TasteSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
-import { getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
-import { STATUSES } from '@/wardrobe/types';
+import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
+import { ANY_STATUS } from '@/wardrobe/types';
 
 const themeOptions: readonly { value: ThemePreference; label: string }[] = [
   { value: 'dark', label: 'Dark' },
@@ -84,10 +84,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const ANY_STATUS = [...STATUSES];
-
 function DataCheck() {
-  const wardrobe = useGarments({ statuses: ANY_STATUS });
+  const wardrobe = useGarmentCounts({ statuses: ANY_STATUS });
   const { colors } = useTheme();
   const [missing, setMissing] = useState<number | 'failed' | null>(null);
 
@@ -112,7 +110,7 @@ function DataCheck() {
 
   return (
     <View style={styles.rows}>
-      <Row label="Garments" value={String(wardrobe.garments.length)} />
+      <Row label="Garments" value={String(wardrobe.total)} />
       <Row label="Missing photos" value={missing === 0 ? 'None' : String(missing)} alert={missing > 0} />
     </View>
   );
