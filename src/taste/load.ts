@@ -1,3 +1,4 @@
+import { cachedUntilChange } from '@/db/changes';
 import { getDb } from '@/db/db';
 import { subscribeOutfits } from '@/outfits/storage';
 import { toBreakdown } from '@/outfits/storage/rows';
@@ -54,29 +55,16 @@ export async function loadHistory(): Promise<History> {
   };
 }
 
-let cached: Promise<TasteModel> | null = null;
-let watching = false;
-
 /**
  * The model, fitted again after every wear, "Not for me", rating or garment change. Never throws:
  * without it, outfits are still worth making.
  */
-export function loadTasteModel(): Promise<TasteModel> {
-  if (!watching) {
-    watching = true;
-    const forget = () => {
-      cached = null;
-    };
-    subscribeOutfits(forget);
-    subscribeRatings(forget);
-    subscribeWardrobe(forget);
-  }
-  cached ??= loadHistory()
-    .then((history) => train(examplesOf(history)))
-    .catch((error: unknown) => {
-      console.warn('Could not learn your taste', error);
-      cached = null;
-      return EMPTY_MODEL;
-    });
-  return cached;
-}
+export const loadTasteModel: () => Promise<TasteModel> = cachedUntilChange(
+  [subscribeOutfits, subscribeRatings, subscribeWardrobe],
+  loadHistory,
+  (history) => train(examplesOf(history)),
+  (error) => {
+    console.warn('Could not learn your taste', error);
+    return EMPTY_MODEL;
+  },
+);

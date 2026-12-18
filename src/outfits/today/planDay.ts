@@ -7,7 +7,7 @@ import type { Garment, Occasion } from '@/wardrobe/types';
 import { calendarDate } from '@/weather/date';
 import type { DayWeather } from '@/weather/types';
 
-import { suggest } from '../engine';
+import { idsKey as keyOf, suggest } from '../engine';
 import { coversBase } from '../engine/look';
 import type { DayOutfit, OutfitHistory, OutfitPlan, SuggestProblem } from '../types';
 import { readBasis, writeBasis, type Basis } from './basis';
@@ -47,9 +47,6 @@ export type DayPlan = {
 };
 
 const idsOf = ({ items }: Pick<DayOutfit, 'items'>) => items.map(({ garmentId }) => garmentId);
-
-/** Two outfits are the same only when every garment is, the beanie included. */
-const keyOf = (ids: string[]) => [...ids].sort().join(' ');
 
 /** Each combination once, in the order in which they were last offered. */
 function byLastOffer(offers: string[][]): string[][] {

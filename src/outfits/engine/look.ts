@@ -21,5 +21,11 @@ export function lookIds(ids: readonly string[], categoryOf: (id: string) => Cate
   });
 }
 
+/**
+ * The same for the same garments, in whatever order. Two outfits are the same only when every garment
+ * is, the beanie included. Leaves `ids` as they are.
+ */
+export const idsKey = (ids: readonly string[]): string => [...ids].sort().join(' ');
+
 export const lookKey = (ids: readonly string[], categoryOf: (id: string) => Category | undefined): string =>
-  lookIds(ids, categoryOf).sort().join(' ');
+  idsKey(lookIds(ids, categoryOf));

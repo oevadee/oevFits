@@ -30,31 +30,59 @@ const PASSED_WEIGHT = 0.3;
 
 const dayOf = (date: string): number => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
 
+/** An example before its age is known: `weight` is what it counts on its own day. */
+type Answer = Example & { date: string };
+
 /**
- * What the owner said, outfit by outfit: worn is yes, rated is graded, "Not for me" is no, and
- * passed over on a day with something else worn is a weak no. Days without a choice say nothing.
- * Newer days count more.
+ * What the owner said, outfit by outfit, in the order of `offers`: worn is yes, rated is graded,
+ * "Not for me" is no, and passed over on a day with something else worn is a weak no. Days without a
+ * choice say nothing. Whether a day had a choice depends on that day alone, so a part of the offers
+ * gives the same answers as the whole.
  */
-export function examplesOf({ offers, ratings, garments }: History, newest?: string): Example[] {
+function answersOf({ offers, ratings, garments }: History): Answer[] {
   const chosenDays = new Set(offers.filter(({ outcome }) => outcome === 'chosen').map(({ date }) => date));
-  const last = newest ?? offers.reduce((max, { date }) => (date > max ? date : max), '');
-  const examples: Example[] = [];
+  const answers: Answer[] = [];
   for (const offer of offers) {
     const worn = offer.garmentIds.flatMap((id) => garments.get(id) ?? []);
     if (worn.length < 2) continue;
-    const age = Math.max(0, dayOf(last) - dayOf(offer.date));
-    const recency = 0.5 ** (age / HALF_LIFE_DAYS);
-    const features = featuresOf(worn);
+    const { date } = offer;
     if (offer.outcome === 'chosen') {
       const rating = ratings.get(offer.id);
-      examples.push({
-        features, label: rating ?? 1, weight: (rating === undefined ? 1 : RATED_WEIGHT) * recency, strong: true,
+      answers.push({
+        date, features: featuresOf(worn), label: rating ?? 1, weight: rating === undefined ? 1 : RATED_WEIGHT, strong: true,
       });
     } else if (offer.outcome === 'rejected') {
-      examples.push({ features, label: 0, weight: recency, strong: true });
-    } else if (chosenDays.has(offer.date)) {
-      examples.push({ features, label: 0, weight: PASSED_WEIGHT * recency, strong: false });
+      answers.push({ date, features: featuresOf(worn), label: 0, weight: 1, strong: true });
+    } else if (chosenDays.has(date)) {
+      answers.push({ date, features: featuresOf(worn), label: 0, weight: PASSED_WEIGHT, strong: false });
     }
   }
-  return examples;
+  return answers;
+}
+
+/** Newer days count more. */
+const weighed = ({ date, features, label, weight, strong }: Answer, last: string): Example => ({
+  features, label, weight: weight * 0.5 ** (Math.max(0, dayOf(last) - dayOf(date)) / HALF_LIFE_DAYS), strong,
+});
+
+/** What the owner said, as of `newest`, by default the last day offered. Newer days count more. */
+export function examplesOf(history: History, newest?: string): Example[] {
+  const last = newest ?? history.offers.reduce((max, { date }) => (date > max ? date : max), '');
+  return answersOf(history).map((answer) => weighed(answer, last));
+}
+
+/**
+ * For the replay: a function that gives, for a date, `examplesOf` the offers before it, as of that
+ * date. Each offer is looked at once, so ask for the dates in order, oldest first.
+ */
+export function examplesOverTime(history: History): (date: string) => Example[] {
+  // Stable: offers in date order, as stored, stay in their order.
+  const answers = answersOf(history).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  let known = 0;
+  return (date) => {
+    while (known < answers.length && answers[known]!.date < date) known += 1;
+    const examples: Example[] = new Array(known);
+    for (let i = 0; i < known; i++) examples[i] = weighed(answers[i]!, date);
+    return examples;
+  };
 }

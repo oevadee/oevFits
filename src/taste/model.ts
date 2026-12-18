@@ -86,13 +86,6 @@ export function train(examples: readonly Example[], from?: TasteModel, iteration
   return { weights, liked, trust: (MAX_TRUST * answers) / (answers + HALF_TRUST), answers };
 }
 
-/** 0..1, 0.5 when nothing is known. The bias is left out: only how outfits differ matters. */
-export function predict({ weights }: TasteModel, features: readonly Feature[]): number {
-  let z = 0;
-  for (const feature of features) z += weights.get(feature) ?? 0;
-  return sigmoid(z);
-}
-
 /**
  * What the model adds to an outfit's taste score, -0.4..0.4. 0 for a new account, so that it behaves
  * as before until there is history to learn from.
