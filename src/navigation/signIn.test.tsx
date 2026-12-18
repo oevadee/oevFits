@@ -9,6 +9,7 @@ import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 import Wardrobe from '@/app/(tabs)/wardrobe/index';
 import Settings from '@/app/settings';
 import SignIn from '@/app/sign-in';
+import Welcome from '@/app/welcome';
 import { OWNER, resetSync, setSync, sync } from '@/sync/ui/testing';
 
 // Signing in with the real navigator. Only the cloud, the phone and the database are stand-ins.
@@ -47,7 +48,7 @@ const routes = {
   '(tabs)/history/_layout': Empty, '(tabs)/history/index': Empty,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: Empty, 'edit/[id]': Empty, 'garment/[id]': Empty, 'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty,
-  settings: Settings, 'sign-in': SignIn, lock: () => null,
+  settings: Settings, 'sign-in': SignIn, lock: () => null, welcome: Welcome,
 };
 
 beforeEach(() => resetSync());
@@ -106,4 +107,29 @@ it('marks the gear only when the cloud needs the owner', async () => {
   expect(screen.queryByRole('button', { name: 'Settings, cloud sync needs you' })).toBeNull();
   await act(async () => setSync({ problem: 'refused' }));
   expect(screen.getAllByRole('button', { name: 'Settings, cloud sync needs you' }).length).toBeGreaterThan(0);
+});
+
+it('asks to sign in before anything else, and opens the app after', async () => {
+  setSync({ checked: true });
+  const user = await start();
+  expect(screen).toHavePathname('/welcome');
+  expect(await screen.findByText('Welcome to oevFits')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+  await fillIn(user);
+  await press(user, 'Sign in');
+  expect(screen).toHavePathname('/');
+});
+
+it('signing out goes back to the welcome screen', async () => {
+  setSync({ checked: true, email: OWNER.email, knownEmail: OWNER.email });
+  await start();
+  expect(screen).toHavePathname('/wardrobe');
+  await act(async () => sync.signOut());
+  expect(screen).toHavePathname('/welcome');
+});
+
+it('a build without cloud settings needs no account', async () => {
+  setSync({ checked: true, configured: false });
+  await start();
+  expect(screen).toHavePathname('/wardrobe');
 });

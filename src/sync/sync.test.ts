@@ -14,6 +14,13 @@ jest.mock('expo-secure-store', () => mockModules.current?.secureStore);
 jest.mock('expo-constants', () => ({ __esModule: true, default: {} }));
 jest.mock('@supabase/supabase-js', () => (mockModules.supabase ??= jest.requireActual('@supabase/supabase-js')));
 jest.mock('garment-cutout', () => mockModules.current?.zip);
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: {
+    getItemSync: (key: string) => mockCurrent.phone.settings.get(key) ?? null,
+    setItemSync: (key: string, value: string) => void mockCurrent.phone.settings.set(key, value),
+  },
+}));
 
 const DAY = 86_400_000;
 let cloud: FakeCloud;
@@ -520,4 +527,52 @@ it('a new photo is the newest, also after the clock went back', async () => {
   await app.wardrobe.replacePhoto(id, app.photo('c'));
   const rows = (await app.rows('SELECT updated_at, deleted_at FROM garment_photos ORDER BY updated_at')) as { deleted_at: number | null }[];
   expect(rows.map(({ deleted_at }) => deleted_at === null)).toEqual([false, false, true]);
+});
+
+describe('settings of the account', () => {
+  type Stores = {
+    count: typeof import('@/outfits/today/count');
+    locks: typeof import('@/outfits/lock/store');
+  };
+  /** The settings modules of the app that was opened last. */
+  const stores = (): Stores => ({
+    count: require('@/outfits/today/count') as Stores['count'],
+    locks: require('@/outfits/lock/store') as Stores['locks'],
+  });
+
+  it('follow the account to another phone, and the newest change wins', async () => {
+    const first = await newPhone();
+    const one = stores();
+    one.count.setOutfitCount(5);
+    one.locks.lockIn({ id: 'shoe', category: 'shoes' });
+    await first.sync();
+    expect(cloud.rows('profiles')).toEqual([
+      expect.objectContaining({ id: 'me', outfit_count: 5, locked: [{ id: 'shoe', slot: 'shoes' }] }),
+    ]);
+
+    const second = await newPhone();
+    const two = stores();
+    expect(two.count.getOutfitCount()).toBe(4);
+    await second.sync();
+    expect(two.count.getOutfitCount()).toBe(5);
+    expect(two.locks.getLocks()).toEqual([{ id: 'shoe', slot: 'shoes' }]);
+
+    // A later change on the second phone goes back to the first.
+    two.count.setOutfitCount(3);
+    two.locks.unlockAll();
+    await second.sync();
+    use(first);
+    await first.sync();
+    expect(one.count.getOutfitCount()).toBe(3);
+    expect(one.locks.getLocks()).toEqual([]);
+  });
+
+  it('a phone that changed nothing sends nothing', async () => {
+    const first = await newPhone();
+    stores().count.setOutfitCount(5);
+    await first.sync();
+    const before = cloud.rows('profiles')[0]!.rev;
+    await first.sync();
+    expect(cloud.rows('profiles')[0]!.rev).toBe(before);
+  });
 });

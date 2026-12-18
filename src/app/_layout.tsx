@@ -74,6 +74,8 @@ function Navigation() {
         <Stack.Screen name="edit/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="rate/[date]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="sign-in" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        {/* Before anyone is signed in. No way back, as there is nothing behind it yet. */}
+        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
         <Stack.Screen name="day/[date]" options={{ title: '' }} />
         <Stack.Screen name="weather" options={{ title: 'Weather' }} />
         <Stack.Screen name="lock" options={{ title: 'Lock in' }} />

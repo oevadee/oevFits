@@ -1,9 +1,14 @@
+import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { useSyncStatus } from '@/sync';
+import { mustSignIn } from '@/sync/ui/words';
 import { useTheme } from '@/theme';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const sync = useSyncStatus();
+  if (mustSignIn(sync)) return <Redirect href="/welcome" />;
   return (
     // From iOS 26 the system draws the bar itself and ignores the two backgrounds.
     <NativeTabs tintColor={colors.accent} backgroundColor={colors.background} shadowColor={colors.line}>

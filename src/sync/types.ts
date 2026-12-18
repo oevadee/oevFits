@@ -17,6 +17,8 @@ export type SyncProblem =
 export type SyncStatus = {
   /** False when this build has no cloud settings. Then nothing about sync is shown. */
   configured: boolean;
+  /** True once the phone knows whether it is signed in. Until then, nobody is asked to sign in. */
+  checked: boolean;
   /** Null when signed out. The app works the same either way. */
   email: string | null;
   /** The account of this phone, also when its sign-in has ended. Only to fill in the form. */

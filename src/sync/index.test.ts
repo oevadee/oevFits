@@ -103,7 +103,7 @@ it('waits for the sign-in, then sends everything, and each later change after a 
   sync.startSync();
   await pass(60 * SECOND);
   expect(sync.getSyncStatus()).toEqual({
-    configured: true, email: null, knownEmail: null, running: false, waiting: 2, downloading: 0, lastSyncedAt: null, problem: null,
+    configured: true, checked: true, email: null, knownEmail: null, running: false, waiting: 2, downloading: 0, lastSyncedAt: null, problem: null,
   });
   expect(cloud.log).toEqual([]);
   expect(await sync.signIn('me@example.com', 'wrong')).toBe('wrong-password');

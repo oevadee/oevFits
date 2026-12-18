@@ -2,6 +2,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
 import { createChanges } from '@/db/changes';
+import { markProfileChanged } from '@/profile/changes';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment, Slot } from '@/wardrobe/types';
 
@@ -17,7 +18,7 @@ const NONE: readonly Lock[] = [];
 const { subscribe, notify } = createChanges();
 let current: readonly Lock[] | null = null;
 
-function isLock(value: unknown): value is Lock {
+export function isLock(value: unknown): value is Lock {
   return (
     typeof value === 'object' && value !== null &&
     typeof (value as Lock).id === 'string' && typeof (value as Lock).slot === 'string'
@@ -36,14 +37,20 @@ function read(): readonly Lock[] {
   return current;
 }
 
-function write(locks: readonly Lock[]): void {
+function write(locks: readonly Lock[], fromCloud = false): void {
   current = locks;
   try {
     Storage.setItemSync(KEY, JSON.stringify(locks));
   } catch (error) {
     console.warn('Could not save the locked clothes', error);
   }
+  if (!fromCloud) markProfileChanged();
   notify();
+}
+
+/** What another phone of the account locked in. */
+export function setLocksFromCloud(locks: readonly Lock[]): void {
+  if (JSON.stringify(locks) !== JSON.stringify(read())) write(locks, true);
 }
 
 export const getLocks = (): readonly Lock[] => read();

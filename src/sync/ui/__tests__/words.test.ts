@@ -4,7 +4,7 @@ import { describeStatus, needsOwner, timeAgo } from '../words';
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
 const synced: SyncStatus = {
-  configured: true, email: 'me@example.com', knownEmail: 'me@example.com', running: false, waiting: 0, downloading: 0, lastSyncedAt: NOW, problem: null,
+  configured: true, checked: true, email: 'me@example.com', knownEmail: 'me@example.com', running: false, waiting: 0, downloading: 0, lastSyncedAt: NOW, problem: null,
 };
 
 test.each<[Partial<SyncStatus>, string | null]>([
@@ -43,4 +43,13 @@ test.each<[Partial<SyncStatus>, boolean]>([
   [{ email: null }, false],
 ])('%j needs the owner: %s', (patch, needed) => {
   expect(needsOwner({ ...synced, ...patch }, NOW)).toBe(needed);
+});
+
+test('asks to sign in first only with cloud settings, once the phone knows nobody is signed in', () => {
+  const { mustSignIn } = jest.requireActual('../words') as typeof import('../words');
+  expect(mustSignIn(synced)).toBe(false);
+  expect(mustSignIn({ ...synced, email: null })).toBe(true);
+  expect(mustSignIn({ ...synced, problem: 'signed-out' })).toBe(true);
+  expect(mustSignIn({ ...synced, email: null, checked: false })).toBe(false);
+  expect(mustSignIn({ ...synced, email: null, configured: false })).toBe(false);
 });

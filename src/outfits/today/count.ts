@@ -2,6 +2,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
 import { createChanges } from '@/db/changes';
+import { markProfileChanged } from '@/profile/changes';
 
 /** How many outfits to suggest per day. */
 export const OUTFIT_COUNTS = [3, 4, 5] as const;
@@ -25,14 +26,19 @@ function read(): OutfitCount {
   return current;
 }
 
-export function setOutfitCount(count: OutfitCount): void {
+export function setOutfitCount(count: OutfitCount, { fromCloud = false } = {}): void {
+  if (!fromCloud && count === read()) return;
   current = count;
   try {
     Storage.setItemSync(KEY, String(count));
   } catch (error) {
     console.warn('Could not save the number of outfits', error);
   }
+  if (!fromCloud) markProfileChanged();
   notify();
 }
+
+export const getOutfitCount = (): OutfitCount => read();
+export const isOutfitCount = (value: unknown): value is OutfitCount => OUTFIT_COUNTS.some((count) => count === value);
 
 export const useOutfitCount = (): OutfitCount => useSyncExternalStore(subscribe, read);
