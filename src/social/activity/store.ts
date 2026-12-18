@@ -10,7 +10,7 @@ import * as api from './api';
 import type { ActivityItem } from './api';
 
 /**
- * How much is new in Activity, for the dot on the heart and the badge on the Friends tab. There are no
+ * How much is new in Activity, for the dot on the heart and the dot on the Friends tab. There are no
  * alerts or banners: it is asked for when the app comes to the front and when Friends is shown.
  */
 const { subscribe, notify } = createChanges();

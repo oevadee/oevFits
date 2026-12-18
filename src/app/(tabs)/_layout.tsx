@@ -36,7 +36,8 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="friends">
         <NativeTabs.Trigger.Label>Friends</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
-        <NativeTabs.Trigger.Badge hidden={unseen === 0}>{unseen > 9 ? '9+' : String(unseen)}</NativeTabs.Trigger.Badge>
+        {/* A plain dot when something is new, nothing otherwise. A Badge with text ignores `hidden`, so it is left out. */}
+        {unseen > 0 ? <NativeTabs.Trigger.Badge /> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
