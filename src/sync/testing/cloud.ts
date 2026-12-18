@@ -37,6 +37,11 @@ const TABLES: Record<string, Record<string, (value: unknown) => boolean>> = {
     breakdown: isPresent, rare: isBoolean, items: Array.isArray,
   },
   wears: { ...BASE, date: isDay, outfit_id: isText, weather: isAny },
+  profiles: {
+    ...BASE, id: (value: unknown) => value === 'me', display_name: isText,
+    outfit_count: (value: unknown) => value === null || isBetween(3, 5)(value), locked: Array.isArray,
+    categories: (value: unknown) => value === null || Array.isArray(value), occasions_enabled: isBoolean,
+  },
   ratings: {
     ...BASE, wear_id: isText, look: isBetween(1, 5), feel: isBetween(1, 5), comfort: isBetween(1, 5),
     warmth: isOneOf('cold', 'right', 'hot'), note: isText,

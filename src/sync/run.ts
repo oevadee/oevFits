@@ -3,6 +3,7 @@ import type { Db } from '@/db/sql';
 import type { Cloud, User } from './cloud';
 import { downloadPhotos, reviveGarments } from './photos';
 import { pull } from './pull';
+import { syncProfile } from './profile';
 import { push } from './push';
 import { setState } from './state';
 import type { SyncKind } from './types';
@@ -28,6 +29,7 @@ export type Run = {
 export async function runSync(run: Run): Promise<void> {
   let hasMore = await push(run);
   await pull(run);
+  await syncProfile(run);
   await reviveGarments(run);
   run.notify();
   // Photos come in rounds, and reading can lead to changes of its own.

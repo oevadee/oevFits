@@ -64,7 +64,7 @@ From your ratings the app learns which garments you like, which ones you like to
 
 ## Cloud sync
 
-Without these steps the app works the same, and shows nothing about sync.
+Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. The number of outfits and what is locked in follow the account to a new phone.
 
 1. Create a free project at [supabase.com](https://supabase.com/) and run the files in `supabase/migrations` in its **SQL Editor**, oldest first.
 2. Under **Authentication**, turn off new sign-ups. Then go to **Users > Add user**, enter your email and a password, and tick **Auto Confirm User**.

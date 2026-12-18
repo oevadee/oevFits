@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { getDb } from '@/db/db';
 import type { Db } from '@/db/sql';
 import { notifyOutfits, subscribeOutfits } from '@/outfits/storage/store';
+import { isProfileDirty, subscribeProfile } from '@/profile/changes';
 import { notifyRatings, subscribeRatings } from '@/ratings/storage/store';
 import { notifyGarments, subscribe as subscribeGarments } from '@/wardrobe/storage/store';
 
@@ -21,7 +22,7 @@ const FIRST_RETRY = 5 * SECOND;
 const LAST_RETRY = 15 * 60 * SECOND;
 
 let status: SyncStatus = {
-  configured: false, email: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
+  configured: false, checked: false, email: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
 const listeners = new Set<() => void>();
 
@@ -73,6 +74,7 @@ async function refresh(db: Db): Promise<{ refused: number }> {
     downloading,
     lastSyncedAt: lastSyncedAt === null ? null : Number(lastSyncedAt),
     knownEmail: account?.email ?? null,
+    checked: true,
     email: account?.signedIn && status.problem !== 'signed-out' ? account.email : null,
   });
   return { refused };
@@ -216,7 +218,7 @@ async function onLocalChange(): Promise<void> {
   }
   if (running) isDirty = true;
   // While nothing gets through, the next attempt is planned already.
-  else if (status.email !== null && status.waiting > 0 && failures === 0) schedule(AFTER_CHANGE);
+  else if (status.email !== null && (status.waiting > 0 || isProfileDirty()) && failures === 0) schedule(AFTER_CHANGE);
 }
 
 async function begin(): Promise<void> {
@@ -238,7 +240,7 @@ async function begin(): Promise<void> {
     if ((wasOffline || status.problem === 'offline') && isConnected && isForeground) void runAgain();
     wasOffline = isConnected === false;
   });
-  for (const subscribe of [subscribeGarments, subscribeOutfits, subscribeRatings]) {
+  for (const subscribe of [subscribeGarments, subscribeOutfits, subscribeRatings, subscribeProfile]) {
     subscribe(() => void onLocalChange());
   }
   await refresh(await getDb());

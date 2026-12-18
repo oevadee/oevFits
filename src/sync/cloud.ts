@@ -232,7 +232,7 @@ export function createCloud(url: string, key: string) {
     },
 
     /** Sends rows. The cloud keeps the newest version of each, so repeating this is harmless. */
-    upsert: (kind: SyncKind, rows: CloudRow[]): Promise<void> =>
+    upsert: (kind: SyncKind | 'profiles', rows: CloudRow[]): Promise<void> =>
       authorized(async () => {
         const { error, status } = await client.from(kind).upsert(rows, { onConflict: 'user_id,id' });
         if (!error) return;
@@ -241,7 +241,7 @@ export function createCloud(url: string, key: string) {
       }),
 
     /** The next rows after `rev`, in the order in which the cloud accepted them. */
-    fetchAfter: (kind: SyncKind, rev: number, limit: number): Promise<(CloudRow & { rev: number })[]> =>
+    fetchAfter: (kind: SyncKind | 'profiles', rev: number, limit: number): Promise<(CloudRow & { rev: number })[]> =>
       authorized(async () => {
         const { data, error, status } = await client.from(kind).select('*').gt('rev', rev).order('rev').limit(limit);
         if (!error) return data as (CloudRow & { rev: number })[];

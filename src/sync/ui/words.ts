@@ -39,6 +39,12 @@ export function timeAgo(then: number, now: number): string {
   return `${count(Math.floor(passed / DAY), 'day')} ago`;
 }
 
+/**
+ * The app asks to sign in before anything else: in a build with cloud settings, once the phone knows
+ * that nobody is signed in. A build without them works as before, without an account.
+ */
+export const mustSignIn = (status: SyncStatus) => status.configured && status.checked && needsSignIn(status);
+
 /** Signed out, on purpose or because the sign-in ended. */
 export const needsSignIn = ({ email, problem }: SyncStatus) => email === null || problem === 'signed-out';
 

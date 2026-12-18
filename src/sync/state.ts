@@ -1,6 +1,7 @@
 import type { Db, SqlDb } from '@/db/sql';
 
 import type { Cloud, User } from './cloud';
+import { forgetProfile } from './profile';
 import { SYNC_KINDS, type SyncKind } from './types';
 
 type Key = 'account' | 'last_synced_at' | 'checked_at' | 'unsettled' | `rev:${SyncKind}`;
@@ -45,6 +46,7 @@ export async function adoptAccount(db: Db, cloud: Cloud, user: User): Promise<bo
     }
     await setAccount(tx, { ...user, signedIn: true });
   });
+  if (isOther) forgetProfile();
   return true;
 }
 

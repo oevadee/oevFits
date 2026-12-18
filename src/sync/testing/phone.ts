@@ -12,6 +12,8 @@ import { NetworkError, type Answer, type FakeCloud } from './cloud';
 export class Phone {
   readonly root = fs.mkdtempSync(join(tmpdir(), 'phone-'));
   readonly keychain = new Map<string, string>();
+  /** What the app keeps in expo-sqlite/kv-store. */
+  readonly settings = new Map<string, string>();
   /** How far its clock is ahead, in ms. */
   skew = 0;
   isOnline = true;

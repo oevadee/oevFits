@@ -20,7 +20,8 @@ const PROBLEMS: Record<Exclude<SignInResult, 'ok'>, string> = {
     'The clothes on this phone belong to another account, and this one already has its own wardrobe. Sign in with the account you used before.',
 };
 
-export function SignInScreen() {
+/** `welcome`: the first screen of the app, before anyone is signed in. There is no way around it. */
+export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
   const { colors } = useTheme();
   const router = useRouter();
   // Still known when the sign-in has expired.
@@ -39,7 +40,7 @@ export function SignInScreen() {
 
   const leave = () => {
     setPassword('');
-    if (router.canGoBack()) router.back();
+    if (!welcome && router.canGoBack()) router.back();
     else router.replace('/');
   };
 
@@ -65,8 +66,8 @@ export function SignInScreen() {
     // Covers the whole screen, as it compares its own place with that of the keyboard.
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background }]}>
       <StepHeader
-        title="Sign in"
-        left={<Button label="Cancel" variant="quiet" onPress={leave} disabled={sending} />}
+        title={welcome ? 'Welcome to oevFits' : 'Sign in'}
+        left={welcome ? undefined : <Button label="Cancel" variant="quiet" onPress={leave} disabled={sending} />}
       />
       <ScrollView
         ref={scroll}
@@ -76,6 +77,12 @@ export function SignInScreen() {
         keyboardDismissMode="interactive"
         contentContainerStyle={styles.content}
       >
+        {welcome ? (
+          <Text color="textMuted">
+            Sign in to keep your wardrobe in your account. It works offline afterwards, and a new phone gets
+            everything back.
+          </Text>
+        ) : null}
         <View style={styles.field}>
           <Text style={styles.label}>Email</Text>
           <Field
@@ -123,7 +130,7 @@ export function SignInScreen() {
           </Text>
         ) : (
           <Text variant="caption" color="textMuted">
-            There is no sign-up here. You create your account in your own Supabase project, under Authentication.
+            There is no sign-up here yet. Ask whoever invited you for an account.
           </Text>
         )}
       </ScrollView>
