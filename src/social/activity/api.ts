@@ -31,7 +31,12 @@ export async function fetchActivity(): Promise<ActivityItem[]> {
     return [{
       kind,
       at: text(row.at),
-      actor: { userId: text(row.actor), username: text(row.username), displayName: text(row.display_name) },
+      actor: {
+        userId: text(row.actor),
+        username: text(row.username),
+        displayName: text(row.display_name),
+        avatarPath: text(row.avatar_path) || null,
+      },
       others: typeof row.others === 'number' ? row.others : 0,
       post: postId ? { id: postId, date: text(row.post_date), thumbnail: text(row.thumbnail) || null } : null,
       body: text(row.body) || null,

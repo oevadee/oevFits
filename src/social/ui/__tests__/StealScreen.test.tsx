@@ -38,7 +38,7 @@ jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }))
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 
 const look: Post = {
-  id: 'post-1', userId: 'maja', username: 'maja.k', displayName: 'Maja', date: '2026-12-17',
+  id: 'post-1', userId: 'maja', username: 'maja.k', displayName: 'Maja', avatarPath: null, date: '2026-12-17',
   items: [
     { slot: 'base', category: 'tshirt', colors: [{ hex: '#1C2541', share: 1 }], pattern: 'solid', warmth: 1, path: 'm/0', width: 1, height: 1 },
     { slot: 'bottom', category: 'pants', colors: [{ hex: '#3A5A8A', share: 1 }], pattern: 'solid', warmth: 2, path: 'm/1', width: 1, height: 1 },

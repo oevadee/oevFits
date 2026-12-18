@@ -25,6 +25,7 @@ export type Post = {
   userId: string;
   username: string;
   displayName: string;
+  avatarPath: string | null;
   /** YYYY-MM-DD, the day it was worn. */
   date: string;
   items: PostItem[];
@@ -42,6 +43,7 @@ export type Comment = {
   userId: string;
   username: string;
   displayName: string;
+  avatarPath: string | null;
   body: string;
   createdAt: string;
   canDelete: boolean;
@@ -79,6 +81,7 @@ function toPost(row: Row): Post {
     userId: text(row.user_id),
     username: text(row.username),
     displayName: text(row.display_name),
+    avatarPath: text(row.avatar_path) || null,
     date: text(row.date),
     items: (Array.isArray(row.items) ? row.items : []).map(toItem).filter((item): item is PostItem => item !== null),
     weather: weather && typeof weather.text === 'string' ? { feelsDay: count(weather.feelsDay), text: weather.text } : null,
@@ -99,7 +102,7 @@ export function storedPost(value: unknown): Post | null {
   if (typeof value !== 'object' || value === null) return null;
   const post = value as Row;
   const checked = toPost({
-    id: post.id, user_id: post.userId, username: post.username, display_name: post.displayName, date: post.date,
+    id: post.id, user_id: post.userId, username: post.username, display_name: post.displayName, avatar_path: post.avatarPath, date: post.date,
     items: post.items, weather: post.weather, photo_path: post.photoPath, created_at: post.createdAt,
     hearts: post.hearts, hearted: post.hearted, comments: post.comments, mine: post.mine,
   });
@@ -154,6 +157,7 @@ export async function fetchComments(postId: string): Promise<Comment[]> {
     userId: text(row.user_id),
     username: text(row.username),
     displayName: text(row.display_name),
+    avatarPath: text(row.avatar_path) || null,
     body: text(row.body),
     createdAt: text(row.created_at),
     canDelete: row.can_delete === true,

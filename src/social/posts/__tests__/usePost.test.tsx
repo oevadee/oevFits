@@ -18,7 +18,7 @@ jest.mock('../api', () => ({
 
 const fetchPost = api.fetchPost as jest.Mock;
 const post = (id: string, patch: Partial<Post> = {}): Post => ({
-  id, userId: 'maja', username: 'maja.k', displayName: 'Maja', date: '2026-12-17', items: [], weather: null,
+  id, userId: 'maja', username: 'maja.k', displayName: 'Maja', avatarPath: null, date: '2026-12-17', items: [], weather: null,
   photoPath: null, createdAt: '2026-12-17T10:00:00Z', hearts: 0, hearted: false, comments: 0, mine: false, ...patch,
 });
 

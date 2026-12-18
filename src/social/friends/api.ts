@@ -1,14 +1,14 @@
 import { callCloud } from '@/sync';
 
 /** Somebody else's account, as far as anybody may see it. */
-export type Person = { userId: string; username: string; displayName: string };
+export type Person = { userId: string; username: string; displayName: string; avatarPath: string | null };
 export type Relation = 'friend' | 'sent' | 'received' | 'none';
 export type FriendEntry = Person & { state: Exclude<Relation, 'none'>; since: string };
 export type SearchHit = Person & { relation: Relation };
-export type Account = { username: string; displayName: string };
+export type Account = { username: string; displayName: string; avatarPath: string | null };
 export type ClaimResult = 'ok' | 'taken' | 'invalid';
 
-type PersonRow = { user_id: string; username: string; display_name: string | null };
+type PersonRow = { user_id: string; username: string; display_name: string | null; avatar_path?: string | null };
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -16,6 +16,7 @@ const toPerson = (row: PersonRow): Person => ({
   userId: text(row.user_id),
   username: text(row.username),
   displayName: text(row.display_name),
+  avatarPath: text(row.avatar_path) || null,
 });
 
 const isRelation = (value: unknown): value is Relation =>
@@ -38,12 +39,17 @@ export function storedFriends(value: unknown): { account: Account | undefined; f
   const saved = isObject(value) ? value : {};
   // No account kept is unknown, which asks the cloud again.
   const account = isObject(saved.account) && text(saved.account.username)
-    ? { username: text(saved.account.username), displayName: text(saved.account.displayName) }
+    ? {
+      username: text(saved.account.username),
+      displayName: text(saved.account.displayName),
+      avatarPath: text(saved.account.avatarPath) || null,
+    }
     : undefined;
   const friends = (Array.isArray(saved.friends) ? saved.friends : []).flatMap((entry: unknown) => {
     if (!isObject(entry)) return [];
     return toEntry({
       user_id: entry.userId as string, username: entry.username as string, display_name: entry.displayName as string | null,
+      avatar_path: entry.avatarPath as string | null,
       state: entry.state, since: entry.since,
     }) ?? [];
   });
@@ -52,9 +58,9 @@ export function storedFriends(value: unknown): { account: Account | undefined; f
 
 /** Null until the owner chose a username. */
 export async function fetchMyAccount(): Promise<Account | null> {
-  const rows = await callCloud<{ username: string; display_name: string | null }[]>('my_account');
+  const rows = await callCloud<{ username: string; display_name: string | null; avatar_path?: string | null }[]>('my_account');
   const row = rows?.[0];
-  return row ? { username: row.username, displayName: row.display_name ?? '' } : null;
+  return row ? { username: row.username, displayName: row.display_name ?? '', avatarPath: text(row.avatar_path) || null } : null;
 }
 
 export async function claimUsername(username: string): Promise<ClaimResult> {

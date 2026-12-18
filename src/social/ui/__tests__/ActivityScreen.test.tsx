@@ -35,7 +35,7 @@ jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async (
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 
-const maja = { userId: 'maja', username: 'maja.k', displayName: 'Maja' };
+const maja = { userId: 'maja', username: 'maja.k', displayName: 'Maja', avatarPath: null };
 const cloud = { items: [] as ActivityItem[], seen: 0 };
 jest.mock('../../activity/api', () => ({
   fetchActivity: jest.fn(async () => cloud.items),
@@ -46,7 +46,7 @@ jest.mock('../../activity/api', () => ({
 }));
 jest.mock('../../friends/api', () => ({
   ...jest.requireActual('../../friends/api'),
-  fetchMyAccount: async () => ({ username: 'adi', displayName: 'Adi' }),
+  fetchMyAccount: async () => ({ username: 'adi', displayName: 'Adi', avatarPath: null }),
   fetchFriends: async () => [],
   answerRequest: jest.fn(async (userId: string) => {
     cloud.items = cloud.items.filter((item) => !(item.kind === 'request' && item.actor.userId === userId));

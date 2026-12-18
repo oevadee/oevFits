@@ -10,7 +10,7 @@ import { isProfileDirty, subscribeProfile } from '@/profile/changes';
 import { notifyRatings, subscribeRatings } from '@/ratings/storage/store';
 import { notifyGarments, subscribe as subscribeGarments } from '@/wardrobe/storage/store';
 
-import { CloudError, createCloud, type Cloud } from './cloud';
+import { AVATARS, CloudError, createCloud, type Cloud } from './cloud';
 import { runSync, type Run } from './run';
 import { erasePhone } from './erase';
 import { adoptAccount, countWork, getAccount, getState, setAccount, setState } from './state';
@@ -382,6 +382,24 @@ export const postFiles = {
   remove: (paths: string[]): Promise<void> => withCloud('remove', (activeCloud) => activeCloud.removePostFiles(paths)),
   sign: (paths: string[]): Promise<Map<string, string>> => withCloud('sign', (activeCloud) => activeCloud.signPostFiles(paths)),
 };
+
+/** Profile pictures. Paths start with the owner's id. */
+export const avatarFiles = {
+  /** Uploads to <own id>/<path>, and resolves to that full path. */
+  upload: (path: string, file: File): Promise<string> =>
+    withCloud('upload avatar', async (activeCloud, userId) => {
+      await activeCloud.uploadAvatar(userId, path, file);
+      return `${userId}/${path}`;
+    }),
+  remove: (paths: string[]): Promise<void> => withCloud('remove avatar', (activeCloud) => activeCloud.removeAvatars(paths)),
+};
+
+/** Where anybody can load a profile picture from. Null without cloud settings. */
+export function avatarUrl(path: string): string | null {
+  const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+  if (!url) return null;
+  return `${url.replace(/\/+$/, '')}/storage/v1/object/public/${AVATARS}/${path.split('/').map(encodeURIComponent).join('/')}`;
+}
 
 /**
  * Deletes the account in the cloud, then everything of it on this phone, and signs out. Nothing on the

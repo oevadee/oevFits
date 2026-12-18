@@ -7,6 +7,7 @@ import TabsLayout from '@/app/(tabs)/_layout';
 import TodayLayout from '@/app/(tabs)/(today)/_layout';
 import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 import Wardrobe from '@/app/(tabs)/wardrobe/index';
+import Account from '@/app/account';
 import Settings from '@/app/settings';
 import SignIn from '@/app/sign-in';
 import Onboarding from '@/app/onboarding';
@@ -54,7 +55,7 @@ const routes = {
   '(tabs)/history/_layout': Empty, '(tabs)/history/index': Empty,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: Empty, 'edit/[id]': Empty, 'garment/[id]': Empty, 'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty,
-  settings: Settings, 'sign-in': SignIn, lock: () => null, welcome: Welcome, onboarding: Onboarding,
+  settings: Settings, account: Account, 'sign-in': SignIn, lock: () => null, welcome: Welcome, onboarding: Onboarding,
 };
 
 beforeEach(() => {
@@ -92,6 +93,11 @@ it('signs in from Settings and comes back to it', async () => {
   await press(user, 'Sign in');
   expect(screen).toHavePathname('/settings');
   expect(await screen.findByText(OWNER.email)).toBeTruthy();
+  // Signed in, the account page holds the sign-out.
+  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+  await user.press(screen.getByRole('button', { name: new RegExp(`^Account, ${OWNER.email.replace(/[.]/g, '\\.')}`) }));
+  expect(screen).toHavePathname('/account');
+  expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy();
 });
 
 it('signs in from the empty wardrobe and waits for the clothes there', async () => {

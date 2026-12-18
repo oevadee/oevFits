@@ -2,7 +2,7 @@ import type { ActivityItem } from './api';
 import { ago, sentenceOf } from './words';
 
 const item = (patch: Partial<ActivityItem>): ActivityItem => ({
-  kind: 'hearts', at: '2026-12-18T10:00:00Z', actor: { userId: 'm', username: 'maja.k', displayName: 'Maja' },
+  kind: 'hearts', at: '2026-12-18T10:00:00Z', actor: { userId: 'm', username: 'maja.k', displayName: 'Maja', avatarPath: null },
   others: 0, post: null, body: null, commentId: null, ...patch,
 });
 
@@ -11,7 +11,7 @@ test.each([
   [item({ others: 1 }), 'Maja and 1 other liked your fit'],
   [item({ others: 4 }), 'Maja and 4 others liked your fit'],
   [item({ kind: 'request' }), 'Maja wants to be friends'],
-  [item({ kind: 'accepted', actor: { userId: 'm', username: 'maja.k', displayName: '' } }), '@maja.k accepted your request'],
+  [item({ kind: 'accepted', actor: { userId: 'm', username: 'maja.k', displayName: '', avatarPath: null } }), '@maja.k accepted your request'],
   [item({ kind: 'comment', body: 'Love it' }), 'Maja commented: Love it'],
 ])('%#', (activity, sentence) => {
   expect(sentenceOf(activity)).toBe(sentence);

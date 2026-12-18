@@ -35,6 +35,8 @@ export type CloudSignUp = User | 'confirm' | 'exists' | 'weak-password' | 'bad-e
 const BUCKET = 'garments';
 /** Copies of cutouts and outfit photos that friends may see. */
 const POSTS = 'posts';
+/** Profile pictures. Public, so that anybody who has a path sees the picture without asking. */
+export const AVATARS = 'avatars';
 const SIGNED_FOR = 60 * 60 * 24;
 const SESSION_KEY = 'oevfits-session';
 const REQUEST_TIMEOUT = 30_000;
@@ -326,6 +328,17 @@ export function createCloud(url: string, key: string) {
 
     /** A file of a post, at <user id>/<path>. */
     uploadPostFile: (userId: string, path: string, file: File): Promise<void> => uploadFile(POSTS, userId, path, file),
+
+    /** A profile picture, at <user id>/<path>. */
+    uploadAvatar: (userId: string, path: string, file: File): Promise<void> => uploadFile(AVATARS, userId, path, file),
+
+    /** Full paths, with the owner's id first. Missing files are fine. */
+    removeAvatars: (paths: string[]): Promise<void> =>
+      authorized(async () => {
+        if (paths.length === 0) return;
+        const { error } = await client.storage.from(AVATARS).remove(paths);
+        if (error) throw toError(error.status ?? 0, error.statusCode, error.message);
+      }),
 
     /** Full paths, with the owner's id first. Missing files are fine. */
     removePostFiles: (paths: string[]): Promise<void> =>

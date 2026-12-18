@@ -20,8 +20,8 @@ const cloud = {
   account: null as Account | null,
   friends: [] as FriendEntry[],
   people: [
-    { userId: 'maja', username: 'maja.k', displayName: 'Maja' },
-    { userId: 'mark', username: 'markus', displayName: '' },
+    { userId: 'maja', username: 'maja.k', displayName: 'Maja', avatarPath: null },
+    { userId: 'mark', username: 'markus', displayName: '', avatarPath: null },
   ],
 };
 jest.mock('../../friends/api', () => {
@@ -33,7 +33,7 @@ jest.mock('../../friends/api', () => {
     fetchFriends: jest.fn(async () => cloud.friends),
     claimUsername: jest.fn(async (name: string) => {
       if (name === 'taken') return 'taken';
-      cloud.account = { username: name, displayName: '' };
+      cloud.account = { username: name, displayName: '', avatarPath: null };
       return 'ok';
     }),
     searchAccounts: jest.fn(async (query: string): Promise<SearchHit[]> =>
@@ -60,7 +60,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   resetSync({ email: 'me@example.com', checked: true });
   resetFriends();
-  cloud.account = { username: 'adi', displayName: 'Adi' };
+  cloud.account = { username: 'adi', displayName: 'Adi', avatarPath: null };
   cloud.friends = [];
 });
 afterEach(() => jest.useRealTimers());

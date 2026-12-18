@@ -15,6 +15,7 @@ import { removePost, toggleHeart } from '../posts/feed';
 import { unshareDay } from '../posts/shared';
 import { usePost } from '../posts/usePost';
 import { PROBLEM_WORDS, wordsFor } from '../problems';
+import { Avatar } from './Avatar';
 import { PostCard } from './PostCard';
 
 /** One post with its comments. */
@@ -158,7 +159,8 @@ export function PostScreen() {
                 onLongPress={comment.canDelete ? () => remove(comment) : undefined}
                 style={styles.comment}
               >
-                <Text>
+                <Avatar person={comment} size={28} />
+                <Text style={styles.commentText}>
                   <Text style={styles.bold}>{nameOf(comment)}</Text> {comment.body}
                 </Text>
               </Pressable>
@@ -197,7 +199,8 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, gap: spacing.md },
   start: { alignSelf: 'flex-start' },
   comments: { gap: spacing.sm },
-  comment: { paddingVertical: spacing.xs },
+  comment: { paddingVertical: spacing.xs, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  commentText: { flex: 1, paddingTop: 4 },
   bold: { fontWeight: '600' },
   composer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm,
