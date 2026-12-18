@@ -1,6 +1,5 @@
-import Storage from 'expo-sqlite/kv-store';
-
 import { createChanges } from '@/db/changes';
+import { readKv, writeKv } from '@/db/kv';
 
 /**
  * The settings that belong to the account, not to this phone: they follow it to a new phone through
@@ -8,28 +7,15 @@ import { createChanges } from '@/db/changes';
  */
 const UPDATED_KEY = 'profile.updated_at';
 const DIRTY_KEY = 'profile.dirty';
+const WHAT = 'the profile';
 
 const { subscribe, notify } = createChanges();
 
 /** Sync listens, to send the change. */
 export const subscribeProfile = subscribe;
 
-function read(key: string): string | null {
-  try {
-    return Storage.getItemSync(key);
-  } catch (error) {
-    console.warn('Could not read the profile', error);
-    return null;
-  }
-}
-
-function write(key: string, value: string): void {
-  try {
-    Storage.setItemSync(key, value);
-  } catch (error) {
-    console.warn('Could not save the profile', error);
-  }
-}
+const read = (key: string): string | null => readKv(key, WHAT);
+const write = (key: string, value: string): void => void writeKv(key, value, WHAT);
 
 /** When a setting of the account last changed on this phone, or came from the cloud. 0 means never. */
 export const profileUpdatedAt = (): number => Number(read(UPDATED_KEY)) || 0;

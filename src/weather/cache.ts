@@ -1,4 +1,4 @@
-import Storage from 'expo-sqlite/kv-store';
+import { loadKv, writeKv } from '@/db/kv';
 
 import type { DayWeather, Place } from './types';
 
@@ -8,23 +8,18 @@ const MANUAL_KEY = 'weather.manual';
 
 // Everything here can be fetched or asked again, so a failure only costs a moment.
 function read<T>(key: string, isValid: (value: T) => boolean): T | null {
-  try {
-    const json = Storage.getItemSync(key);
-    if (json === null) return null;
-    const value = JSON.parse(json) as T;
-    return isValid(value) ? value : null;
-  } catch (error) {
-    console.warn(`Could not read ${key}`, error);
-    return null;
-  }
+  return loadKv<T | null>(key, {
+    parse: (json) => {
+      if (json === null) return null;
+      const value = JSON.parse(json) as T;
+      return isValid(value) ? value : null;
+    },
+    fallback: null,
+  });
 }
 
 function write(key: string, value: unknown): void {
-  try {
-    Storage.setItemSync(key, JSON.stringify(value));
-  } catch (error) {
-    console.warn(`Could not save ${key}`, error);
-  }
+  writeKv(key, JSON.stringify(value));
 }
 
 const isDay = (day: DayWeather | null): boolean =>

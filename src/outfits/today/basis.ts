@@ -1,5 +1,4 @@
-import Storage from 'expo-sqlite/kv-store';
-
+import { loadKv, writeKv } from '@/db/kv';
 import type { DayWeather } from '@/weather/types';
 
 /** The weather that today's outfits were made for. */
@@ -13,25 +12,23 @@ export type Basis = {
 };
 
 const KEY = 'today.basis';
+const WHAT = 'what the outfits were made for';
 
 export function readBasis(date: string): Basis | null {
-  try {
-    const basis = JSON.parse(Storage.getItemSync(KEY) ?? 'null') as Basis | null;
-    if (basis?.date !== date) return null;
-    // App 0.4.0 did not learn, nor write this down.
-    return { ...basis, warmthOffset: Number.isFinite(basis.warmthOffset) ? basis.warmthOffset : 0 };
-  } catch (error) {
-    console.warn('Could not read what the outfits were made for', error);
-    return null;
-  }
+  return loadKv(KEY, {
+    parse: (saved) => {
+      const basis = JSON.parse(saved ?? 'null') as Basis | null;
+      if (basis?.date !== date) return null;
+      // App 0.4.0 did not learn, nor write this down.
+      return { ...basis, warmthOffset: Number.isFinite(basis.warmthOffset) ? basis.warmthOffset : 0 };
+    },
+    fallback: null,
+    what: WHAT,
+  });
 }
 
 export function writeBasis(basis: Basis): Basis {
-  try {
-    Storage.setItemSync(KEY, JSON.stringify(basis));
-  } catch (error) {
-    console.warn('Could not save what the outfits were made for', error);
-  }
+  writeKv(KEY, JSON.stringify(basis), WHAT);
   return basis;
 }
 

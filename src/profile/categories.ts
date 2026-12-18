@@ -1,7 +1,4 @@
-import Storage from 'expo-sqlite/kv-store';
-import { useSyncExternalStore } from 'react';
-
-import { createChanges } from '@/db/changes';
+import { createKvStore } from '@/db/kv';
 import { CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { markProfileChanged } from './changes';
@@ -30,9 +27,6 @@ export type Preset = keyof typeof PRESETS;
 /** Without these there is no outfit: something on top, something below, and shoes. */
 export const ESSENTIAL_SLOTS = ['base', 'bottom', 'shoes'] as const;
 
-const { subscribe, notify } = createChanges();
-let current: readonly Category[] | null | undefined;
-
 const isCategory = (value: unknown): value is Category => CATEGORIES.some((category) => category === value);
 
 /** In the wardrobe's order, without unknown or repeated ones. */
@@ -43,33 +37,24 @@ export function categoriesFrom(value: unknown): Category[] | null {
   return Array.isArray(value) ? tidy(value.filter(isCategory)) : null;
 }
 
-function read(): readonly Category[] | null {
-  if (current !== undefined) return current;
-  try {
-    current = categoriesFrom(JSON.parse(Storage.getItemSync(KEY) ?? 'null'));
-  } catch (error) {
-    console.warn('Could not read the categories', error);
-    current = null;
-  }
-  return current;
-}
+const store = createKvStore<readonly Category[] | null>(KEY, {
+  parse: (saved) => categoriesFrom(JSON.parse(saved ?? 'null')),
+  serialize: (categories) => JSON.stringify(categories),
+  fallback: null,
+  what: 'the categories',
+});
+const read = store.get;
 
 export function setCategories(categories: readonly Category[] | null, { fromCloud = false } = {}): void {
   const next = categories === null ? null : tidy(categories);
   if (JSON.stringify(next) === JSON.stringify(read())) return;
-  current = next;
-  try {
-    Storage.setItemSync(KEY, JSON.stringify(next));
-  } catch (error) {
-    console.warn('Could not save the categories', error);
-  }
+  store.set(next);
   if (!fromCloud) markProfileChanged();
-  notify();
 }
 
 /** Null until the owner chose. */
-export const getChosenCategories = (): readonly Category[] | null => read();
-export const useChosenCategories = (): readonly Category[] | null => useSyncExternalStore(subscribe, read);
+export const getChosenCategories = store.get;
+export const useChosenCategories = store.useValue;
 
 /** The categories in use: the chosen ones, or else the classic ones and whatever already holds clothes. */
 export function enabledCategories(chosen: readonly Category[] | null, owned: Iterable<Category> = []): Category[] {
@@ -83,6 +68,4 @@ export function toggleCategory(category: Category, on: boolean, owned: Iterable<
 }
 
 /** For tests and after another account came to this phone. */
-export function resetCategories(): void {
-  current = undefined;
-}
+export const resetCategories = store.reset;

@@ -1,7 +1,4 @@
-import Storage from 'expo-sqlite/kv-store';
-import { useSyncExternalStore } from 'react';
-
-import { createChanges } from '@/db/changes';
+import { createKvStore } from '@/db/kv';
 
 import { SCENES } from './scenes';
 
@@ -23,32 +20,17 @@ export const BACKDROPS = [
 ] as const satisfies readonly Backdrop[];
 export type BackdropId = (typeof BACKDROPS)[number]['id'];
 
-const KEY = 'today.backdrop';
 const DEFAULT: Backdrop = BACKDROPS[0];
 
-const { subscribe, notify } = createChanges();
-let current: Backdrop | null = null;
-
-function read(): Backdrop {
-  if (current !== null) return current;
-  current = DEFAULT;
-  try {
-    const saved = Storage.getItemSync(KEY);
-    current = BACKDROPS.find(({ id }) => id === saved) ?? DEFAULT;
-  } catch (error) {
-    console.warn('Could not read the background', error);
-  }
-  return current;
-}
+const store = createKvStore<Backdrop>('today.backdrop', {
+  parse: (saved) => BACKDROPS.find(({ id }) => id === saved) ?? DEFAULT,
+  serialize: ({ id }) => id,
+  fallback: DEFAULT,
+  what: 'the background',
+});
 
 export function setBackdrop(id: BackdropId): void {
-  current = BACKDROPS.find((backdrop) => backdrop.id === id) ?? DEFAULT;
-  try {
-    Storage.setItemSync(KEY, id);
-  } catch (error) {
-    console.warn('Could not save the background', error);
-  }
-  notify();
+  store.set(BACKDROPS.find((backdrop) => backdrop.id === id) ?? DEFAULT);
 }
 
-export const useBackdrop = (): Backdrop => useSyncExternalStore(subscribe, read);
+export const useBackdrop = store.useValue;
