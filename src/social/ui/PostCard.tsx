@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components';
+import { Button, Text } from '@/components';
 import { dateInWords } from '@/ratings/ui/dates';
 import { minTouch, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
@@ -28,6 +29,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 /** A Fit check post: who, when, the outfit, and its hearts and comments. */
 export function PostCard({ post, width, onOpen, onHeart }: Props) {
   const { colors } = useTheme();
+  const router = useRouter();
   const today = useCalendarDate();
   const [problem, setProblem] = useState<string | null>(null);
   const who = post.mine ? 'You' : nameOf(post);
@@ -83,6 +85,15 @@ export function PostCard({ post, width, onOpen, onHeart }: Props) {
             {post.comments > 0 ? <Text>{post.comments}</Text> : null}
           </Pressable>
         ) : null}
+        {post.mine ? null : (
+          <Button
+            label="Steal the look"
+            variant="quiet"
+            accessibilityHint="Builds the closest outfit from your own clothes"
+            onPress={() => router.navigate({ pathname: '/steal/[id]', params: { id: post.id } })}
+            style={styles.steal}
+          />
+        )}
       </View>
       {problem ? (
         <Text variant="caption" color="danger" accessibilityRole="alert">
@@ -101,5 +112,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: -spacing.sm },
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: minTouch, minWidth: minTouch },
   pressed: { opacity: 0.6 },
+  steal: { marginLeft: 'auto' },
   icon: { width: 24, height: 22 },
 });
