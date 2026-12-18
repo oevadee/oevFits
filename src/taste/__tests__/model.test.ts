@@ -3,8 +3,8 @@ import { garment, input, random, weather } from '@/outfits/engine/testing';
 import type { Garment } from '@/wardrobe/types';
 
 import { examplesOf, type Offer } from '../examples';
-import { describe as say, featuresOf } from '../features';
-import { EMPTY_MODEL, habitsOf, predict, styleOf, train, whyOf } from '../model';
+import { describe as say, featuresOf, type Feature } from '../features';
+import { EMPTY_MODEL, habitsOf, styleOf, train, whyOf, type TasteModel } from '../model';
 import { replay } from '../replay';
 
 const NAVY = '#1b2a4a';
@@ -12,6 +12,12 @@ const BEIGE = '#d8c8a8';
 const RED = '#c0262d';
 const GREEN = '#2e8b3a';
 const colour = (hex: string) => ({ colors: [{ hex, share: 1 }] });
+
+/** 0..1, 0.5 when nothing is known: how much the model likes these features, without its bias. */
+function predict({ weights }: TasteModel, features: readonly Feature[]): number {
+  const z = features.reduce((sum, feature) => sum + (weights.get(feature) ?? 0), 0);
+  return 1 / (1 + Math.exp(-z));
+}
 
 describe('features', () => {
   it('names colours, kinds, patterns and contrast of what can be seen', () => {

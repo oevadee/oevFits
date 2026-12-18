@@ -1,7 +1,4 @@
-import Storage from 'expo-sqlite/kv-store';
-import { useSyncExternalStore } from 'react';
-
-import { createChanges } from '@/db/changes';
+import { createKvStore } from '@/db/kv';
 
 export type ReminderKind = 'morning' | 'evening';
 /** On the clock of the phone, wherever it is. */
@@ -12,16 +9,10 @@ export type Reminder = Time & {
 };
 export type ReminderSettings = Record<ReminderKind, Reminder>;
 
-const KEY = 'reminders';
 const DEFAULTS: ReminderSettings = {
   morning: { on: false, hour: 7, minute: 30 },
   evening: { on: false, hour: 20, minute: 0 },
 };
-
-const { subscribe, notify } = createChanges();
-export { subscribe as subscribeReminderSettings };
-
-let current: ReminderSettings | null = null;
 
 const within = (value: unknown, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
@@ -31,31 +22,25 @@ function parse(saved: Partial<Reminder> | undefined, fallback: Reminder): Remind
   return { on: saved.on === true, hour: saved.hour, minute: saved.minute };
 }
 
-export function getReminderSettings(): ReminderSettings {
-  if (current) return current;
-  try {
-    const saved = JSON.parse(Storage.getItemSync(KEY) ?? '{}') as Partial<ReminderSettings> | null;
-    current = {
+const store = createKvStore<ReminderSettings>('reminders', {
+  parse: (json) => {
+    const saved = JSON.parse(json ?? '{}') as Partial<ReminderSettings> | null;
+    return {
       morning: parse(saved?.morning, DEFAULTS.morning),
       evening: parse(saved?.evening, DEFAULTS.evening),
     };
-  } catch (error) {
-    console.warn('Could not read the reminders', error);
-    current = DEFAULTS;
-  }
-  return current;
-}
+  },
+  serialize: (settings) => JSON.stringify(settings),
+  fallback: DEFAULTS,
+  what: 'the reminders',
+});
+
+export const subscribeReminderSettings = store.subscribe;
+export const getReminderSettings = store.get;
 
 export function setReminder(kind: ReminderKind, change: Partial<Reminder>): void {
-  const settings = getReminderSettings();
-  current = { ...settings, [kind]: { ...settings[kind], ...change } };
-  try {
-    Storage.setItemSync(KEY, JSON.stringify(current));
-  } catch (error) {
-    console.warn('Could not save the reminders', error);
-  }
-  notify();
+  const settings = store.get();
+  store.set({ ...settings, [kind]: { ...settings[kind], ...change } });
 }
 
-export const useReminderSettings = (): ReminderSettings =>
-  useSyncExternalStore(subscribe, getReminderSettings);
+export const useReminderSettings = store.useValue;

@@ -1,15 +1,32 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 
 import { resetSync } from '@/sync/ui/testing';
 import { ThemeProvider } from '@/theme';
 
+import * as activityApi from '../../activity/api';
 import type { ActivityItem } from '../../activity/api';
 import { resetUnseen } from '../../activity/store';
 import { resetFriends } from '../../friends/store';
 import { ActivityScreen } from '../ActivityScreen';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate, push: mockNavigate }) }));
+/** Runs the screen's focus effect again, as coming back to it does. */
+const mockFocus = { effects: new Set<() => void>() };
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    useRouter: () => ({ navigate: mockNavigate, push: mockNavigate }),
+    useFocusEffect: (effect: () => void) => {
+      useEffect(() => {
+        effect();
+        mockFocus.effects.add(effect);
+        return () => {
+          mockFocus.effects.delete(effect);
+        };
+      }, [effect]);
+    },
+  };
+});
 jest.mock('@/sync', () => ({
   ...jest.requireActual('@/sync/ui/testing').sync,
   postFiles: { sign: async (paths: string[]) => new Map(paths.map((path) => [path, `https://signed/${path}`])) },
@@ -73,4 +90,23 @@ test('says what shows up here when there is nothing', async () => {
   cloud.items = [];
   await render(<ActivityScreen />, { wrapper: ThemeProvider });
   expect(await screen.findByText('Nothing yet')).toBeTruthy();
+});
+
+test('an answered request goes away even when the list cannot be loaded again', async () => {
+  await render(<ActivityScreen />, { wrapper: ThemeProvider });
+  const user = userEvent.setup();
+  (activityApi.fetchActivity as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+  await user.press(await screen.findByRole('button', { name: 'Accept Maja' }));
+  expect(screen.queryByRole('button', { name: 'Accept Maja' })).toBeNull();
+  expect(screen.queryByText('Friend requests')).toBeNull();
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(screen.getByText('Maja and 4 others liked your fit')).toBeTruthy();
+});
+
+test('loads again when shown again', async () => {
+  await render(<ActivityScreen />, { wrapper: ThemeProvider });
+  expect(await screen.findByText('Maja commented: Love it')).toBeTruthy();
+  cloud.items = cloud.items.filter(({ kind }) => kind !== 'comment');
+  await act(async () => mockFocus.effects.forEach((effect) => effect()));
+  expect(screen.queryByText('Maja commented: Love it')).toBeNull();
 });

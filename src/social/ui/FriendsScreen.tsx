@@ -6,22 +6,23 @@ import { useSyncStatus } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
 import { refreshUnseen } from '../activity/store';
-import { nameOf, type FriendEntry, type Person, type Relation } from '../friends/api';
+import type { FriendEntry, Person, Relation } from '../friends/api';
+import { nameOf } from '../friends/names';
 import {
   acceptRequest, declineRequest, refreshFriends, removeFriend, sendRequest, useFriends, type ActionResult,
 } from '../friends/store';
+import { PROBLEM_WORDS } from '../problems';
 import { FeedView } from './FeedView';
 import { PersonRow } from './PersonRow';
 import { UsernameForm } from './UsernameForm';
 import { useSearch } from './useSearch';
-import { PROBLEM_WORDS } from './words';
 
 export function FriendsScreen() {
   const { colors } = useTheme();
   const signedIn = useSyncStatus().email !== null;
   const { account, friends, loading, problem } = useFriends();
   useEffect(() => {
-    void refreshUnseen();
+    void refreshUnseen({ ifStale: true });
   }, []);
 
   if (!signedIn) {

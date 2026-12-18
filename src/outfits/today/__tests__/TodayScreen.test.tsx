@@ -1,4 +1,4 @@
-import { act, configure, fireEvent, render, screen, userEvent, waitFor, within } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, renderHook, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { Alert, Dimensions } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
@@ -13,6 +13,7 @@ import { getLocks, unlockAll } from '../../lock/store';
 import { resetOutfits, settled, storage, stored } from '../testing';
 import { RejectedOutfits } from '../RejectedOutfits';
 import { TodayScreen } from '../TodayScreen';
+import { useToday } from '../useToday';
 
 // Everything here waits for real storage and drawing, which takes a while on a busy machine.
 jest.setTimeout(30_000);
@@ -406,4 +407,22 @@ test('a long press locks a garment in: every outfit wears it, until its chip unl
   await user.press(await button(`Unlock ${name}`));
   expect(getLocks()).toHaveLength(0);
   expect(await button('Lock in a garment')).toBeTruthy();
+});
+
+test('two quick taps save only once', async () => {
+  setGarments(clothes);
+  const reject = jest.spyOn(storage, 'rejectOutfit');
+  const { result } = await renderHook(() => useToday(), { wrapper: ThemeProvider });
+  await waitFor(() => expect(result.current.plan?.outfits.length).toBe(4));
+  const [first, second] = result.current.plan!.outfits;
+  await act(async () => {
+    const { reject: tap } = result.current;
+    await Promise.all([tap(first!), tap(second!)]);
+  });
+  expect(reject).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(result.current.busy).toBe(false));
+  await act(async () => {
+    await result.current.reject(second!);
+  });
+  expect(reject).toHaveBeenCalledTimes(2);
 });

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { chooseOutfit, rejectOutfit, restoreRejected, subscribeOutfits, undoChoice } from '@/outfits/storage';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { useGarments } from '@/wardrobe/storage';
-import { STATUSES } from '@/wardrobe/types';
+import { ANY_STATUS } from '@/wardrobe/types';
 import { useDayWeather } from '@/weather';
 
 import { useLocks } from '../lock/store';
@@ -13,11 +13,10 @@ import { useOutfitCount } from './count';
 import { useOccasion } from './occasion';
 import { planDay, type DayPlan, type PlanRequest } from './planDay';
 
-const EVERY_STATUS = [...STATUSES];
 
 export function useToday() {
   const { date, weather, place, loading: weatherLoading, failed: weatherFailed } = useDayWeather();
-  const { garments, loading: garmentsLoading, error: garmentsError, retry: reloadGarments } = useGarments({ statuses: EVERY_STATUS });
+  const { garments, loading: garmentsLoading, error: garmentsError, retry: reloadGarments } = useGarments({ statuses: ANY_STATUS });
   const count = useOutfitCount();
   const locks = useLocks();
   const locked = useMemo(() => locks.map(({ id }) => id), [locks]);
@@ -27,7 +26,9 @@ export function useToday() {
   const occasion = occasionsOn ? chosenOccasion : null;
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [error, setError] = useState(false);
+  /** For display. `acting` guards, since two taps can come before `busy` is drawn. */
   const [busy, setBusy] = useState(false);
+  const acting = useRef(false);
 
   // One at a time, or two runs would both add the same missing outfits.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -68,7 +69,8 @@ export function useToday() {
 
   /** For taps: one at a time. */
   const act = async <T,>(action: () => Promise<T>): Promise<T | null> => {
-    if (busy) return null;
+    if (acting.current) return null;
+    acting.current = true;
     setBusy(true);
     try {
       return await action();
@@ -77,6 +79,7 @@ export function useToday() {
       setError(true);
       return null;
     } finally {
+      acting.current = false;
       setBusy(false);
     }
   };

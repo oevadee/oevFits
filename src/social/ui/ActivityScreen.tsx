@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
@@ -9,11 +9,11 @@ import { radius, spacing, useTheme } from '@/theme';
 import type { ActivityItem } from '../activity/api';
 import { loadActivity } from '../activity/store';
 import { ago, sentenceOf } from '../activity/words';
-import { nameOf } from '../friends/api';
+import { nameOf } from '../friends/names';
 import { acceptRequest, declineRequest } from '../friends/store';
 import { useSignedUrls } from '../posts/signed';
+import { PROBLEM_WORDS } from '../problems';
 import { Avatar } from './Avatar';
-import { PROBLEM_WORDS } from './words';
 
 const THUMB = 44;
 
@@ -24,18 +24,33 @@ export function ActivityScreen() {
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  /** Only the answer to the latest load counts, and none once the screen is gone. */
+  const latest = useRef(0);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
+    const asked = ++latest.current;
     const result = await loadActivity();
+    if (asked !== latest.current || !mounted.current) return;
     if ('items' in result) {
       setItems(result.items);
       setProblem(null);
     } else setProblem(PROBLEM_WORDS[result.problem]);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Also when coming back, such as from a fit opened here.
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
 
   const thumbnails = useMemo(
     () => [...new Set((items ?? []).flatMap(({ post }) => (post?.thumbnail ? [post.thumbnail] : [])))],
@@ -45,10 +60,15 @@ export function ActivityScreen() {
 
   const answer = async (item: ActivityItem, accept: boolean) => {
     if (busy) return;
-    setBusy(item.actor.userId);
-    const result = await (accept ? acceptRequest : declineRequest)(item.actor.userId);
+    const { userId } = item.actor;
+    setBusy(userId);
+    setProblem(null);
+    const result = await (accept ? acceptRequest : declineRequest)(userId);
+    if (!mounted.current) return;
     setBusy(null);
     if (result !== 'ok') return setProblem(PROBLEM_WORDS[result]);
+    // Answered: gone at once, even when the list cannot be loaded again right now.
+    setItems((current) => current && current.filter(({ kind, actor }) => !(kind === 'request' && actor.userId === userId)));
     await load();
   };
 

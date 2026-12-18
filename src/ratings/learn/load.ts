@@ -1,18 +1,25 @@
-import { listRatedDays } from '@/ratings/storage';
-import { listGarments } from '@/wardrobe/storage';
+import { cachedUntilChange } from '@/db/changes';
+import { subscribeOutfits } from '@/outfits/storage';
+import { listRatedDays, subscribeRatings } from '@/ratings/storage';
+import { listGarments, subscribe as subscribeWardrobe } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
 import type { Learned } from '../types';
 import { learn, NOTHING_LEARNED } from './learn';
 
-/** Learns from every rating. Never throws: without it, outfits are still worth making. */
-export async function loadLearned(): Promise<Learned> {
-  try {
+/**
+ * Learns from every rating, again after every rating, wear or garment change. Never throws: without
+ * it, outfits are still worth making.
+ */
+export const loadLearned: () => Promise<Learned> = cachedUntilChange(
+  [subscribeOutfits, subscribeRatings, subscribeWardrobe],
+  async () => {
     const days = await listRatedDays();
-    if (days.length === 0) return NOTHING_LEARNED;
-    return learn(days, await listGarments({ statuses: ANY_STATUS }));
-  } catch (error) {
+    return { days, garments: days.length === 0 ? [] : await listGarments({ statuses: ANY_STATUS }) };
+  },
+  ({ days, garments }) => learn(days, garments),
+  (error) => {
     console.warn('Could not learn from the ratings', error);
     return NOTHING_LEARNED;
-  }
-}
+  },
+);

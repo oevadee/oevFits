@@ -2,8 +2,10 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { createChanges } from '@/db/changes';
-import { CloudCallError, getSyncStatus, useSyncStatus, type CloudCallProblem } from '@/sync';
+import { getSyncStatus, useSyncStatus, type CloudCallProblem } from '@/sync';
 
+import { isFresh, type RefreshOptions } from '../fresh';
+import { problemOf } from '../problems';
 import * as api from './api';
 import type { ActivityItem } from './api';
 
@@ -14,18 +16,25 @@ import type { ActivityItem } from './api';
 const { subscribe, notify } = createChanges();
 let unseen = 0;
 let asking: Promise<void> | null = null;
+/** When the cloud last answered, and for whom. */
+let fetched: { email: string; at: number } | null = null;
 
-export function refreshUnseen(): Promise<void> {
-  if (getSyncStatus().email === null) {
+export function refreshUnseen({ ifStale = false }: RefreshOptions = {}): Promise<void> {
+  const email = getSyncStatus().email;
+  if (email === null) {
+    fetched = null;
     if (unseen !== 0) {
       unseen = 0;
       notify();
     }
     return Promise.resolve();
   }
+  if (ifStale && fetched?.email === email && isFresh(fetched.at)) return asking ?? Promise.resolve();
   asking ??= api
     .fetchUnseen()
     .then((count) => {
+      if (getSyncStatus().email !== email) return;
+      fetched = { email, at: Date.now() };
       if (count !== unseen) {
         unseen = count;
         notify();
@@ -56,8 +65,6 @@ export function useUnseenUpdates(): void {
   }, [email]);
 }
 
-export type ActivityState = { items: ActivityItem[] | null; loading: boolean; problem: CloudCallProblem | null };
-
 /** Loads the list, and marks everything as seen once it is shown. */
 export async function loadActivity(): Promise<{ items: ActivityItem[] } | { problem: CloudCallProblem }> {
   try {
@@ -73,7 +80,7 @@ export async function loadActivity(): Promise<{ items: ActivityItem[] } | { prob
     );
     return { items };
   } catch (error) {
-    return { problem: error instanceof CloudCallError ? error.problem : 'unavailable' };
+    return { problem: problemOf(error) };
   }
 }
 
@@ -81,4 +88,5 @@ export async function loadActivity(): Promise<{ items: ActivityItem[] } | { prob
 export function resetUnseen(): void {
   unseen = 0;
   asking = null;
+  fetched = null;
 }

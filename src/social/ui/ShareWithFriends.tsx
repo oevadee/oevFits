@@ -12,7 +12,7 @@ import type { DayWeather } from '@/weather/types';
 import { useMyAccount } from '../friends/store';
 import { refreshFeed } from '../posts/feed';
 import { shareDay, unshareDay, useSharedDay, type ShareResult } from '../posts/shared';
-import { PROBLEM_WORDS } from './words';
+import { PROBLEM_WORDS } from '../problems';
 
 type Props = { date: string; garments: readonly Garment[]; weather: DayWeather | null };
 

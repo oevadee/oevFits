@@ -3,6 +3,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 import { resetSync } from '@/sync/ui/testing';
 import { ThemeProvider } from '@/theme';
 
+import * as api from '../../posts/api';
 import type { Post } from '../../posts/api';
 import { resetFeed } from '../../posts/feed';
 import { StealScreen } from '../StealScreen';
@@ -45,7 +46,7 @@ const look: Post = {
   ],
   weather: null, photoPath: null, createdAt: '', hearts: 0, hearted: false, comments: 0, mine: false,
 };
-jest.mock('../../posts/api', () => ({ ...jest.requireActual('../../posts/api'), fetchPost: async () => look }));
+jest.mock('../../posts/api', () => ({ ...jest.requireActual('../../posts/api'), fetchPost: jest.fn(async () => look) }));
 
 beforeEach(() => {
   resetSync({ email: 'me@example.com', checked: true });
@@ -77,4 +78,13 @@ test('Try another brings the next closest', async () => {
   await user.press(screen.getByRole('button', { name: 'Wear this' }));
   const [, [plan]] = mockSave.mock.calls[0]!;
   expect(plan.items.map(({ garmentId }: { garmentId: string }) => garmentId)).toContain('white-tee');
+});
+
+test('tries again when the fit could not be loaded', async () => {
+  (api.fetchPost as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+  await render(<StealScreen />, { wrapper: ThemeProvider });
+  const user = userEvent.setup();
+  expect(await screen.findByText('This fit could not be loaded')).toBeTruthy();
+  await user.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText(/closest you have to Maja/)).toBeTruthy();
 });

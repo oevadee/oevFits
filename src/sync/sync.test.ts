@@ -307,6 +307,32 @@ describe('rows from the cloud', () => {
     expect(await app.waiting()).toEqual([]);
   });
 
+  it('that were set aside and damaged since are dropped, and the others still wait', async () => {
+    const app = await newPhone();
+    const outfit = {
+      ...times, id: 'o', date: '2026-12-17', position: 0, outcome: 'chosen', score: 1, breakdown: {}, rare: false,
+      items: [{ slot: 'base', garmentId: 'g' }],
+    };
+    cloud.put('wears', { ...times, id: 'w', date: '2026-12-17', outfit_id: 'o', weather: null });
+    await app.sync();
+    const parked = "SELECT key FROM sync_state WHERE key LIKE 'parked:%' ORDER BY key";
+    expect(await app.rows(parked)).toEqual([{ key: 'parked:wears:w' }]);
+    await app.rows(`INSERT INTO sync_state (key, value) VALUES
+      ('parked:garments:cut', '{"row":{"id":"cut"'), ('parked:outfits:none', 'null'),
+      ('parked:wears:evil', '{"row":{"id":"../evil","created_at":5,"updated_at":5,"deleted_at":null},"items":[]}')`);
+    await app.sync();
+    expect(await app.rows(parked)).toEqual([{ key: 'parked:wears:w' }]);
+    expect(warn.mock.calls.flat()).toEqual(expect.arrayContaining([
+      'Sync: dropped 1 unreadable parked rows of garments', 'Sync: dropped 1 unreadable parked rows of outfits',
+      'Sync: dropped 1 unreadable parked rows of wears',
+    ]));
+    cloud.put('garments', garmentRow('g'));
+    cloud.put('outfits', outfit);
+    await app.sync();
+    expect(await app.rows(parked)).toEqual([]);
+    expect(await app.rows('SELECT id, outfit_id FROM wears')).toEqual([{ id: 'w', outfit_id: 'o' }]);
+  });
+
   it('are found within a week when a read has missed them, and sent again when the cloud lost them', async () => {
     const app = await newPhone();
     const { id } = await app.add('a');

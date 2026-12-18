@@ -6,15 +6,23 @@ import { photoDir } from '@/wardrobe/storage/files';
 import { listPhotoMarks, markPhoto } from '@/wardrobe/storage/marks';
 import { insertPhoto } from '@/wardrobe/storage/rows';
 
+import { isOnPhone, photoPaths } from './photoFiles';
 import type { LocalRow } from './rows';
 import type { Run } from './run';
 
 /** Leaves room for the phone itself and for new photos. */
 const MIN_FREE_BYTES = 200 * 1024 * 1024;
 
-const COLUMNS = ['thumbnail_path', 'cutout_path', 'original_path'] as const;
-const isOnPhone = (path: unknown) => new File(Paths.document, String(path)).exists;
-const missingFiles = (row: LocalRow) => COLUMNS.filter((column) => !isOnPhone(row[column]));
+const isComplete = (row: LocalRow) => photoPaths(row).every(isOnPhone);
+
+/** What the screens show comes first, the thumbnail of the lists before all. The originals come last. */
+const ROUNDS: ((row: LocalRow) => string[])[] = [
+  (row) => {
+    const [cutout, thumbnail] = photoPaths(row);
+    return [thumbnail, cutout];
+  },
+  (row) => [photoPaths(row)[2]],
+];
 
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -53,24 +61,24 @@ export async function downloadPhotos(run: Run): Promise<void> {
   const work: LocalRow[] = [];
   for (const [index, row] of (await selectLive(run)).entries()) {
     if (index % 25 === 24) await pause();
-    const isComplete = missingFiles(row).length === 0;
-    if (isComplete && marks.has(row.id)) await markPhoto(run.db, row.id, null);
-    if (!isComplete && marks.get(row.id) !== 'gone') work.push(row);
+    const hasAll = isComplete(row);
+    if (hasAll && marks.has(row.id)) await markPhoto(run.db, row.id, null);
+    if (!hasAll && marks.get(row.id) !== 'gone') work.push(row);
   }
-  for (const columns of [COLUMNS.slice(0, 2), COLUMNS.slice(2)]) {
+  for (const [round, filesOfRound] of ROUNDS.entries()) {
     for (const row of work) {
       let hasNew = false;
-      for (const column of columns) {
-        if (isOnPhone(row[column])) continue;
+      for (const path of filesOfRound(row)) {
+        if (isOnPhone(path)) continue;
         run.checkpoint();
         if (Paths.availableDiskSpace < MIN_FREE_BYTES) {
           run.isFull = true;
           return;
         }
-        if (await fetchFile(run, row, String(row[column]))) hasNew = true;
+        if (await fetchFile(run, row, path)) hasNew = true;
       }
       // Originals come last, so what is missing now is not in the cloud.
-      if (columns.length === 1) await markPhoto(run.db, row.id, missingFiles(row).length === 0 ? null : 'gone');
+      if (round === ROUNDS.length - 1) await markPhoto(run.db, row.id, isComplete(row) ? null : 'gone');
       if (hasNew) run.changed.add('garment_photos');
       await run.report();
     }
@@ -86,7 +94,7 @@ async function revive(run: Run, garmentId: string): Promise<void> {
     'SELECT * FROM garment_photos WHERE garment_id = ? ORDER BY created_at DESC, id DESC',
     [garmentId],
   );
-  const source = retired.find((row) => isOnPhone(row.cutout_path) && isOnPhone(row.thumbnail_path));
+  const source = retired.find((row) => photoPaths(row).slice(0, 2).every(isOnPhone));
   const like = source ?? retired.find((row) => !row.id.startsWith(STAND_IN));
   const id = source ? createId(Date.now()) : `${STAND_IN}${garmentId}`;
   const dir = photoDir(garmentId, id);
@@ -102,12 +110,10 @@ async function revive(run: Run, garmentId: string): Promise<void> {
   try {
     if (source) {
       new Directory(Paths.document, dir).create({ intermediates: true, idempotent: true });
-      const copies = [
-        [source.cutout_path, photo.cutoutPath], [source.thumbnail_path, photo.thumbnailPath],
-        [source.original_path, photo.originalPath],
-      ] as const;
+      const [cutout, thumbnail, original] = photoPaths(source);
+      const copies = [[cutout, photo.cutoutPath], [thumbnail, photo.thumbnailPath], [original, photo.originalPath]] as const;
       for (const [from, to] of copies) {
-        const file = new File(Paths.document, String(from));
+        const file = new File(Paths.document, from);
         if (file.exists) await file.copy(new File(Paths.document, to));
       }
     }

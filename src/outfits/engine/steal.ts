@@ -3,6 +3,7 @@ import type { Category, Garment, GarmentDetails, Slot } from '@/wardrobe/types';
 
 import { OUTFIT_SLOTS, type OutfitItem } from '../types';
 import { toOklch } from './colour';
+import { idsKey } from './look';
 import { cloOf } from './warmth';
 
 /**
@@ -152,12 +153,12 @@ export function stealTheLook(input: StealInput): StealResult {
     else needs.push({ slot, piece: index, candidates });
   }
 
-  const seen = new Set(exclude.map((ids) => [...ids].sort().join(' ')));
+  const seen = new Set(exclude.map(idsKey));
   const combos = bestCombos(needs, count + seen.size);
   const outfits: StolenOutfit[] = [];
   for (const combo of combos) {
     const outfit = build(look.length, fixed, needs, combo, missing);
-    if (seen.has(outfit.items.map(({ garmentId }) => garmentId).sort().join(' '))) continue;
+    if (seen.has(idsKey(outfit.items.map(({ garmentId }) => garmentId)))) continue;
     if (outfit.items.length === 0) continue;
     outfits.push(outfit);
     if (outfits.length >= count) break;

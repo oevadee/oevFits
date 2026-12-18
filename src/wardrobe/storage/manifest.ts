@@ -1,7 +1,7 @@
 import type { StoredOutfit, StoredWear } from '@/outfits/storage/backup';
 import type { StoredRating } from '@/ratings/storage/backup';
 
-import type { Garment } from '../types';
+import type { Garment, GarmentPhoto } from '../types';
 import type { DeletedGarment } from './rows';
 
 /**
@@ -30,13 +30,16 @@ export type BackupManifest = BackupContent & {
   missingPhotos: string[];
 };
 
+/** The files of one photo: the cutout and the thumbnail, which the screens show, then the original. */
+export type PhotoFiles = [cutout: string, thumbnail: string, original: string];
+
+export const filesOf = (
+  { cutoutPath, thumbnailPath, originalPath }: Pick<GarmentPhoto, 'cutoutPath' | 'thumbnailPath' | 'originalPath'>,
+): PhotoFiles => [cutoutPath, thumbnailPath, originalPath];
+
 /** Every photo of the garments. The backup keeps the same relative paths. */
 export function photoPaths(garments: Garment[]): string[] {
-  return garments.flatMap(({ photo }) => [
-    photo.cutoutPath,
-    photo.thumbnailPath,
-    photo.originalPath,
-  ]);
+  return garments.flatMap(({ photo }) => filesOf(photo));
 }
 
 export function buildManifest(

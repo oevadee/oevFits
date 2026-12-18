@@ -1,10 +1,9 @@
-import { File, Paths } from 'expo-file-system';
-
 import type { SqlDb } from '@/db/sql';
 import { selectItems } from '@/outfits/storage/rows';
 import { listPhotoMarks, markPhoto } from '@/wardrobe/storage/marks';
 
-import { BASE_COLUMNS, COLUMNS, fromCloud, isSame, versionOf, type Entry, type LocalRow } from './rows';
+import { isOnPhone, photoPaths } from './photoFiles';
+import { BASE_COLUMNS, COLUMNS, fromCloud, isSame, toCloud, versionOf, type Entry, type LocalRow } from './rows';
 import type { Run } from './run';
 import { getState, setState } from './state';
 import { SYNC_KINDS, type SyncKind } from './types';
@@ -26,22 +25,26 @@ async function readEntry(tx: SqlDb, kind: SyncKind, id: string): Promise<Entry |
   return { row, items: items?.get(id) ?? [] };
 }
 
+const marks = (values: readonly unknown[]) => values.map(() => '?').join(', ');
+
 /** Whether everything that the row refers to is on the phone. */
 async function hasReferences(tx: SqlDb, kind: SyncKind, { row, items }: Entry): Promise<boolean> {
-  const exists = async (table: SyncKind, id: unknown) =>
-    (await tx.getFirstAsync(`SELECT id FROM ${table} WHERE id = ?`, [String(id)])) !== null;
-  if (kind === 'garment_photos') return exists('garments', row.garment_id);
-  if (kind === 'wears') return exists('outfits', row.outfit_id);
-  if (kind === 'ratings') return exists('wears', row.wear_id);
-  for (const { garmentId } of items) if (!(await exists('garments', garmentId))) return false;
-  return true;
+  const allExist = async (table: SyncKind, ids: string[]) => {
+    if (ids.length === 0) return true;
+    const found = await tx.getFirstAsync<{ count: number }>(
+      `SELECT COUNT(*) AS count FROM ${table} WHERE id IN (${marks(ids)})`,
+      ids,
+    );
+    return found?.count === ids.length;
+  };
+  if (kind === 'garment_photos') return allExist('garments', [String(row.garment_id)]);
+  if (kind === 'wears') return allExist('outfits', [String(row.outfit_id)]);
+  if (kind === 'ratings') return allExist('wears', [String(row.wear_id)]);
+  return allExist('garments', [...new Set(items.map(({ garmentId }) => garmentId))]);
 }
 
 /** Of these, only one live row may have the same value. */
 const ONE_PER: Partial<Record<SyncKind, string>> = { garment_photos: 'garment_id', wears: 'date', ratings: 'wear_id' };
-
-const photoPaths = (row: LocalRow) => [row.cutout_path, row.thumbnail_path, row.original_path].map(String);
-const isOnPhone = (path: string) => new File(Paths.document, path).exists;
 
 /** A live photo of which nothing to look at is left, and nothing is arriving. */
 async function isLost(tx: SqlDb, photo: LocalRow): Promise<boolean> {
@@ -76,17 +79,30 @@ async function writeEntry(tx: SqlDb, kind: SyncKind, { row, items }: Entry): Pro
      ON CONFLICT (id) DO UPDATE SET ${columns.slice(1).map((c) => `${c} = excluded.${c}`).join(', ')}`,
     columns.map((column) => row[column] ?? null),
   );
-  for (const { slot, garmentId } of items) {
-    await tx.runAsync('INSERT OR IGNORE INTO outfit_items (outfit_id, slot, garment_id) VALUES (?, ?, ?)', [
-      row.id, slot, garmentId,
-    ]);
-  }
+  if (items.length === 0) return;
+  await tx.runAsync(
+    `INSERT OR IGNORE INTO outfit_items (outfit_id, slot, garment_id) VALUES ${items.map(() => '(?, ?, ?)').join(', ')}`,
+    items.flatMap(({ slot, garmentId }) => [row.id, slot, garmentId]),
+  );
 }
 
 const queue = (tx: SqlDb, kind: SyncKind, id: string) =>
   tx.runAsync('INSERT OR IGNORE INTO outbox (kind, row_id) VALUES (?, ?)', [kind, id]);
 
 const parkedKey = (kind: SyncKind, id: string) => `parked:${kind}:${id}`;
+
+/**
+ * A row that was set aside, checked again like one from the cloud. Null when it cannot be used: a
+ * damaged one would otherwise stop every run from here on.
+ */
+function readParked(kind: SyncKind, value: string): Entry | null {
+  try {
+    const parked = JSON.parse(value) as Entry;
+    return fromCloud(kind, toCloud(kind, { row: parked.row, items: Array.isArray(parked.items) ? parked.items : [] }));
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Brings one row of the cloud to the phone, unless the phone knows better. Returns true when the
@@ -133,16 +149,20 @@ async function applyParked(run: Run): Promise<void> {
       'SELECT key, value FROM sync_state WHERE key LIKE ?',
       [parkedKey(kind, '%')],
     );
+    let unreadable = 0;
     for (const { key, value } of rows) {
+      const entry = readParked(kind, value);
+      if (!entry) unreadable += 1;
       const changed = await run.db.transaction(async (tx) => {
         await tx.runAsync('DELETE FROM sync_state WHERE key = ?', [key]);
         // Sets it aside again when something is still missing.
-        const applied = await applyEntry(tx, kind, JSON.parse(value) as Entry);
+        const applied = entry !== null && (await applyEntry(tx, kind, entry));
         if (applied) await setState(tx, 'unsettled', '1');
         return applied;
       });
       if (changed) run.changed.add(kind);
     }
+    if (unreadable > 0) console.warn(`Sync: dropped ${unreadable} unreadable parked rows of ${kind}`);
   }
 }
 

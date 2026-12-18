@@ -1,10 +1,10 @@
 import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { Slot } from '@/wardrobe/types';
+import type { Category, Slot } from '@/wardrobe/types';
 
 import {
   OUTFIT_SLOTS, type OutfitPlan, type Style, type SuggestInput, type SuggestProblem, type SuggestResult,
 } from '../types';
-import { lookIds, lookKey } from './look';
+import { idsKey, lookIds, lookKey } from './look';
 import {
   daysBetween, headwearAllowed, inSeason, isDetail, isFreezing, layersFor, shortsAllowed, showsLegs, tightsWanted,
 } from './rules';
@@ -61,6 +61,8 @@ type Novelty = (piece: Piece | null) => 0 | 1 | 2;
 type Variant = { head: Piece | null; socks: Piece | null; bag: Piece | null };
 /** Per core, the variants that are not to be offered: they were already, or were rejected. */
 type Taken = Map<string, Set<string>>;
+/** What was offered or rejected before, worked out once per run for ranking and selecting. */
+type Past = { categoryOf: (id: string) => Category | undefined; taken: Taken };
 type Window = { low: number; high: number; tooLight: boolean };
 type Layers = { mid: boolean; outer: boolean };
 /** `needs`: the layers that every outfit has today. */
@@ -243,8 +245,14 @@ function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const extras = warmestExtras(pools, target);
   const window = findWindow(cores, pools.shoes, extras, target);
   if (!window) return { outfits: [], tooLight: false, narrowed: false, possible: false, rejected: false };
-  const { candidates, cut, rejected } = rankCandidates(input, pools, cores, extras, window, target, beam, novelty);
-  const outfits = select(candidates, count, input, pools, target);
+  const categories = new Map(input.garments.map(({ id, category }) => [id, category]));
+  const past: Past = {
+    categoryOf: (id) => categories.get(id),
+    // `select` adds to it, so each run has its own.
+    taken: takenFrom(input.garments, [...input.exclude, ...input.history.rejected.map(({ garmentIds }) => garmentIds)]),
+  };
+  const { candidates, cut, rejected } = rankCandidates(input, pools, cores, extras, window, target, beam, novelty, past);
+  const outfits = select(candidates, count, input, pools, target, past);
   const narrowed = cut || NARROWED.some((slot) => pools[slot].length < all[slot].length);
   const tooLight = window.tooLight || (isFreezing(weather) && !needs.mid);
   return { outfits, tooLight, narrowed, possible: true, rejected };
@@ -337,12 +345,10 @@ function rankCandidates(
   target: Target,
   beam: number,
   novelty: Novelty,
+  { categoryOf, taken }: Past,
 ): { candidates: Candidate[]; cut: boolean; rejected: boolean } {
-  const categories = new Map(garments.map(({ id, category }) => [id, category]));
-  const categoryOf = (id: string) => categories.get(id);
   const keyOf = (ids: readonly string[]) => lookKey(ids, categoryOf);
   const offered = new Set(exclude.map(keyOf));
-  const taken = takenFrom(garments, [...exclude, ...history.rejected.map(({ garmentIds }) => garmentIds)]);
   const rejectedCores = takenFrom(garments, history.rejected.map(({ garmentIds }) => garmentIds));
   let rejected = false;
   // On a day with a choice, the others were not turned down: only one can be worn.
@@ -404,8 +410,8 @@ function rankCandidates(
         const sum = clo + shoes.clo;
         const full = { ...combo, shoes };
         const look = lookIds(coreIds(full), categoryOf);
-        const key = [...look].sort().join(' ');
-        const coreKey = keyOfIds(coreIds(full));
+        const key = idsKey(look);
+        const coreKey = idsKey(coreIds(full));
         const used = taken.get(coreKey);
         if (used && variantsOf(full, pools, target).every((variant) => used.has(variantKey(variant)))) {
           if (rejectedCores.has(coreKey)) rejected = true;
@@ -468,20 +474,17 @@ const isRare = ({ base, dress, mid, outer, bottom }: Combo): boolean =>
  * every combination there is gets offered.
  */
 function select(
-  candidates: Candidate[], count: number, input: SuggestInput, pools: Pools, target: Target,
+  candidates: Candidate[], count: number, input: SuggestInput, pools: Pools, target: Target, { categoryOf, taken }: Past,
 ): OutfitPlan[] {
-  const { exclude, garments, history } = input;
+  const { exclude } = input;
   const avoid = (others: ReadonlySet<string>) => {
     for (const candidate of candidates) {
       candidate.overlap = Math.max(candidate.overlap, jaccard(candidate.look, others));
     }
   };
-  const categories = new Map(garments.map(({ id, category }) => [id, category]));
-  const categoryOf = (id: string) => categories.get(id);
   // Enough to keep "Show others" different, without slowing down after many taps.
   for (const ids of exclude.slice(-10)) avoid(new Set(lookIds(ids, categoryOf)));
 
-  const taken = takenFrom(garments, [...exclude, ...history.rejected.map(({ garmentIds }) => garmentIds)]);
   const lookUses = new Map<string, number>();
   for (const ids of exclude) addOne(lookUses, lookKey(ids, categoryOf));
   const offered = new Set(exclude.flat());
@@ -527,18 +530,17 @@ function select(
 }
 
 const addOne = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
-const keyOfIds = (ids: string[]): string => ids.sort().join(' ');
 const detailIds = ({ head, socks, bag }: Variant): string[] =>
   [head, socks, bag].flatMap((piece) => (piece ? [piece.garment.id] : []));
-const variantKey = (variant: Variant): string => keyOfIds(detailIds(variant));
+const variantKey = (variant: Variant): string => idsKey(detailIds(variant));
 
 function takenFrom(garments: SuggestInput['garments'], outfits: readonly string[][]): Taken {
   const details = new Set(garments.filter(isDetail).map(({ id }) => id));
   const taken: Taken = new Map();
   for (const ids of outfits) {
-    const core = keyOfIds(ids.filter((id) => !details.has(id)));
+    const core = idsKey(ids.filter((id) => !details.has(id)));
     const used = taken.get(core) ?? new Set<string>();
-    used.add(keyOfIds(ids.filter((id) => details.has(id))));
+    used.add(idsKey(ids.filter((id) => details.has(id))));
     taken.set(core, used);
   }
   return taken;
@@ -583,7 +585,7 @@ function bestVariant(
 ): Variant {
   const groups = new Map<string, Variant[]>();
   for (const variant of variants) {
-    const key = keyOfIds(detailIds({ ...variant, bag: null }));
+    const key = idsKey(detailIds({ ...variant, bag: null }));
     const group = groups.get(key);
     if (group) group.push(variant);
     else groups.set(key, [variant]);
@@ -606,7 +608,7 @@ function bestVariant(
     return best;
   };
   const first = pick([...groups.values()].map((group) => ({ ...group[0]!, bag: null })));
-  return pick(groups.get(keyOfIds(detailIds(first)))!);
+  return pick(groups.get(idsKey(detailIds(first)))!);
 }
 
 const isLocked = (pieces: Piece[]): boolean => pieces.some((piece) => piece.locked === true);

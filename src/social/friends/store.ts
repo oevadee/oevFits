@@ -2,8 +2,10 @@ import Storage from 'expo-sqlite/kv-store';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { createChanges } from '@/db/changes';
-import { CloudCallError, getSyncStatus, type CloudCallProblem } from '@/sync';
+import { getSyncStatus, type CloudCallProblem } from '@/sync';
 
+import { isFresh, type RefreshOptions } from '../fresh';
+import { problemOf } from '../problems';
 import * as api from './api';
 import type { Account, FriendEntry } from './api';
 
@@ -27,16 +29,19 @@ const { subscribe, notify } = createChanges();
 let state: FriendsState | null = null;
 let owner: string | null = null;
 let loading: Promise<void> | null = null;
+/** When the cloud last answered, for the owner. */
+let fetchedAt: number | null = null;
 
 function read(): FriendsState {
   const email = getSyncStatus().email;
   if (state && owner === email) return state;
   owner = email;
+  fetchedAt = null;
   state = EMPTY;
   try {
-    const saved = JSON.parse(Storage.getItemSync(KEY) ?? 'null') as { email?: string } & Partial<FriendsState> | null;
-    if (saved && email && saved.email === email) {
-      state = { ...EMPTY, account: saved.account ?? undefined, friends: Array.isArray(saved.friends) ? saved.friends : [] };
+    const saved: unknown = JSON.parse(Storage.getItemSync(KEY) ?? 'null');
+    if (email && typeof saved === 'object' && saved !== null && (saved as { email?: unknown }).email === email) {
+      state = { ...EMPTY, ...api.storedFriends(saved) };
     }
   } catch {
     // Loads again from the cloud.
@@ -56,31 +61,37 @@ function set(patch: Partial<FriendsState>): void {
   notify();
 }
 
-const problemOf = (error: unknown): CloudCallProblem => (error instanceof CloudCallError ? error.problem : 'unavailable');
-
 /** Asks the cloud again. Calls at the same time share one request. */
-export function refreshFriends(): Promise<void> {
+export function refreshFriends({ ifStale = false }: RefreshOptions = {}): Promise<void> {
+  const asked = getSyncStatus().email;
+  read();
+  if (ifStale && isFresh(fetchedAt)) return loading ?? Promise.resolve();
   loading ??= (async () => {
     set({ loading: true });
     try {
       const [account, friends] = await Promise.all([api.fetchMyAccount(), api.fetchFriends()]);
+      // Another account signed in meanwhile: the answer is not theirs.
+      if (getSyncStatus().email !== asked) return;
+      fetchedAt = Date.now();
       set({ account, friends, loading: false, problem: null });
     } catch (error) {
-      set({ loading: false, problem: problemOf(error) });
+      if (getSyncStatus().email === asked) set({ loading: false, problem: problemOf(error) });
     }
   })().finally(() => {
     loading = null;
+    // Asks again for the account that signed in meanwhile.
+    if (getSyncStatus().email !== asked && getSyncStatus().email !== null) void refreshFriends();
   });
   return loading;
 }
 
 export const getFriendsState = read;
 
-/** Loads when first shown. */
+/** Loads when shown, unless the cloud answered a moment ago. */
 export function useFriends(): FriendsState {
   const current = useSyncExternalStore(subscribe, read);
   useEffect(() => {
-    void refreshFriends();
+    void refreshFriends({ ifStale: true });
   }, []);
   return current;
 }
@@ -126,4 +137,5 @@ export function resetFriends(): void {
   state = null;
   owner = null;
   loading = null;
+  fetchedAt = null;
 }
