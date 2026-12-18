@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { chooseOutfit, rejectOutfit, restoreRejected, subscribeOutfits, undoChoice } from '@/outfits/storage';
 import { useGarments } from '@/wardrobe/storage';
 import { STATUSES } from '@/wardrobe/types';
 import { useDayWeather } from '@/weather';
 
+import { useLocks } from '../lock/store';
 import type { DayOutfit } from '../types';
 import { weatherChanged } from './basis';
 import { useOutfitCount } from './count';
@@ -16,6 +17,8 @@ export function useToday() {
   const { date, weather, place, loading: weatherLoading, failed: weatherFailed } = useDayWeather();
   const { garments, loading: garmentsLoading, error: garmentsError, retry: reloadGarments } = useGarments({ statuses: EVERY_STATUS });
   const count = useOutfitCount();
+  const locks = useLocks();
+  const locked = useMemo(() => locks.map(({ id }) => id), [locks]);
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,10 +26,10 @@ export function useToday() {
   // One at a time, or two runs would both add the same missing outfits.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(0);
-  const current = useRef<Omit<PlanRequest, 'mode'>>({ date, garments, weather, count });
+  const current = useRef<Omit<PlanRequest, 'mode'>>({ date, garments, weather, count, locked });
   useEffect(() => {
-    current.current = { date, garments, weather, count };
-  }, [date, garments, weather, count]);
+    current.current = { date, garments, weather, count, locked };
+  }, [date, garments, weather, count, locked]);
 
   const run = useCallback((mode: PlanRequest['mode']): Promise<DayPlan | null> => {
     const id = ++latest.current;
@@ -55,7 +58,7 @@ export function useToday() {
     if (!ready) return;
     void run('fill');
     return subscribeOutfits(() => void run('fill'));
-  }, [ready, date, garments, weather, count, run]);
+  }, [ready, date, garments, weather, count, locked, run]);
 
   /** For taps: one at a time. */
   const act = async <T,>(action: () => Promise<T>): Promise<T | null> => {

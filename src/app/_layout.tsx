@@ -76,6 +76,7 @@ function Navigation() {
         <Stack.Screen name="sign-in" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="day/[date]" options={{ title: '' }} />
         <Stack.Screen name="weather" options={{ title: 'Weather' }} />
+        <Stack.Screen name="lock" options={{ title: 'Lock in' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </NavigationThemeProvider>

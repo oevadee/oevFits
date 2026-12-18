@@ -47,7 +47,7 @@ const routes = {
   '(tabs)/history/_layout': Empty, '(tabs)/history/index': Empty,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: Empty, 'edit/[id]': Empty, 'garment/[id]': Empty, 'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty,
-  settings: Settings, 'sign-in': SignIn,
+  settings: Settings, 'sign-in': SignIn, lock: () => null,
 };
 
 beforeEach(() => resetSync());

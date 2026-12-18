@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
 import { Button, Text } from '@/components';
+import { LockButton } from '@/outfits/lock/LockButton';
 import { minTouch, spacing, useTheme } from '@/theme';
 
 import { displayName } from '../categories';
@@ -91,6 +92,7 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
       <GarmentInfo garment={garment} />
       <View style={styles.actions}>
         {problemAfter('button')}
+        {archived ? null : <LockButton garment={garment} />}
         <Button
           label="Edit"
           variant="secondary"

@@ -90,6 +90,24 @@ it('in the cold, every T-shirt, hoodie, jacket, pants, shoes and beanie goes wit
   }
 });
 
+it('locked in: every combination that wears the locked clothes, and only those', async () => {
+  const day = weather(0);
+  for (let seed = 1; seed <= 15; seed += 1) {
+    resetOutfits();
+    const { int } = random(seed * 47);
+    const sizes = [1 + int(3), 1 + int(2), 1 + int(2), 1 + int(3), 1 + int(3), 1 + int(3)] as const;
+    const categories = ['tshirt', 'hoodie', 'jacket', 'pants', 'shoes', 'beanie'] as const;
+    const garments = categories.flatMap((category, i) => several(category, sizes[i]!));
+    // One or two slots locked, on the first garment of each.
+    const lockedSlots = [int(6), int(6)].slice(0, 1 + int(2));
+    const locked = [...new Set(lockedSlots)].map((i) => `${categories[i]}1`);
+    const total = sizes.reduce((product, size, i) => product * (lockedSlots.includes(i) ? 1 : size), 1);
+    if (total > 100) continue;
+    const seen = await tapThrough({ date: day.date, garments, weather: day, count: 3 + int(3), locked }, total);
+    for (const key of seen) for (const id of locked) expect(key.split(' ')).toContain(id);
+  }
+});
+
 it('in summer, with and without a cap, and with every pair of socks', async () => {
   const day = weather(27, { date: '2026-07-10' });
   const garments = [...several('tshirt', 2), ...several('shorts', 2), ...several('shoes', 2), ...several('socks', 2), ...several('hat', 1)];

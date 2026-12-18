@@ -25,6 +25,8 @@ export type Piece = {
   busy: boolean;
   /** Not worn for long, while other clothes were. */
   rare: boolean;
+  /** Locked in by the owner: the only one of its slot today. */
+  locked?: boolean;
 };
 
 export type Combo = {

@@ -80,8 +80,20 @@ function finish({ outfits, tooLight, possible, rejected }: ReturnType<typeof run
   return { outfits, problem, tooLight };
 }
 
-/** Everything that may be worn on this day, per slot. */
-function collect({ garments, weather, history, taste, pairs }: SuggestInput): Pools {
+/** The locked garments by slot, as long as they can be worn. The last one of a slot wins. */
+function lockedBySlot({ garments, locked = [] }: SuggestInput): Map<Slot, string> {
+  const wanted = new Set(locked);
+  const bySlot = new Map<Slot, string>();
+  for (const garment of garments) {
+    if (wanted.has(garment.id) && garment.status === 'available') bySlot.set(CATEGORY_INFO[garment.category].slot, garment.id);
+  }
+  return bySlot;
+}
+
+/** Everything that may be worn on this day, per slot. A locked slot holds only its locked garment. */
+function collect(input: SuggestInput): Pools {
+  const { garments, weather, history, taste, pairs } = input;
+  const locks = lockedBySlot(input);
   const likedWith = indexPairs(pairs);
   const lastWorn = new Map<string, number>();
   for (const { date, garmentIds } of history.worn) {
@@ -94,11 +106,16 @@ function collect({ garments, weather, history, taste, pairs }: SuggestInput): Po
   for (const garment of [...garments].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     if (garment.status !== 'available') continue;
     const { slot } = CATEGORY_INFO[garment.category];
-    const fits = inSeason(garment, weather);
-    // T-shirts out of season still work under a layer; `combineCores` takes care of that.
-    if (!fits && slot !== 'base') continue;
-    if (garment.category === 'shorts' && !shortsAllowed(weather)) continue;
-    if (slot === 'head' && !headwearAllowed(garment, weather)) continue;
+    const lock = locks.get(slot);
+    if (lock !== undefined && lock !== garment.id) continue;
+    // What the owner locked in is worn whatever the day. Layers around it make up for the weather.
+    const fits = inSeason(garment, weather) || lock !== undefined;
+    if (lock === undefined) {
+      // T-shirts out of season still work under a layer; `combineCores` takes care of that.
+      if (!fits && slot !== 'base') continue;
+      if (garment.category === 'shorts' && !shortsAllowed(weather)) continue;
+      if (slot === 'head' && !headwearAllowed(garment, weather)) continue;
+    }
     const days = lastWorn.get(garment.id);
     pools[slot].push(
       toPiece(garment, {
@@ -114,6 +131,7 @@ function collect({ garments, weather, history, taste, pairs }: SuggestInput): Po
   }
   if (weather.wet && pools.shoes.some(isRainproof)) pools.shoes = pools.shoes.filter(isRainproof);
   if (pools.mid.length + pools.outer.length === 0) pools.base = pools.base.filter((piece) => piece.inSeason);
+  for (const slot of locks.keys()) pools[slot] = pools[slot].map((piece) => ({ ...piece, locked: true }));
   return pools;
 }
 
@@ -176,7 +194,12 @@ const newest = ({ base, mid, outer, bottom, shoes }: Combo, novelty: Novelty): n
 function run(input: SuggestInput, all: Pools, count: number, scale: number) {
   const { weather } = input;
   const cold = layersFor(weather);
-  const needs = { mid: cold.mid && all.mid.length > 0, outer: cold.outer && all.outer.length > 0 };
+  const locks = lockedBySlot(input);
+  // A locked layer is worn even when the day does not ask for one.
+  const needs = {
+    mid: (cold.mid || locks.has('mid')) && all.mid.length > 0,
+    outer: (cold.outer || locks.has('outer')) && all.outer.length > 0,
+  };
   const target: Target = { clo: targetClo(weather.feelsDay, input.warmthOffset), wet: weather.wet, needs };
   const pools: Pools = { ...all };
   const novelty = noveltyOf(input, new Set(input.exclude.flat()));
@@ -479,8 +502,8 @@ function takenFrom(garments: SuggestInput['garments'], outfits: readonly string[
  */
 function variantsOf(core: Combo, pools: Pools): Variant[] {
   const needsBeanie = pools.head.some(({ garment }) => garment.category === 'beanie');
-  const heads = needsBeanie ? pools.head : [null, ...pools.head];
-  const pairs = isShorts(core.bottom) && pools.socks.length > 0 ? pools.socks : [null];
+  const heads = needsBeanie || isLocked(pools.head) ? pools.head : [null, ...pools.head];
+  const pairs = (isShorts(core.bottom) || isLocked(pools.socks)) && pools.socks.length > 0 ? pools.socks : [null];
   return pairs.flatMap((socks) => heads.map((head) => ({ head, socks })));
 }
 
@@ -503,6 +526,8 @@ function bestVariant(
   }
   return best;
 }
+
+const isLocked = (pieces: Piece[]): boolean => pieces.some((piece) => piece.locked === true);
 
 /** The ones that pass, or all of them when none does. */
 function prefer(candidates: Candidate[], passes: (candidate: Candidate) => boolean): Candidate[] {
