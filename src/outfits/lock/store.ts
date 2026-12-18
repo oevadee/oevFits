@@ -1,7 +1,4 @@
-import Storage from 'expo-sqlite/kv-store';
-import { useSyncExternalStore } from 'react';
-
-import { createChanges } from '@/db/changes';
+import { createKvStore } from '@/db/kv';
 import { markProfileChanged } from '@/profile/changes';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment, Slot } from '@/wardrobe/types';
@@ -12,11 +9,7 @@ import type { Garment, Slot } from '@/wardrobe/types';
  */
 export type Lock = { id: string; slot: Slot };
 
-const KEY = 'today.locked';
 const NONE: readonly Lock[] = [];
-
-const { subscribe, notify } = createChanges();
-let current: readonly Lock[] | null = null;
 
 export function isLock(value: unknown): value is Lock {
   return (
@@ -25,27 +18,20 @@ export function isLock(value: unknown): value is Lock {
   );
 }
 
-function read(): readonly Lock[] {
-  if (current !== null) return current;
-  try {
-    const saved: unknown = JSON.parse(Storage.getItemSync(KEY) ?? '[]');
-    current = Array.isArray(saved) ? saved.filter(isLock) : NONE;
-  } catch (error) {
-    console.warn('Could not read the locked clothes', error);
-    current = NONE;
-  }
-  return current;
-}
+const store = createKvStore<readonly Lock[]>('today.locked', {
+  parse: (json) => {
+    const saved: unknown = JSON.parse(json ?? '[]');
+    return Array.isArray(saved) ? saved.filter(isLock) : NONE;
+  },
+  serialize: (locks) => JSON.stringify(locks),
+  fallback: NONE,
+  what: 'the locked clothes',
+});
+const read = store.get;
 
 function write(locks: readonly Lock[], fromCloud = false): void {
-  current = locks;
-  try {
-    Storage.setItemSync(KEY, JSON.stringify(locks));
-  } catch (error) {
-    console.warn('Could not save the locked clothes', error);
-  }
+  store.set(locks);
   if (!fromCloud) markProfileChanged();
-  notify();
 }
 
 /** What another phone of the account locked in. */
@@ -53,7 +39,7 @@ export function setLocksFromCloud(locks: readonly Lock[]): void {
   if (JSON.stringify(locks) !== JSON.stringify(read())) write(locks, true);
 }
 
-export const getLocks = (): readonly Lock[] => read();
+export const getLocks = store.get;
 
 /** A dress takes the place of a base and a bottom, so it cannot be worn with either. */
 const CLASHING: Partial<Record<Slot, readonly Slot[]>> = { dress: ['base', 'bottom'], base: ['dress'], bottom: ['dress'] };
@@ -80,11 +66,9 @@ export function unlockAll(): void {
   if (read().length > 0) write(NONE);
 }
 
-export const useLocks = (): readonly Lock[] => useSyncExternalStore(subscribe, read);
+export const useLocks = store.useValue;
 
 export const isLockedIn = (locks: readonly Lock[], id: string): boolean => locks.some((lock) => lock.id === id);
 
 /** For tests. */
-export function resetLocks(): void {
-  current = null;
-}
+export const resetLocks = store.reset;

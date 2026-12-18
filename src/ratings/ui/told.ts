@@ -1,9 +1,10 @@
-import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
 import { createChanges } from '@/db/changes';
+import { loadKv, writeKv } from '@/db/kv';
 
 const KEY = 'ratings.told';
+const WHAT = 'what was said';
 
 const { subscribe, notify } = createChanges();
 let showing = false;
@@ -13,13 +14,9 @@ let showing = false;
  * rating or the next start, and never comes back.
  */
 export function tellOnce(): void {
-  try {
-    showing = Storage.getItemSync(KEY) === null;
-    if (showing) Storage.setItemSync(KEY, 'yes');
-  } catch (error) {
-    console.warn('Could not remember what was said', error);
-    showing = false;
-  }
+  // When it cannot be read or saved, say nothing: better silent than saying it on every rating.
+  const first = loadKv(KEY, { parse: (saved) => saved === null, fallback: false, what: WHAT });
+  showing = first && writeKv(KEY, 'yes', WHAT);
   notify();
 }
 
