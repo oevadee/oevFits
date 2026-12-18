@@ -1,16 +1,21 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Screen, Segmented, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
 import { RemindersSection } from '@/reminders/RemindersSection';
-import { UsernameSection } from '@/social/ui/UsernameSection';
+import { useDisplayName } from '@/profile/name';
+import { useMyAccount } from '@/social/friends/store';
+import { Avatar } from '@/social/ui/Avatar';
 import { useSyncStatus } from '@/sync';
 import { SyncSection } from '@/sync/ui/SyncSection';
+import { needsOwner, needsSignIn } from '@/sync/ui/words';
 import { TasteSection } from '@/taste/TasteSection';
-import { spacing, useTheme, type ThemePreference } from '@/theme';
+import { minTouch, radius, spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
 import { STATUSES } from '@/wardrobe/types';
@@ -23,10 +28,13 @@ const themeOptions: readonly { value: ThemePreference; label: string }[] = [
 
 export default function Settings() {
   const { preference, setPreference } = useTheme();
-  const signedIn = useSyncStatus().email !== null;
+  const status = useSyncStatus();
+  const signedIn = status.configured && !needsSignIn(status);
 
   return (
     <Screen scroll style={styles.content}>
+      {signedIn ? <AccountRow /> : null}
+
       <Section title="Theme">
         <Segmented
           label="Theme"
@@ -52,13 +60,8 @@ export default function Settings() {
         <TasteSection />
       </Section>
 
-      <SyncSection />
-
-      {signedIn ? (
-        <Section title="Username">
-          <UsernameSection />
-        </Section>
-      ) : null}
+      {/* Signed in, it lives on the account page. */}
+      {signedIn ? null : <SyncSection />}
 
       <Section title="Reminders">
         <RemindersSection />
@@ -81,6 +84,41 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
       <Text variant="heading">{title}</Text>
       {children}
     </View>
+  );
+}
+
+/** Opens the account page: picture, username, sign-in. */
+function AccountRow() {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const status = useSyncStatus();
+  const account = useMyAccount();
+  const displayName = useDisplayName();
+  const attention = needsOwner(status, Date.now());
+  const name = displayName || account?.displayName || (account ? `@${account.username}` : status.email ?? 'Account');
+  const handle = account ? `@${account.username}` : '';
+  const detail = [handle, status.email ?? ''].find((line) => line && line !== name) ?? '';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={['Account', name, attention ? 'cloud sync needs you' : ''].filter(Boolean).join(', ')}
+      onPress={() => router.push('/account')}
+      style={({ pressed }) => [styles.account, { backgroundColor: colors.surface }, pressed && styles.pressed]}
+    >
+      <Avatar person={{ username: account?.username ?? '', displayName: name, avatarPath: account?.avatarPath ?? null }} size={44} />
+      <View style={styles.grow}>
+        <Text numberOfLines={1} style={styles.bold}>
+          {name}
+        </Text>
+        {detail ? (
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {attention ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
+      <Image source="sf:chevron.right" tintColor={colors.textMuted} style={styles.chevron} />
+    </Pressable>
   );
 }
 
@@ -135,4 +173,17 @@ const styles = StyleSheet.create({
   rows: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md },
   rowLabel: { flex: 1 },
+  account: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: minTouch,
+    padding: spacing.md,
+    borderRadius: radius.md,
+  },
+  pressed: { opacity: 0.6 },
+  grow: { flex: 1 },
+  bold: { fontWeight: '600' },
+  dot: { width: 8, height: 8, borderRadius: radius.full },
+  chevron: { width: 14, height: 14 },
 });

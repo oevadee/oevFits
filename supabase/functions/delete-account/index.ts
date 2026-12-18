@@ -2,8 +2,8 @@
 // user_id references auth.users on delete cascade. Photos have no such link, so they go first.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-/** Garment photos, and the copies in shared posts. */
-const BUCKETS = ['garments', 'posts'];
+/** Garment photos, the copies in shared posts, and profile pictures. */
+const BUCKETS = ['garments', 'posts', 'avatars'];
 const PAGE = 1000;
 
 function secretKey(): string {

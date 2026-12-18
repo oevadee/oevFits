@@ -42,7 +42,7 @@ jest.mock('../../posts/api', () => {
     }),
     addComment: jest.fn(async (_id: string, body: string) => {
       cloud.comments.push({
-        id: `c${cloud.comments.length}`, userId: 'me', username: 'adi', displayName: 'Adi', body, createdAt: '', canDelete: true,
+        id: `c${cloud.comments.length}`, userId: 'me', username: 'adi', displayName: 'Adi', avatarPath: null, body, createdAt: '', canDelete: true,
       });
     }),
     deleteComment: jest.fn(async (id: string) => {
@@ -52,7 +52,7 @@ jest.mock('../../posts/api', () => {
 });
 
 const post = (patch: Partial<Post> = {}): Post => ({
-  id: 'post-1', userId: 'maja', username: 'maja.k', displayName: 'Maja', date: '2026-12-17',
+  id: 'post-1', userId: 'maja', username: 'maja.k', displayName: 'Maja', avatarPath: null, date: '2026-12-17',
   items: [
     { slot: 'base', category: 'tshirt', colors: [], pattern: 'solid', warmth: 2, path: 'maja/a/0.webp', width: 600, height: 700 },
     { slot: 'bottom', category: 'pants', colors: [], pattern: 'solid', warmth: 3, path: 'maja/a/1.webp', width: 500, height: 900 },
