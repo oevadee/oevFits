@@ -58,6 +58,4 @@ export async function removeFriend(userId: string): Promise<void> {
   await callCloud<void>('remove_friend', { p_user: userId });
 }
 
-/** What to call somebody: their name, or else their username. */
-export const nameOf = (person: Pick<Person, 'username' | 'displayName'>): string =>
-  person.displayName.trim() || `@${person.username}`;
+export { nameOf } from './names';

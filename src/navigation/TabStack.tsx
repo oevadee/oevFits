@@ -1,5 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useSyncStatus } from '@/sync';
@@ -9,10 +10,24 @@ import { minTouch, radius, useTheme } from '@/theme';
 import { useHeaderOptions } from './headerOptions';
 
 /** Native tabs have no header of their own, so each tab is a small stack with one screen. */
-export function TabStack({ title }: { title: string }) {
+export function TabStack({ title, extra }: { title: string; extra?: () => ReactNode }) {
   return (
     <Stack screenOptions={useHeaderOptions()}>
-      <Stack.Screen name="index" options={{ title, headerRight: () => <SettingsButton /> }} />
+      <Stack.Screen
+        name="index"
+        options={{
+          title,
+          headerRight: () =>
+            extra ? (
+              <View style={styles.buttons}>
+                {extra()}
+                <SettingsButton />
+              </View>
+            ) : (
+              <SettingsButton />
+            ),
+        }}
+      />
     </Stack>
   );
 }
@@ -36,6 +51,7 @@ function SettingsButton() {
 }
 
 const styles = StyleSheet.create({
+  buttons: { flexDirection: 'row', alignItems: 'center' },
   headerButton: {
     width: minTouch,
     height: minTouch,

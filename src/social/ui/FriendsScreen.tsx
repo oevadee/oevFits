@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Segmented, Text, TextField } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
+import { refreshUnseen } from '../activity/store';
 import { nameOf, type FriendEntry, type Person, type Relation } from '../friends/api';
 import {
   acceptRequest, declineRequest, refreshFriends, removeFriend, sendRequest, useFriends, type ActionResult,
@@ -19,6 +20,9 @@ export function FriendsScreen() {
   const { colors } = useTheme();
   const signedIn = useSyncStatus().email !== null;
   const { account, friends, loading, problem } = useFriends();
+  useEffect(() => {
+    void refreshUnseen();
+  }, []);
 
   if (!signedIn) {
     return (
