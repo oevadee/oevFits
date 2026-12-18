@@ -32,6 +32,8 @@ export type SyncStatus = {
   problem: SyncProblem | null;
 };
 
+export type DeleteResult = 'ok' | 'offline' | 'unavailable';
+
 export type SignInResult =
   | 'ok'
   | 'wrong-password'

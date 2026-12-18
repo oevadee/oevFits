@@ -27,6 +27,10 @@ export const sync = {
     return 'ok';
   }),
   signOut: jest.fn(async () => setSync({ ...SIGNED_OUT, checked: status.checked })),
+  deleteAccount: jest.fn(async (): Promise<'ok' | 'offline' | 'unavailable'> => {
+    setSync({ ...SIGNED_OUT, checked: status.checked });
+    return 'ok';
+  }),
   getSyncStatus: () => status,
   useSyncStatus: () =>
     useSyncExternalStore(

@@ -250,6 +250,18 @@ export function createCloud(url: string, key: string) {
         throw failure.failure === 'refused' ? new CloudError('unavailable', failure.message) : failure;
       }),
 
+    /** Deletes the account in the cloud, with every row and photo. The session ends with it. */
+    deleteAccount: (): Promise<void> =>
+      authorized(async (token) => {
+        const response = await request(`${base}/functions/v1/delete-account`, { method: 'POST', headers: headers(token) })
+          .catch(() => {
+            throw new CloudError('network');
+          });
+        if (response.ok) return;
+        const answer = parseJson(await response.text());
+        throw toError(response.status, String(answer.code ?? ''), String(answer.error ?? answer.message ?? ''));
+      }),
+
     async hasWardrobe(): Promise<boolean> {
       return (await this.fetchAfter('garments', 0, 1)).length > 0 || (await this.fetchAfter('outfits', 0, 1)).length > 0;
     },
