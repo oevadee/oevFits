@@ -94,6 +94,21 @@ it('fills an empty phone, with every photo', async () => {
   expect(await dump(first)).toEqual(before);
 });
 
+it('carries the occasions of a garment, and reads a row without them as untagged', async () => {
+  const first = await newPhone();
+  const added = await first.add('a');
+  await first.wardrobe.updateGarment(added.id, { occasions: ['work', 'going-out'] });
+  await first.sync();
+  expect(cloud.rows('garments')).toEqual([expect.objectContaining({ id: added.id, occasions: ['work', 'going-out'] })]);
+  cloud.put('garments', { ...garmentRow('old'), occasions: undefined });
+  cloud.put('garment_photos', photoRow('p-old', 'old'));
+
+  const second = await newPhone();
+  await second.sync();
+  const occasions = Object.fromEntries((await second.all()).map(({ id, occasions: tags }) => [id, tags]));
+  expect(occasions).toEqual({ [added.id]: ['work', 'going-out'], old: [] });
+});
+
 it('repeats an upload whose answer was lost', async () => {
   const app = await newPhone();
   await app.add('a');
@@ -535,6 +550,7 @@ describe('settings of the account', () => {
     locks: typeof import('@/outfits/lock/store');
     categories: typeof import('@/profile/categories');
     name: typeof import('@/profile/name');
+    occasions: typeof import('@/profile/occasions');
   };
   /** The settings modules of the app that was opened last. */
   const stores = (): Stores => ({
@@ -542,6 +558,7 @@ describe('settings of the account', () => {
     locks: require('@/outfits/lock/store') as Stores['locks'],
     categories: require('@/profile/categories') as Stores['categories'],
     name: require('@/profile/name') as Stores['name'],
+    occasions: require('@/profile/occasions') as Stores['occasions'],
   });
 
   it('follow the account to another phone, and the newest change wins', async () => {
@@ -576,9 +593,10 @@ describe('settings of the account', () => {
     const one = stores();
     one.name.setDisplayName('Sam');
     one.categories.setCategories(['dress', 'top', 'heels']);
+    one.occasions.setOccasionsEnabled(true);
     await first.sync();
     expect(cloud.rows('profiles')).toEqual([
-      expect.objectContaining({ display_name: 'Sam', categories: ['top', 'dress', 'heels'] }),
+      expect.objectContaining({ display_name: 'Sam', categories: ['top', 'dress', 'heels'], occasions_enabled: true }),
     ]);
 
     // A newer app on another phone knows a category that this one does not.
@@ -587,6 +605,7 @@ describe('settings of the account', () => {
     expect(two.categories.getChosenCategories()).toBeNull();
     await second.sync();
     expect(two.name.getDisplayName()).toBe('Sam');
+    expect(two.occasions.getOccasionsEnabled()).toBe(true);
     expect(two.categories.getChosenCategories()).toEqual(['top', 'dress', 'heels']);
     const row = cloud.rows('profiles')[0]!;
     cloud.put('profiles', { ...row, categories: ['top', 'dress', 'heels', 'kimono'], updated_at: Number(row.updated_at) + 1 });

@@ -52,6 +52,8 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 
 4. To keep something in every outfit, lock it in: long-press it on an outfit, tap **Lock in** on its page in the wardrobe, or tap **Lock in a garment** above the outfits. One per kind, so locking other shoes moves the lock, and locking a dress moves a locked top and bottom. Tap its chip to unlock it.
 
+5. Dress differently for work, sport or going out? Turn on **Settings > Occasions**. Tag clothes with one or more occasions in the garment form, then pick today's occasion above the outfits. **All** uses every garment; any other occasion uses only the clothes tagged with it, plus what is locked in. The wardrobe filter has **Untagged** to find clothes that still need a tag. Today's occasion goes back to All each morning.
+
 A look you wore rests for 14 days when there is enough else to wear. Weather data comes from [Open-Meteo](https://open-meteo.com/).
 
 ## Rate what you wore
@@ -64,7 +66,7 @@ From your ratings the app learns which garments you like, which ones you like to
 
 ## Cloud sync
 
-Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, the categories, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name, a preset (Menswear, Womenswear or Everything), the categories, the weather, reminders and the first clothes. Every step can be skipped.
+Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, the categories, the occasions switch, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name, a preset (Menswear, Womenswear or Everything), the categories, occasions, the weather, reminders and the first clothes. Every step can be skipped.
 
 1. Create a free project at [supabase.com](https://supabase.com/) and run the files in `supabase/migrations` in its **SQL Editor**, oldest first.
    Then deploy the function in `supabase/functions/delete-account` (`npx supabase functions deploy delete-account`). **Settings > Cloud sync > Delete account** uses it.

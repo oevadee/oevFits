@@ -151,6 +151,9 @@ export const MIGRATIONS: readonly string[] = [
      .join('')}`,
      )
      .join('')}`,
+
+  // Occasions are tags: a garment may be for work and for going out. None means untagged.
+  `ALTER TABLE garments ADD COLUMN occasions TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(occasions));`,
 ];
 
 /** Brings the schema up to date. Each step commits together with its version number. */

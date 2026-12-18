@@ -46,7 +46,9 @@ it('drops only the cutout lab when a version 4 database is upgraded', async () =
   await migrate(db);
 
   expect(await version()).toBe(MIGRATIONS.length);
-  expect(await rows()).toEqual(before);
+  // Clothes only gained their occasions, untagged.
+  const garments = (before.garments as Record<string, unknown>[]).map((row) => ({ ...row, occasions: '[]' }));
+  expect(await rows()).toEqual({ ...before, garments });
   expect(await all('ratings')).toEqual([]);
   await expect(all('lab_items')).rejects.toThrow('no such table');
 });
@@ -71,6 +73,7 @@ it('keeps clothes from phase 1, without formality and with the new patterns', as
   expect(rows[0]).toEqual({
     id: 'g0', created_at: 1, updated_at: 2, deleted_at: null, name: 'Bluza', category: 'hoodie',
     seasons: '["winter"]', warmth: 4, pattern: 'solid', colors: '[]', rain_ok: 1, status: 'laundry', note: 'ciepła',
+    occasions: '[]',
   });
 });
 
@@ -113,7 +116,7 @@ it('refuses a database from a newer build', async () => {
 it('queues existing rows, and every later change, for the cloud', async () => {
   await migrate(db, MIGRATIONS.slice(0, 6));
   const add = (id: string) =>
-    db.execAsync(`INSERT INTO garments VALUES
+    db.execAsync(`INSERT INTO garments (id, created_at, updated_at, deleted_at, name, category, seasons, warmth, pattern, colors, rain_ok, status, note) VALUES
       ('${id}', 1, 2, NULL, '', 'hoodie', '[]', 4, 'solid', '[]', 1, 'available', '')`);
   await add('old');
   await migrate(db);
@@ -126,7 +129,7 @@ it('queues existing rows, and every later change, for the cloud', async () => {
     { kind: 'garments', row_id: 'new', version: 1, attempts: 3 },
   ]);
   // An upsert must count as a change too, or restoring a backup would never reach the cloud.
-  await db.execAsync(`INSERT INTO garments VALUES
+  await db.execAsync(`INSERT INTO garments (id, created_at, updated_at, deleted_at, name, category, seasons, warmth, pattern, colors, rain_ok, status, note) VALUES
     ('new', 1, 3, NULL, '', 'hoodie', '[]', 4, 'solid', '[]', 1, 'available', 'y')
     ON CONFLICT (id) DO UPDATE SET note = excluded.note`);
   expect(await queue()).toContainEqual({ kind: 'garments', row_id: 'new', version: 2, attempts: 0 });

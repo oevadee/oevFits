@@ -3,11 +3,12 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Chip, Text } from '@/components';
+import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
 import { CATEGORY_INFO } from '../categories';
 import { SEASON_LABELS } from '../form/labels';
-import { CATEGORIES, SEASONS, STATUSES, type Category } from '../types';
+import { CATEGORIES, OCCASIONS, SEASONS, STATUSES, type Category } from '../types';
 import { activeFilters, toggleSeason, toggleStatus, type WardrobeFilter } from './filter';
 import { STATUS_LABELS } from './labels';
 
@@ -21,6 +22,7 @@ type Props = {
 /** One row of categories. Season and status open below it, each as one row that scrolls sideways. */
 export function FilterBar({ filter, counts, onChange }: Props) {
   const [open, setOpen] = useState(false);
+  const occasionsOn = useOccasionsEnabled();
   const total = CATEGORIES.reduce((sum, category) => sum + counts[category], 0);
   const shown = CATEGORIES.filter((category) => counts[category] > 0 || category === filter.category);
 
@@ -64,6 +66,24 @@ export function FilterBar({ filter, counts, onChange }: Props) {
               />
             ))}
           </ChipRow>
+          {occasionsOn ? (
+            <ChipRow label="Occasion" titled>
+              <Chip
+                label="All"
+                accessibilityLabel="Any occasion"
+                selected={filter.occasion === null}
+                onPress={() => onChange({ ...filter, occasion: null })}
+              />
+              {[...OCCASIONS, 'untagged' as const].map((occasion) => (
+                <Chip
+                  key={occasion}
+                  label={occasion === 'untagged' ? 'Untagged' : OCCASION_LABELS[occasion]}
+                  selected={filter.occasion === occasion}
+                  onPress={() => onChange({ ...filter, occasion: filter.occasion === occasion ? null : occasion })}
+                />
+              ))}
+            </ChipRow>
+          ) : null}
           <ChipRow label="Status" titled>
             {STATUSES.map((status) => (
               <Chip

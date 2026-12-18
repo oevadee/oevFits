@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { chooseOutfit, rejectOutfit, restoreRejected, subscribeOutfits, undoChoice } from '@/outfits/storage';
+import { useOccasionsEnabled } from '@/profile/occasions';
 import { useGarments } from '@/wardrobe/storage';
 import { STATUSES } from '@/wardrobe/types';
 import { useDayWeather } from '@/weather';
@@ -9,6 +10,7 @@ import { useLocks } from '../lock/store';
 import type { DayOutfit } from '../types';
 import { weatherChanged } from './basis';
 import { useOutfitCount } from './count';
+import { useOccasion } from './occasion';
 import { planDay, type DayPlan, type PlanRequest } from './planDay';
 
 const EVERY_STATUS = [...STATUSES];
@@ -19,6 +21,10 @@ export function useToday() {
   const count = useOutfitCount();
   const locks = useLocks();
   const locked = useMemo(() => locks.map(({ id }) => id), [locks]);
+  const occasionsOn = useOccasionsEnabled();
+  const chosenOccasion = useOccasion(date);
+  // With occasions off, tags change nothing.
+  const occasion = occasionsOn ? chosenOccasion : null;
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,10 +32,10 @@ export function useToday() {
   // One at a time, or two runs would both add the same missing outfits.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(0);
-  const current = useRef<Omit<PlanRequest, 'mode'>>({ date, garments, weather, count, locked });
+  const current = useRef<Omit<PlanRequest, 'mode'>>({ date, garments, weather, count, locked, occasion });
   useEffect(() => {
-    current.current = { date, garments, weather, count, locked };
-  }, [date, garments, weather, count, locked]);
+    current.current = { date, garments, weather, count, locked, occasion };
+  }, [date, garments, weather, count, locked, occasion]);
 
   const run = useCallback((mode: PlanRequest['mode']): Promise<DayPlan | null> => {
     const id = ++latest.current;
@@ -58,7 +64,7 @@ export function useToday() {
     if (!ready) return;
     void run('fill');
     return subscribeOutfits(() => void run('fill'));
-  }, [ready, date, garments, weather, count, locked, run]);
+  }, [ready, date, garments, weather, count, locked, occasion, run]);
 
   /** For taps: one at a time. */
   const act = async <T,>(action: () => Promise<T>): Promise<T | null> => {
@@ -86,6 +92,7 @@ export function useToday() {
     weatherLoading,
     weatherFailed,
     garments,
+    occasion,
     plan: today,
     loading: garmentsLoading || (today === null && !failed),
     failed,

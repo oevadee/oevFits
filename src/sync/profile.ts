@@ -5,6 +5,7 @@ import { getOutfitCount, isOutfitCount, setOutfitCount } from '@/outfits/today/c
 import { categoriesFrom, getChosenCategories, setCategories } from '@/profile/categories';
 import { isProfileDirty, markProfileSynced, profileUpdatedAt } from '@/profile/changes';
 import { getDisplayName, setDisplayName } from '@/profile/name';
+import { getOccasionsEnabled, setOccasionsEnabled } from '@/profile/occasions';
 
 import type { CloudRow } from './rows';
 import type { Run } from './run';
@@ -43,6 +44,7 @@ export function forgetProfile(): void {
   }
   setCategories(null, { fromCloud: true });
   setDisplayName('', { fromCloud: true });
+  setOccasionsEnabled(false, { fromCloud: true });
   markProfileSynced(0);
 }
 
@@ -51,6 +53,7 @@ function apply(row: CloudRow): void {
   if (Array.isArray(row.locked)) setLocksFromCloud(row.locked.filter(isLock));
   if (typeof row.display_name === 'string') setDisplayName(row.display_name, { fromCloud: true });
   setCategories(categoriesFrom(row.categories), { fromCloud: true });
+  setOccasionsEnabled(row.occasions_enabled === true, { fromCloud: true });
   storeRow(row);
   markProfileSynced(Number(row.updated_at));
 }
@@ -66,7 +69,7 @@ function toRow(updatedAt: number): CloudRow {
     outfit_count: getOutfitCount(),
     locked: getLocks().map(({ id, slot }) => ({ id, slot })),
     categories: mergeCategories(stored.categories),
-    occasions_enabled: stored.occasions_enabled === true,
+    occasions_enabled: getOccasionsEnabled(),
   };
 }
 

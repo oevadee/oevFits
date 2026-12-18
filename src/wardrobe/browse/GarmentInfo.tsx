@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
+import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { CATEGORY_INFO } from '../categories';
@@ -8,10 +9,11 @@ import { colorName, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '../form
 import { SEASONS, type Garment, type GarmentColor } from '../types';
 
 export function GarmentInfo({ garment }: { garment: Garment }) {
+  const occasionsOn = useOccasionsEnabled();
   return (
     <View style={styles.info}>
       <View style={styles.facts}>
-        {facts(garment).map(([label, value]) => (
+        {facts(garment, occasionsOn).map(([label, value]) => (
           <Fact key={label} label={label} value={value} />
         ))}
       </View>
@@ -27,8 +29,8 @@ export function GarmentInfo({ garment }: { garment: Garment }) {
   );
 }
 
-function facts(garment: Garment): [label: string, value: string][] {
-  const { category, seasons, warmth, pattern, rainOk } = garment;
+function facts(garment: Garment, occasionsOn: boolean): [label: string, value: string][] {
+  const { category, seasons, warmth, pattern, rainOk, occasions } = garment;
   const every = seasons.length === 0 || seasons.length === SEASONS.length;
   return [
     ['Category', CATEGORY_INFO[category].label],
@@ -36,6 +38,9 @@ function facts(garment: Garment): [label: string, value: string][] {
     ['Warmth', WARMTH_LABELS[warmth]],
     ['Pattern', PATTERN_LABELS[pattern]],
     ...(rainOk ? [['Rain', 'Fine in the rain'] as [string, string]] : []),
+    ...(occasionsOn
+      ? [['Occasions', occasions.map((occasion) => OCCASION_LABELS[occasion]).join(', ') || 'None yet'] as [string, string]]
+      : []),
   ];
 }
 

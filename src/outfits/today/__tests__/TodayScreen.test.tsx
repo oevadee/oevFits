@@ -7,6 +7,8 @@ import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
 import { calendarDate, setManualWeather } from '@/weather';
 
 import { garment } from '../../engine/testing';
+import { setOccasionsEnabled } from '@/profile/occasions';
+
 import { getLocks, unlockAll } from '../../lock/store';
 import { resetOutfits, settled, storage, stored } from '../testing';
 import { RejectedOutfits } from '../RejectedOutfits';
@@ -79,6 +81,7 @@ beforeEach(async () => {
   mockState.error = null;
   setManualWeather('cold');
   unlockAll();
+  setOccasionsEnabled(false);
 });
 
 test('offers four outfits with a reason, and keeps them when the screen opens again', async () => {
@@ -222,6 +225,23 @@ test('explains an empty day', async () => {
   expect(await screen.findByText('Your shoes are put away or out of season.')).toBeTruthy();
   await user.press(await button('Add pants'));
   expect(mockNavigate).toHaveBeenCalledWith({ pathname: '/add', params: { category: 'pants' } });
+});
+
+test('with occasions on, an occasion picks only the clothes tagged with it, and All takes it back', async () => {
+  setOccasionsEnabled(true);
+  const tagged = clothes.map((g) => (g.id === 'Runners' ? g : { ...g, occasions: ['work' as const] }));
+  const user = await open(tagged);
+  await screen.findAllByRole('button', { name: /^Wear/ });
+  await user.press(await button('Work'));
+  expect(await screen.findByText('No shoes tagged Work yet.')).toBeTruthy();
+  await user.press(await button('Use All'));
+  expect((await screen.findAllByRole('button', { name: /^Wear/ })).length).toBeGreaterThan(0);
+});
+
+test('shows nothing about occasions while they are off', async () => {
+  await open();
+  await screen.findAllByRole('button', { name: /^Wear/ });
+  expect(screen.queryByRole('button', { name: 'Work' })).toBeNull();
 });
 
 test('says so when there are only a few outfits', async () => {

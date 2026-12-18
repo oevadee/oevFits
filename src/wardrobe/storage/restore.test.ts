@@ -285,7 +285,8 @@ it('reads a backup of app 0.2.0', async () => {
   const garments = await Promise.all(patterns.map((_, i) => app.getGarment(`g${i}`)));
   expect(garments.map((g) => g?.pattern)).toEqual(['solid', 'pattern', 'pattern', 'graphic', 'pattern']);
   const { formality, photo: _photo, ...expected } = oldGarment({ id: 'g0', pattern: 'solid' });
-  expect(garments[0]).toEqual({ ...expected, photo: expect.objectContaining({ width: 3, height: 4 }) });
+  // Older backups have no occasions: the clothes come back untagged.
+  expect(garments[0]).toEqual({ ...expected, occasions: [], photo: expect.objectContaining({ width: 3, height: 4 }) });
 });
 
 it('ignores the lab items of older backups', async () => {

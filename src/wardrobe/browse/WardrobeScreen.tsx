@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
 import { spacing, useTheme } from '@/theme';
@@ -30,15 +31,20 @@ export function WardrobeScreen() {
   };
 
   const everything = useGarments({ statuses: [...STATUSES] });
+  const occasionsOn = useOccasionsEnabled();
   // When the last garment of a category goes, its chip goes too, so fall back to all.
-  const filter =
+  const shown =
     chosen.category === null ||
     everything.loading ||
     everything.garments.some((garment) => garment.category === chosen.category)
       ? chosen
       : { ...chosen, category: null };
+  // With occasions off there is no way to see or clear that filter.
+  const filter = occasionsOn ? shown : { ...shown, occasion: null };
   const { garments, loading, error } = useGarments(toQuery(filter));
-  const counts = useCategoryCounts({ seasons: filter.seasons, statuses: filter.statuses });
+  const counts = useCategoryCounts({
+    seasons: filter.seasons, statuses: filter.statuses, occasion: filter.occasion ?? undefined,
+  });
 
   // Larger text needs wider cells for the laundry tag.
   const columns = width < 360 || fontScale > 1.3 ? 2 : 3;

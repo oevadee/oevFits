@@ -3,7 +3,7 @@ import { NEXT_VERSION } from '@/db/version';
 
 import { seasonsFor } from '../categories';
 import {
-  CATEGORIES, PATTERNS, SEASONS, STATUSES,
+  CATEGORIES, OCCASIONS, PATTERNS, SEASONS, STATUSES,
   type Category, type Garment, type GarmentColor, type GarmentDetails, type GarmentPhoto,
   type Level, type Status,
 } from '../types';
@@ -16,6 +16,7 @@ const DETAIL_COLUMNS = {
   pattern: 'pattern',
   colors: 'colors',
   rainOk: 'rain_ok',
+  occasions: 'occasions',
   status: 'status',
   note: 'note',
 } as const satisfies Record<keyof GarmentDetails, string>;
@@ -68,7 +69,7 @@ const FALLBACK_CATEGORY: Category = 'tshirt';
 
 /** Replaces anything unusable by a safe value, so that one bad field does not cost the garment. */
 export function toDetails(values: Partial<Record<keyof GarmentDetails, unknown>>): GarmentDetails {
-  const { name, seasons, colors, note } = values;
+  const { name, seasons, colors, occasions, note } = values;
   const category = oneOf(CATEGORIES, values.category, FALLBACK_CATEGORY);
   return {
     name: typeof name === 'string' ? name : '',
@@ -80,6 +81,8 @@ export function toDetails(values: Partial<Record<keyof GarmentDetails, unknown>>
       .filter(isColor)
       .map(({ hex, share }) => ({ hex, share })),
     rainOk: values.rainOk === true,
+    // In the order of the list, so that the same tags are always stored the same way.
+    occasions: OCCASIONS.filter((occasion) => Array.isArray(occasions) && occasions.includes(occasion)),
     status: oneOf(STATUSES, values.status, 'available'),
     note: typeof note === 'string' ? note : '',
   };
@@ -91,6 +94,7 @@ export function fromRow(row: GarmentRow): Garment {
       ...row,
       seasons: toList(row.seasons),
       colors: toList(row.colors),
+      occasions: toList(row.occasions),
       rainOk: row.rain_ok === 1,
     }),
     id: String(row.id),

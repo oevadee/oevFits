@@ -207,3 +207,18 @@ it('locked in a dress and a bag: every combination with both', async () => {
   const seen = await tapThrough({ date: day.date, garments, weather: day, count: 3, locked: ['dress2', 'handbag1'] }, 2);
   for (const key of seen) expect(key.split(' ')).toEqual(expect.arrayContaining(['dress2', 'handbag1']));
 });
+
+it('with an occasion, every combination of the clothes tagged with it, and only those', async () => {
+  const day = weather(22, { date: '2026-07-10' });
+  const tag = (occasions: ('work' | 'sport')[]) => ({ seasons: [], occasions });
+  const garments = [
+    garment('tee1', 'tshirt', tag(['work'])), garment('tee2', 'tshirt', tag(['work', 'sport'])), garment('tee3', 'tshirt', tag([])),
+    garment('pants1', 'pants', tag(['work'])), garment('pants2', 'pants', tag(['sport'])),
+    garment('shoes1', 'shoes', tag(['work'])), garment('shoes2', 'shoes', tag(['work'])), garment('bag1', 'handbag', tag(['work'])),
+  ];
+  // 2 tops x 1 pair of pants x 2 pairs of shoes x (no bag or the bag).
+  const seen = await tapThrough({ date: day.date, garments, weather: day, count: 3, occasion: 'work' }, 2 * 2 * 2);
+  for (const key of seen) {
+    for (const id of key.split(' ')) expect(garments.find((g) => g.id === id)!.occasions).toContain('work');
+  }
+});

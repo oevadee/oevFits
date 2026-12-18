@@ -21,6 +21,10 @@ export const PATTERNS = [
 ] as const;
 export type Pattern = (typeof PATTERNS)[number];
 
+/** What a garment is worn for. A garment may have several, or none. */
+export const OCCASIONS = ['everyday', 'work', 'sport', 'going-out', 'formal'] as const;
+export type Occasion = (typeof OCCASIONS)[number];
+
 export const STATUSES = ['available', 'laundry', 'archived'] as const;
 export type Status = (typeof STATUSES)[number];
 
@@ -45,6 +49,8 @@ export type GarmentDetails = {
   /** Largest share first. */
   colors: GarmentColor[];
   rainOk: boolean;
+  /** Empty means untagged: worn whatever the occasion is when occasions are off, or set to All. */
+  occasions: Occasion[];
   status: Status;
   note: string;
 };

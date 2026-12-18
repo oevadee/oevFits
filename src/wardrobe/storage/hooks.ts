@@ -14,8 +14,8 @@ const loadCounts = (key: string) => countGarments(JSON.parse(key) as GarmentFilt
 export function useGarments(
   filter: GarmentFilter = {},
 ): { garments: Garment[]; loading: boolean; error: string | null; retry: () => void } {
-  const { category, seasons, statuses, search } = filter;
-  const key = JSON.stringify({ category, seasons, statuses, search });
+  const { category, seasons, statuses, search, occasion } = filter;
+  const key = JSON.stringify({ category, seasons, statuses, search, occasion });
   const { data, loading, error, retry } = useLive(subscribe, loadGarments, key, NO_GARMENTS);
   return { garments: data, loading, error, retry };
 }
@@ -33,9 +33,9 @@ export function useGarment(
  * Every category is present; all are 0 until the first load.
  */
 export function useCategoryCounts(
-  filter: Pick<GarmentFilter, 'seasons' | 'statuses' | 'search'> = {},
+  filter: Pick<GarmentFilter, 'seasons' | 'statuses' | 'search' | 'occasion'> = {},
 ): Record<Category, number> {
-  const { seasons, statuses, search } = filter;
-  const key = JSON.stringify({ seasons, statuses, search });
+  const { seasons, statuses, search, occasion } = filter;
+  const key = JSON.stringify({ seasons, statuses, search, occasion });
   return useLive(subscribe, loadCounts, key, NO_COUNTS).data;
 }

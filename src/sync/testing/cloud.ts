@@ -26,7 +26,7 @@ const BASE = {
 const TABLES: Record<string, Record<string, (value: unknown) => boolean>> = {
   garments: {
     ...BASE, name: isText, category: isText, seasons: isPresent, warmth: isBetween(1, 5), pattern: isText,
-    colors: isPresent, rain_ok: isBoolean, status: isText, note: isText,
+    colors: isPresent, rain_ok: isBoolean, occasions: isPresent, status: isText, note: isText,
   },
   garment_photos: {
     ...BASE, garment_id: isText, cutout_path: isText, thumbnail_path: isText, original_path: isText,

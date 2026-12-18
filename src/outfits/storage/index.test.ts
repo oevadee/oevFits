@@ -38,7 +38,7 @@ beforeEach(async () => {
   storage = require('./index');
   ({ getDb } = require('@/db/db') as typeof import('@/db/db'));
   for (const id of ['a', 'b', 'c', 'd', 'pants', 'shoes']) {
-    await sql(`INSERT INTO garments VALUES
+    await sql(`INSERT INTO garments (id, created_at, updated_at, deleted_at, name, category, seasons, warmth, pattern, colors, rain_ok, status, note) VALUES
       ('${id}', 1, 1, NULL, '', 'tshirt', '[]', 1, 'solid', '[]', 0, 'available', '')`);
   }
 });

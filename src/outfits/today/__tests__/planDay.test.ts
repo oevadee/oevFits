@@ -105,3 +105,13 @@ it('a lock hides the outfits without it, brings ones with it, and unlocking brin
   for (const outfit of ids(locked)) expect(outfit).toContain('shoes2');
   expect((await planDay(shown)).outfits.map(({ id }) => id)).toEqual(first.outfits.map(({ id }) => id));
 });
+
+it('an occasion shows only outfits of clothes tagged with it, and All brings the first ones back', async () => {
+  const tagged = garments.map((g) => (g.id === 'shoes1' ? g : { ...g, occasions: ['work' as const] }));
+  const shown = { ...request, garments: tagged, count: 2 };
+  const first = await planDay(shown);
+  const work = await planDay({ ...shown, occasion: 'work' });
+  expect(work.outfits.length).toBeGreaterThan(0);
+  for (const outfit of work.outfits) expect(outfit.items.map(({ garmentId }) => garmentId)).not.toContain('shoes1');
+  expect((await planDay(shown)).outfits.map(({ id }) => id)).toEqual(first.outfits.map(({ id }) => id));
+});

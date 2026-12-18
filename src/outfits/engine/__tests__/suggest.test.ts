@@ -430,3 +430,32 @@ describe('day after day', () => {
     for (const list of july) expect(list.some((slot) => slot === 'mid' || slot === 'outer')).toBe(true);
   });
 });
+
+describe('occasions', () => {
+  const work = { occasions: ['work' as const] };
+  const clothes = [
+    garment('shirt', 'tshirt', work), garment('tee', 'tshirt'), garment('chinos', 'pants', work), garment('jeans', 'pants'),
+    garment('loafers', 'shoes', work), garment('sneakers', 'shoes', { occasions: ['sport', 'everyday'] }),
+  ];
+  const day = weather(22, { date: '2026-07-10' });
+
+  it('All uses every garment, tagged or not', () => {
+    const seen = new Set(suggest(input(clothes, day, { count: 100 })).outfits.flatMap(ids));
+    expect(seen).toEqual(new Set(clothes.map(({ id }) => id)));
+  });
+
+  it('an occasion uses only the clothes tagged with it, untagged ones left out', () => {
+    const { outfits } = suggest(input(clothes, day, { count: 100, occasion: 'work' }));
+    expect(outfits.map(ids)).toEqual([['shirt', 'chinos', 'loafers']]);
+  });
+
+  it('a locked garment is worn whatever the occasion', () => {
+    const { outfits } = suggest(input(clothes, day, { count: 100, occasion: 'work', locked: ['jeans'] }));
+    expect(outfits.map(ids)).toEqual([['shirt', 'jeans', 'loafers']]);
+  });
+
+  it('says what has no tag for the occasion yet', () => {
+    expect(suggest(input(clothes, day, { occasion: 'sport' })).problem).toEqual({ kind: 'missing', needs: ['base', 'bottom'] });
+    expect(suggest(input(clothes, day, { occasion: 'formal' })).problem).toEqual({ kind: 'missing', needs: ['base', 'bottom', 'shoes'] });
+  });
+});

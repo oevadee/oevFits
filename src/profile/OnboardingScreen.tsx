@@ -12,14 +12,16 @@ import type { Category } from '@/wardrobe/types';
 import { PRESETS, setCategories, tidy, type Preset } from './categories';
 import { CategoryToggles } from './CategoryToggles';
 import { setDisplayName } from './name';
+import { setOccasionsEnabled } from './occasions';
 
-const STEPS = ['name', 'start', 'categories', 'weather', 'reminders', 'clothes'] as const;
+const STEPS = ['name', 'start', 'categories', 'occasions', 'weather', 'reminders', 'clothes'] as const;
 type Step = (typeof STEPS)[number];
 
 const TITLES: Record<Step, string> = {
   name: 'Welcome',
   start: 'Start from',
   categories: 'Your categories',
+  occasions: 'Occasions',
   weather: 'Weather',
   reminders: 'Reminders',
   clothes: 'First clothes',
@@ -41,6 +43,7 @@ export function OnboardingScreen() {
   const [step, setStep] = useState<Step>('name');
   const [name, setName] = useState('');
   const [categories, setDraft] = useState<readonly Category[]>(PRESETS.everything);
+  const [occasions, setOccasions] = useState(false);
   const index = STEPS.indexOf(step);
   const next = () => setStep(STEPS[Math.min(index + 1, STEPS.length - 1)]!);
   const back = () => setStep(STEPS[Math.max(index - 1, 0)]!);
@@ -49,6 +52,7 @@ export function OnboardingScreen() {
     setDisplayName(name);
     // Choosing is what ends onboarding, so it never comes back for this account.
     setCategories(categories);
+    setOccasionsEnabled(occasions);
     router.replace('/');
     if (addClothes) router.push('/add');
   };
@@ -118,6 +122,35 @@ export function OnboardingScreen() {
           </>
         ) : null}
 
+        {step === 'occasions' ? (
+          <>
+            <Text variant="heading">Do you dress differently for work, sport or going out?</Text>
+            <Text color="textMuted">
+              Yes lets you tag clothes with occasions and pick one each morning. Settings can change it later.
+            </Text>
+            {[true, false].map((answer) => (
+              <Pressable
+                key={String(answer)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: occasions === answer }}
+                accessibilityLabel={answer ? 'Yes' : 'No'}
+                onPress={() => {
+                  setOccasions(answer);
+                  next();
+                }}
+                style={({ pressed }) => [
+                  styles.card,
+                  { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 },
+                  occasions === answer && { borderColor: colors.accent, borderWidth: 2 },
+                ]}
+              >
+                <Text variant="heading">{answer ? 'Yes' : 'No'}</Text>
+                <Text color="textMuted">{answer ? 'Tag clothes by occasion.' : 'Every outfit uses all my clothes.'}</Text>
+              </Pressable>
+            ))}
+          </>
+        ) : null}
+
         {step === 'weather' ? (
           <>
             <Text color="textMuted">Outfits follow the forecast for where you are.</Text>
@@ -153,7 +186,7 @@ export function OnboardingScreen() {
             <Button label="Add your first garment" onPress={() => finish(true)} />
             <Button label="Later" variant="quiet" onPress={() => finish(false)} />
           </>
-        ) : step === 'start' ? (
+        ) : step === 'start' || step === 'occasions' ? (
           <Button label="Skip" variant="quiet" onPress={next} />
         ) : (
           <>
