@@ -1,7 +1,7 @@
 import { getDayOutfits, getHistory, getOffered, saveDayOutfits } from '@/outfits/storage';
 import { loadLearned } from '@/ratings/learn';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { Garment } from '@/wardrobe/types';
+import type { Garment, Occasion } from '@/wardrobe/types';
 import { calendarDate } from '@/weather/date';
 import type { DayWeather } from '@/weather/types';
 
@@ -24,6 +24,8 @@ export type PlanRequest = {
   mode: 'fill' | 'others' | 'restart';
   /** Locked in: every outfit shown wears these. Ones that are away now do not count. */
   locked?: readonly string[];
+  /** Today's occasion. Outfits shown wear only clothes tagged with it, or locked in. None is All. */
+  occasion?: Occasion | null;
 };
 
 export type DayPlan = {
@@ -56,7 +58,9 @@ function byLastOffer(offers: string[][]): string[][] {
 }
 
 /** Reads today's outfits and adds what is missing. Outfits already shown stay as they are. */
-export async function planDay({ date, garments, weather, count, mode, locked = [] }: PlanRequest): Promise<DayPlan> {
+export async function planDay({
+  date, garments, weather, count, mode, locked = [], occasion = null,
+}: PlanRequest): Promise<DayPlan> {
   const available = garments.filter(({ status }) => status === 'available');
   const ready = new Set(available.map(({ id }) => id));
   const stored = await getDayOutfits(date);
@@ -64,8 +68,13 @@ export async function planDay({ date, garments, weather, count, mode, locked = [
   const rejected = new Set(past.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
   // Outfits made before a lock stay stored, and come back once it is gone.
   const mustWear = locked.filter((id) => ready.has(id));
+  // Outfits made for another occasion stay stored too, and come back with it.
+  const tagged = new Set(
+    available.filter((garment) => occasion === null || garment.occasions.includes(occasion)).map(({ id }) => id),
+  );
   const canWear = (ids: string[]) =>
-    ids.every((id) => ready.has(id)) && !rejected.has(keyOf(ids)) && mustWear.every((id) => ids.includes(id));
+    ids.every((id) => ready.has(id) && (tagged.has(id) || mustWear.includes(id))) &&
+    !rejected.has(keyOf(ids)) && mustWear.every((id) => ids.includes(id));
   const visible = (day: DayOutfit[]) => day.filter((outfit) => canWear(idsOf(outfit)));
   const clean = withoutUnseen(garments);
   const history: OutfitHistory = {
@@ -88,7 +97,7 @@ export async function planDay({ date, garments, weather, count, mode, locked = [
   let tooLight = false;
   for (let again = 0; ; again += Math.max(wanted, again)) {
     const result = suggest({
-      garments: available, weather, history, count: wanted - picked.length, ...learned, locked: mustWear,
+      garments: available, weather, history, count: wanted - picked.length, ...learned, locked: mustWear, occasion,
       added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
       exclude: [...offered.slice(again), ...current, ...picked.map(idsOf)],
     });

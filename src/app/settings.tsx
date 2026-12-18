@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Screen, Segmented, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
+import { OccasionsSection } from '@/profile/OccasionsSection';
 import { RemindersSection } from '@/reminders/RemindersSection';
 import { SyncSection } from '@/sync/ui/SyncSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
@@ -37,6 +38,10 @@ export default function Settings() {
 
       <Section title="Categories">
         <CategoriesSection />
+      </Section>
+
+      <Section title="Occasions">
+        <OccasionsSection />
       </Section>
 
       <SyncSection />

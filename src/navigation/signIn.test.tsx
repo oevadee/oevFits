@@ -13,6 +13,7 @@ import Onboarding from '@/app/onboarding';
 import Welcome from '@/app/welcome';
 import { getChosenCategories, PRESETS, resetCategories, setCategories, tidy } from '@/profile/categories';
 import { getDisplayName, resetDisplayName } from '@/profile/name';
+import { getOccasionsEnabled, resetOccasionsEnabled, setOccasionsEnabled } from '@/profile/occasions';
 import { OWNER, resetSync, setSync, sync } from '@/sync/ui/testing';
 
 // Signing in with the real navigator. Only the cloud, the phone and the database are stand-ins.
@@ -58,6 +59,8 @@ beforeEach(() => {
   resetSync();
   resetCategories();
   resetDisplayName();
+  resetOccasionsEnabled();
+  setOccasionsEnabled(false, { fromCloud: true });
 });
 
 async function start() {
@@ -154,6 +157,8 @@ describe('onboarding', () => {
     expect(await screen.findByText('Your categories')).toBeTruthy();
     await act(async () => fireEvent(screen.getByLabelText('Handbag'), 'valueChange', false));
     await press(user, 'Next');
+    expect(await screen.findByText('Do you dress differently for work, sport or going out?')).toBeTruthy();
+    await user.press(screen.getByRole('radio', { name: 'Yes' }));
     expect(await screen.findByText('Weather')).toBeTruthy();
     await press(user, 'Skip');
     expect(await screen.findByText('Reminders')).toBeTruthy();
@@ -161,6 +166,7 @@ describe('onboarding', () => {
     await press(user, 'Later');
     expect(screen).toHavePathname('/');
     expect(getDisplayName()).toBe('Sam');
+    expect(getOccasionsEnabled()).toBe(true);
     expect(getChosenCategories()).toEqual(tidy(PRESETS.womenswear.filter((category) => category !== 'handbag')));
   });
 

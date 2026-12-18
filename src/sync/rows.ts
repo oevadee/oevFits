@@ -18,7 +18,7 @@ export type CloudRow = Record<string, unknown>;
 
 /** The columns besides those of Base, in the cloud and on the phone alike. */
 export const COLUMNS: Record<SyncKind, readonly string[]> = {
-  garments: ['name', 'category', 'seasons', 'warmth', 'pattern', 'colors', 'rain_ok', 'status', 'note'],
+  garments: ['name', 'category', 'seasons', 'warmth', 'pattern', 'colors', 'rain_ok', 'occasions', 'status', 'note'],
   garment_photos: ['garment_id', 'cutout_path', 'thumbnail_path', 'original_path', 'width', 'height'],
   outfits: ['date', 'position', 'outcome', 'score', 'breakdown', 'rare'],
   wears: ['date', 'outfit_id', 'weather'],
@@ -26,7 +26,7 @@ export const COLUMNS: Record<SyncKind, readonly string[]> = {
 };
 export const BASE_COLUMNS = ['id', 'created_at', 'updated_at', 'deleted_at'] as const;
 
-const JSON_COLUMNS = ['seasons', 'colors', 'breakdown', 'weather'];
+const JSON_COLUMNS = ['seasons', 'colors', 'occasions', 'breakdown', 'weather'];
 const BOOLEAN_COLUMNS = ['rain_ok', 'rare'];
 
 /** Deleting counts as a change. */
@@ -61,9 +61,12 @@ function parse(kind: SyncKind, value: Fields): { columns: Record<string, SqlValu
     case 'garments': {
       // Written by a newer app. Replacing what this one does not know would spoil it for that app.
       if (!isOneOf(CATEGORIES, value.category) || !isOneOf(PATTERNS, value.pattern) || !isOneOf(STATUSES, value.status)) return null;
-      const { rainOk, seasons, colors, ...rest } = toDetails({ ...value, rainOk: value.rain_ok });
+      const { rainOk, seasons, colors, occasions, ...rest } = toDetails({ ...value, rainOk: value.rain_ok });
       return {
-        columns: { ...rest, seasons: JSON.stringify(seasons), colors: JSON.stringify(colors), rain_ok: Number(rainOk) },
+        columns: {
+          ...rest, seasons: JSON.stringify(seasons), colors: JSON.stringify(colors), occasions: JSON.stringify(occasions),
+          rain_ok: Number(rainOk),
+        },
       };
     }
     case 'garment_photos': {

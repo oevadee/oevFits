@@ -110,7 +110,7 @@ function shutOut(locks: ReadonlyMap<Slot, string>): Set<Slot> {
 
 /** Everything that may be worn on this day, per slot. A locked slot holds only its locked garment. */
 function collect(input: SuggestInput): Pools {
-  const { garments, weather, history, taste, pairs } = input;
+  const { garments, weather, history, taste, pairs, occasion } = input;
   const locks = lockedBySlot(input);
   const likedWith = indexPairs(pairs);
   const lastWorn = new Map<string, number>();
@@ -127,6 +127,8 @@ function collect(input: SuggestInput): Pools {
     const { slot } = CATEGORY_INFO[garment.category];
     if (closed.has(slot)) continue;
     const lock = locks.get(slot);
+    // What the owner locked in was chosen for today, whatever the occasion.
+    if (occasion && lock !== garment.id && !garment.occasions.includes(occasion)) continue;
     if (lock !== undefined && lock !== garment.id) continue;
     // What the owner locked in is worn whatever the day. Layers around it make up for the weather.
     const fits = inSeason(garment, weather) || lock !== undefined;

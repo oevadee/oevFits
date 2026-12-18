@@ -39,7 +39,7 @@ const day = (n: number) => new Date(Date.UTC(2026, 0, n)).toISOString().slice(0,
 beforeEach(async () => {
   for (const table of ['ratings', 'wears', 'outfit_items', 'outfits', 'garments']) await sql(`DELETE FROM ${table}`);
   for (const id of ['a', 'b', 'pants']) {
-    await sql(`INSERT INTO garments VALUES ('${id}', 1, 1, NULL, '', 'tshirt', '[]', 1, 'solid', '[]', 0, 'available', '')`);
+    await sql(`INSERT INTO garments (id, created_at, updated_at, deleted_at, name, category, seasons, warmth, pattern, colors, rain_ok, status, note) VALUES ('${id}', 1, 1, NULL, '', 'tshirt', '[]', 1, 'solid', '[]', 0, 'available', '')`);
   }
 });
 

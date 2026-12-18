@@ -1,4 +1,4 @@
-import type { Garment, Slot } from '@/wardrobe/types';
+import type { Garment, Occasion, Slot } from '@/wardrobe/types';
 import type { DayWeather } from '@/weather/types';
 
 export type OutfitItem = { slot: Slot; garmentId: string };
@@ -56,6 +56,8 @@ export type SuggestInput = {
    * per slot. Ones that are not among the available garments are left out.
    */
   locked?: readonly string[];
+  /** Only clothes tagged with it, besides the locked ones. None is All: every garment, tagged or not. */
+  occasion?: Occasion | null;
 };
 
 export type SuggestProblem =

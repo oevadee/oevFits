@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { OCCASION_LABELS } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
 import { RatedNote } from '@/ratings/ui/RatedNote';
@@ -14,7 +15,7 @@ import { useTold } from '@/ratings/ui/told';
 import { YesterdayCard } from '@/ratings/ui/YesterdayCard';
 import { spacing, useTheme } from '@/theme';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { Category, Garment } from '@/wardrobe/types';
+import type { Category, Garment, Occasion } from '@/wardrobe/types';
 import { refreshWeather } from '@/weather';
 import { ManualPicker } from '@/weather/ManualPicker';
 
@@ -22,6 +23,8 @@ import { LockedBar } from '../lock/LockedBar';
 import { useLocks } from '../lock/store';
 import { toggleLock } from '../lock/words';
 import type { DayOutfit, SuggestProblem } from '../types';
+import { setOccasion } from './occasion';
+import { OccasionBar } from './OccasionBar';
 import { OutfitPager } from './OutfitPager';
 import { OutfitTile } from './OutfitTile';
 import { reason } from './reason';
@@ -120,6 +123,8 @@ export function TodayScreen() {
   const open = (garment: Garment) => router.navigate({ pathname: '/garment/[id]', params: { id: garment.id } });
   const add = (category?: Category) => router.navigate({ pathname: '/add', params: category ? { category } : {} });
 
+  const occasionBar = <OccasionBar date={today.date} occasion={today.occasion} />;
+
   const content = (): ReactNode => {
     if (today.failed) {
       return (
@@ -137,7 +142,7 @@ export function TodayScreen() {
       return (
         <EmptyState
           title="No clothes yet"
-          body="Photograph a T-shirt, pants and shoes, and your first outfit appears here."
+          body="Photograph a top, a bottom and shoes, or a dress and shoes, and your first outfit appears here."
           action={{ label: 'Add garment', onPress: () => add() }}
         />
       );
@@ -190,6 +195,7 @@ export function TodayScreen() {
               />
             </View>
           ) : null}
+          {occasionBar}
           <LockedBar locks={locks} byId={byId} weather={weather} onPick={pickLock} />
           {lockNote ? <Note>{lockNote}</Note> : null}
           <OutfitPager
@@ -232,13 +238,19 @@ export function TodayScreen() {
       return <AskWeather hasPlace={today.place !== null} onPlace={openWeather} />;
     }
     if (plan.problem?.kind === 'missing') {
-      return <Missing needs={plan.problem.needs} garments={garments} onAdd={add} />;
+      return (
+        <>
+          {occasionBar}
+          <Missing needs={plan.problem.needs} garments={garments} onAdd={add} occasion={today.occasion} date={today.date} />
+        </>
+      );
     }
     // Whatever is locked in may be why nothing is left, so it can be unlocked from here.
     const lockedBar = locks.length > 0 ? <LockedBar locks={locks} byId={byId} weather={weather} onPick={pickLock} /> : null;
     if (plan.problem?.kind === 'rejected') {
       return (
         <>
+          {occasionBar}
           {lockedBar}
           <EmptyState
             title="Nothing left for today"
@@ -250,6 +262,7 @@ export function TodayScreen() {
     }
     return (
       <>
+        {occasionBar}
         {lockedBar}
         <EmptyState
           title="Nothing new for today"
@@ -337,10 +350,14 @@ const INSTEAD: Partial<Record<Need, { category: Category; label: string; none: s
   bottom: { category: 'skirt', label: 'Add skirt', none: 'You have no skirt, pants or dress yet.' },
 };
 
-function Missing({ needs, garments, onAdd }: {
+const NEED_WORDS: Record<Need, string> = { base: 'tops', bottom: 'bottoms', shoes: 'shoes' };
+
+function Missing({ needs, garments, onAdd, occasion, date }: {
   needs: readonly Need[];
   garments: readonly Garment[];
   onAdd: (category: Category) => void;
+  occasion: Occasion | null;
+  date: string;
 }) {
   const enabled = useEnabledCategories();
   return (
@@ -354,11 +371,16 @@ function Missing({ needs, garments, onAdd }: {
         const owned = garments.some((garment) => CATEGORY_INFO[garment.category].slot === need);
         return (
           <View key={need} style={styles.need}>
-            <Text color="textMuted">{owned ? resting : none}</Text>
+            <Text color="textMuted">
+              {occasion ? `No ${NEED_WORDS[need]} tagged ${OCCASION_LABELS[occasion]} yet.` : owned ? resting : none}
+            </Text>
             <Button label={label} variant="secondary" onPress={() => onAdd(category)} />
           </View>
         );
       })}
+      {occasion ? (
+        <Button label="Use All" variant="secondary" onPress={() => setOccasion(date, null)} />
+      ) : null}
     </View>
   );
 }

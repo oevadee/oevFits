@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 
 import { Button, Text } from '@/components';
+import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
+import { useEnabledCategories } from '@/profile/useCategories';
 import { radius, spacing, type, useTheme } from '@/theme';
 
-import { useEnabledCategories } from '@/profile/useCategories';
-
 import { CATEGORY_INFO, isAllYear } from '../categories';
-import { CATEGORIES, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
+import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
 import { Choices } from './Choices';
 import { ColorList } from './ColorList';
 import { toggled, type Edits } from './details';
@@ -30,6 +30,7 @@ export function GarmentForm({ value, onChange, onResetColors, disabled = false }
   const { colors } = useTheme();
   const [choosingCategory, setChoosingCategory] = useState(false);
   const enabled = useEnabledCategories();
+  const occasionsOn = useOccasionsEnabled();
   // The garment's own category stays on offer, also when it is switched off.
   const categories = CATEGORIES.filter((category) => category === value.category || enabled.includes(category));
 
@@ -117,6 +118,19 @@ export function GarmentForm({ value, onChange, onResetColors, disabled = false }
           disabled={disabled}
         />
       </Field>
+
+      {occasionsOn ? (
+        <Field title="Occasions">
+          <Choices
+            label="Occasion"
+            options={OCCASIONS}
+            labels={OCCASION_LABELS}
+            selected={value.occasions}
+            onPress={(occasion) => onChange({ occasions: toggled(OCCASIONS, value.occasions, occasion) })}
+            disabled={disabled}
+          />
+        </Field>
+      ) : null}
 
       <View style={styles.row}>
         <Text variant="heading" style={styles.grow}>

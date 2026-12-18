@@ -65,7 +65,7 @@ function tidy(details: GarmentDetails): GarmentDetails {
 }
 
 function sameValue(field: keyof GarmentDetails, a: unknown, b: unknown): boolean {
-  if (field === 'seasons') return sameList([...(a as string[])].sort(), [...(b as string[])].sort());
+  if (field === 'seasons' || field === 'occasions') return sameList([...(a as string[])].sort(), [...(b as string[])].sort());
   if (field === 'colors') {
     const key = ({ hex, share }: GarmentColor) => `${hex.toUpperCase()} ${share}`;
     return sameList((a as GarmentColor[]).map(key), (b as GarmentColor[]).map(key));

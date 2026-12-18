@@ -149,7 +149,7 @@ export function defaultDetails(category: Category): GarmentDetails {
   const { warmth, seasons, rainOk = false } = CATEGORY_INFO[category].defaults;
   return {
     name: '', category, seasons: [...seasons], warmth, pattern: 'solid',
-    colors: [], rainOk, status: 'available', note: '',
+    colors: [], rainOk, occasions: [], status: 'available', note: '',
   };
 }
 
