@@ -58,7 +58,15 @@ export type SuggestInput = {
   locked?: readonly string[];
   /** Only clothes tagged with it, besides the locked ones. None is All: every garment, tagged or not. */
   occasion?: Occasion | null;
+  /**
+   * The learned taste model: what it adds to an outfit's taste, about -0.4..0.4. It knows rules like
+   * "navy with beige" that carry over to clothes never rated. Missing until there is history.
+   */
+  style?: Style | null;
 };
+
+/** Scores a whole outfit by learned taste. */
+export type Style = (garments: readonly Garment[]) => number;
 
 export type SuggestProblem =
   /** These essential categories have nothing available that fits the season. A dress does for both base and bottom. */

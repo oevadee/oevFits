@@ -32,6 +32,7 @@ jest.mock('@/wardrobe/storage', () => {
 });
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
 jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
+jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('expo-sharing', () => ({ shareAsync: async () => {} }));

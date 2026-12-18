@@ -1,5 +1,7 @@
 import { getDayOutfits, getHistory, getOffered, saveDayOutfits } from '@/outfits/storage';
 import { loadLearned } from '@/ratings/learn';
+import { styleOf, whyOf, type TasteModel } from '@/taste';
+import { loadTasteModel } from '@/taste/load';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment, Occasion } from '@/wardrobe/types';
 import { calendarDate } from '@/weather/date';
@@ -40,6 +42,8 @@ export type DayPlan = {
   /** Also has the `warmthOffset` that was used last. */
   basis: Basis | null;
   history: OutfitHistory;
+  /** Per outfit id, what the taste model sees in it: "you tend to like navy with beige". */
+  why: Record<string, string>;
 };
 
 const idsOf = ({ items }: Pick<DayOutfit, 'items'>) => items.map(({ garmentId }) => garmentId);
@@ -58,9 +62,22 @@ function byLastOffer(offers: string[][]): string[][] {
 }
 
 /** Reads today's outfits and adds what is missing. Outfits already shown stay as they are. */
-export async function planDay({
-  date, garments, weather, count, mode, locked = [], occasion = null,
-}: PlanRequest): Promise<DayPlan> {
+export async function planDay(request: PlanRequest): Promise<DayPlan> {
+  const taste = await loadTasteModel();
+  const plan = await makePlan(request, taste);
+  const all = new Map(request.garments.map((garment) => [garment.id, garment]));
+  const why: Record<string, string> = {};
+  for (const outfit of plan.chosen ? [plan.chosen, ...plan.outfits] : plan.outfits) {
+    const line = whyOf(taste, idsOf(outfit).flatMap((id) => all.get(id) ?? []));
+    if (line) why[outfit.id] = line;
+  }
+  return { ...plan, why };
+}
+
+async function makePlan(
+  { date, garments, weather, count, mode, locked = [], occasion = null }: PlanRequest,
+  taste: TasteModel,
+): Promise<Omit<DayPlan, 'why'>> {
   const available = garments.filter(({ status }) => status === 'available');
   const ready = new Set(available.map(({ id }) => id));
   const stored = await getDayOutfits(date);
@@ -80,7 +97,7 @@ export async function planDay({
   const history: OutfitHistory = {
     worn: past.worn.map(clean), passed: past.passed.map(clean), rejected: past.rejected,
   };
-  const plan: DayPlan = {
+  const plan: Omit<DayPlan, 'why'> = {
     date, chosen: stored.find(({ outcome }) => outcome === 'chosen') ?? null, outfits: visible(stored).slice(0, count),
     problem: null, addedIds: [], basis: readBasis(date), history,
   };
@@ -97,7 +114,7 @@ export async function planDay({
   let tooLight = false;
   for (let again = 0; ; again += Math.max(wanted, again)) {
     const result = suggest({
-      garments: available, weather, history, count: wanted - picked.length, ...learned, locked: mustWear, occasion,
+      garments: available, weather, history, count: wanted - picked.length, ...learned, locked: mustWear, occasion, style: styleOf(taste),
       added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
       exclude: [...offered.slice(again), ...current, ...picked.map(idsOf)],
     });

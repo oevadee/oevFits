@@ -25,6 +25,7 @@ jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
 jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
 jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
+jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
   const { garment: make } = jest.requireActual('@/outfits/engine/testing');

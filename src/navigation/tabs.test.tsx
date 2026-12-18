@@ -39,6 +39,7 @@ jest.mock('@/wardrobe/storage', () => {
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
 jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
 jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
+jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},

@@ -115,7 +115,7 @@ export function TodayScreen() {
     weather && plan && !today.outdated
       ? reason({
           plan: outfit, garments: garmentsOf(outfit), weather, history: plan.history,
-          tooLight: today.tooLight, warmthOffset: plan.basis?.warmthOffset ?? 0, position,
+          tooLight: today.tooLight, warmthOffset: plan.basis?.warmthOffset ?? 0, position, liked: plan.why[outfit.id],
         })
       : null;
 
