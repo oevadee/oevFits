@@ -9,7 +9,8 @@ export const OUTFIT_COUNTS = [3, 4, 5] as const;
 export type OutfitCount = (typeof OUTFIT_COUNTS)[number];
 
 const KEY = 'today.count';
-const DEFAULT: OutfitCount = 4;
+export const DEFAULT_OUTFIT_COUNT: OutfitCount = 4;
+const DEFAULT = DEFAULT_OUTFIT_COUNT;
 
 const { subscribe, notify } = createChanges();
 let current: OutfitCount | null = null;

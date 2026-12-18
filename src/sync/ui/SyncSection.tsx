@@ -5,7 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Button, Text } from '@/components';
 import { spacing } from '@/theme';
 
-import { signOut, syncNow, useSyncStatus } from '..';
+import { deleteAccount, signOut, syncNow, useSyncStatus, type DeleteResult } from '..';
 import { describeStatus, needsSignIn, PROBLEMS, timeAgo } from './words';
 
 /** The cloud part of Settings. Nothing at all in a build without cloud settings. */
@@ -40,7 +40,27 @@ function SignedIn() {
   const now = useNow();
   const [leaving, setLeaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [notDeleted, setNotDeleted] = useState<Exclude<DeleteResult, 'ok'> | null>(null);
   const words = describeStatus(status);
+
+  const remove = async () => {
+    setDeleting(true);
+    setNotDeleted(null);
+    const result = await deleteAccount().catch(() => 'unavailable' as const);
+    setDeleting(false);
+    // After it worked, the welcome screen takes over.
+    if (result !== 'ok') setNotDeleted(result);
+  };
+  const confirmRemove = () =>
+    Alert.alert(
+      'Delete your account?',
+      'Your clothes, photos, outfits and ratings are deleted for good, in the cloud and on this phone. Export a backup first if you may want them back.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: () => void remove() },
+      ],
+    );
 
   const leave = async () => {
     setLeaving(true);
@@ -92,7 +112,15 @@ function SignedIn() {
           You were not signed out. Try again.
         </Text>
       ) : null}
-      <Button label="Sign out" variant="quiet" loading={leaving} onPress={confirmLeaving} />
+      <Button label="Sign out" variant="quiet" loading={leaving} disabled={deleting} onPress={confirmLeaving} />
+      {notDeleted ? (
+        <Text color="danger" accessibilityRole="alert">
+          {notDeleted === 'offline'
+            ? 'No connection. Your account was not deleted. Try again once you are online.'
+            : 'The cloud did not answer. Your account was not deleted. Try again later.'}
+        </Text>
+      ) : null}
+      <Button label="Delete account" variant="danger" loading={deleting} disabled={leaving} onPress={confirmRemove} />
     </>
   );
 }

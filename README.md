@@ -67,6 +67,7 @@ From your ratings the app learns which garments you like, which ones you like to
 Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. The number of outfits and what is locked in follow the account to a new phone.
 
 1. Create a free project at [supabase.com](https://supabase.com/) and run the files in `supabase/migrations` in its **SQL Editor**, oldest first.
+   Then deploy the function in `supabase/functions/delete-account` (`npx supabase functions deploy delete-account`). **Settings > Cloud sync > Delete account** uses it.
 2. Under **Authentication**, turn off new sign-ups. Then go to **Users > Add user**, enter your email and a password, and tick **Auto Confirm User**.
 3. Copy `.env.example` to `.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
 4. Rebuild with `npm run ios:release`. Do this after every change to `.env.local`.

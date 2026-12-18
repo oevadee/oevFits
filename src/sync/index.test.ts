@@ -23,6 +23,13 @@ jest.mock('garment-cutout', () => mockModules.current?.zip);
 jest.mock('expo-constants', () => ({ __esModule: true, default: {} }));
 jest.mock('react-native/Libraries/AppState/AppState', () => ({ __esModule: true, default: mockAppState }));
 jest.mock('@supabase/supabase-js', () => (mockModules.supabase ??= jest.requireActual('@supabase/supabase-js')));
+jest.mock('expo-sqlite/kv-store', () => ({
+  __esModule: true,
+  default: {
+    getItemSync: (key: string) => mockCurrent.phone.settings.get(key) ?? null,
+    setItemSync: (key: string, value: string) => void mockCurrent.phone.settings.set(key, value),
+  },
+}));
 
 // Hours pass in some of these, in many small steps. That takes a while on a busy machine.
 jest.setTimeout(30_000);
@@ -302,4 +309,36 @@ it('tries again after a new install when the kept sign-in cannot be renewed at f
   for (let i = 0; i < 3; i += 1) await pass(100 * SECOND);
   expect(sync.getSyncStatus()).toMatchObject({ email: 'me@example.com', problem: null });
   expect(await app.all()).toHaveLength(1);
+});
+
+describe('deleting the account', () => {
+  it('takes everything out of the cloud and off the phone, and signs out', async () => {
+    await startSignedIn();
+    await app.add('a');
+    (require('@/outfits/today/count') as typeof import('@/outfits/today/count')).setOutfitCount(5);
+    await sync.syncNow();
+    await pass(10 * SECOND);
+    expect(cloud.rows('garments')).toHaveLength(1);
+    expect(cloud.objects.size).toBe(3);
+
+    expect(await sync.deleteAccount()).toBe('ok');
+    await pass();
+    for (const table of ['garments', 'garment_photos', 'profiles']) expect(cloud.rows(table)).toEqual([]);
+    expect(cloud.objects.size).toBe(0);
+    expect(cloud.users.has('me@example.com')).toBe(false);
+    expect(await app.rows('SELECT id FROM garments UNION ALL SELECT row_id FROM outbox UNION ALL SELECT key FROM sync_state')).toEqual([]);
+    expect((require('@/outfits/today/count') as typeof import('@/outfits/today/count')).getOutfitCount()).toBe(4);
+    expect(sync.getSyncStatus()).toMatchObject({ email: null, knownEmail: null, problem: null });
+  });
+
+  it('changes nothing while offline', async () => {
+    await startSignedIn();
+    await app.add('a');
+    await pass(10 * SECOND);
+    setOnline(mockCurrent.phone, false);
+    expect(await sync.deleteAccount()).toBe('offline');
+    expect(cloud.users.has('me@example.com')).toBe(true);
+    expect(await app.rows('SELECT id FROM garments')).toHaveLength(1);
+    expect(sync.getSyncStatus().email).toBe('me@example.com');
+  });
 });
