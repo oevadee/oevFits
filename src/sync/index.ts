@@ -49,8 +49,9 @@ let cloud: Cloud | null = null;
 let isForeground = true;
 /** Set by a change during a run, which then is followed by another. */
 let isDirty = false;
-/** Set while somebody signs in or out. */
-let isPaused = false;
+/** Sign-ins, sign-outs and deletions under way. They may overlap, and sync waits for all of them. */
+let pauses = 0;
+const isPaused = () => pauses > 0;
 /** True while sync itself tells the app about changes. */
 let isNotifying = false;
 /** Runs in a row that did not get through. */
@@ -137,7 +138,7 @@ async function runOnce(activeCloud: Cloud): Promise<void> {
       isFull: false,
       changed: new Set(),
       checkpoint() {
-        if (!isForeground || isPaused) throw new CloudError('stopped');
+        if (!isForeground || isPaused()) throw new CloudError('stopped');
       },
       notify: () => notifyApp(run.changed),
       async report() {
@@ -180,14 +181,14 @@ async function hasSession(activeCloud: Cloud): Promise<boolean> {
 
 function runNow(): Promise<void> {
   const activeCloud = cloud;
-  if (!activeCloud || isPaused) return Promise.resolve();
+  if (!activeCloud || isPaused()) return Promise.resolve();
   clearTimeout(timer);
   timer = undefined;
   running ??= (async () => {
     do {
       await runOnce(activeCloud);
       // After a failure, the next attempt has its own time.
-    } while (isDirty && failures === 0 && isForeground && !isPaused);
+    } while (isDirty && failures === 0 && isForeground && !isPaused());
     if (failures === 0) await scheduleRefused();
   })()
     .catch((error: unknown) => console.warn('Sync stopped', error))
@@ -276,13 +277,13 @@ export async function syncNow(): Promise<void> {
 
 /** Waits until the current run has stopped, and keeps others from starting. */
 async function paused<T>(task: () => Promise<T>): Promise<T> {
-  isPaused = true;
+  pauses += 1;
   clearTimeout(timer);
   try {
     await running;
     return await task();
   } finally {
-    isPaused = false;
+    pauses -= 1;
   }
 }
 

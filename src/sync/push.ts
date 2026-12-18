@@ -4,6 +4,7 @@ import type { SqlDb, SqlValue } from '@/db/sql';
 import { selectItems } from '@/outfits/storage/rows';
 
 import { CloudError } from './cloud';
+import { photoPaths } from './photoFiles';
 import { STAND_IN } from './photos';
 import { toCloud, type Entry, type LocalRow } from './rows';
 import type { Run } from './run';
@@ -107,11 +108,9 @@ async function send(run: Run, kind: SyncKind, batch: Queued[]): Promise<Queued[]
   return sent;
 }
 
-const photoFiles = (row: LocalRow) => [row.cutout_path, row.thumbnail_path, row.original_path].map(String);
-
 /** A file that is gone is skipped, or its row would wait forever. */
 async function uploadFiles(run: Run, row: LocalRow): Promise<void> {
-  for (const path of photoFiles(row)) {
+  for (const path of photoPaths(row)) {
     run.checkpoint();
     const file = new File(Paths.document, path);
     if (!file.exists) continue;
@@ -162,7 +161,7 @@ async function pushPhotos(run: Run): Promise<boolean> {
   if (gone.length > 0) {
     run.checkpoint();
     try {
-      await run.cloud.remove(run.user.id, gone.flatMap(({ row }) => photoFiles(row)));
+      await run.cloud.remove(run.user.id, gone.flatMap(({ row }) => photoPaths(row)));
     } catch (error) {
       if (!(error instanceof CloudError) || error.failure !== 'refused') throw error;
       // Files that stay in the cloud take some room, and nothing else.
