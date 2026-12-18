@@ -29,6 +29,8 @@ export class CloudError extends Error {
 
 export type User = { id: string; email: string };
 export type CloudSignIn = User | 'wrong-password';
+/** `confirm`: the account exists, and waits for the link in the email. */
+export type CloudSignUp = User | 'confirm' | 'exists' | 'weak-password' | 'bad-email' | 'closed';
 
 const BUCKET = 'garments';
 const SESSION_KEY = 'oevfits-session';
@@ -215,6 +217,22 @@ export function createCloud(url: string, key: string) {
       throw new CloudError(status ? 'unavailable' : 'network');
     },
 
+    /** A new account. With email confirmation on, there is no session until the link is opened. */
+    async signUp(email: string, password: string): Promise<CloudSignUp> {
+      await leaving;
+      const { data, error } = await client.auth.signUp({ email, password });
+      if (data.session && data.user) return { id: data.user.id, email: data.user.email ?? email };
+      if (!error) return 'confirm';
+      const status = error.status ?? 0;
+      const code = 'code' in error ? String(error.code ?? '') : '';
+      if (code === 'user_already_exists' || code === 'email_exists') return 'exists';
+      if (code === 'weak_password') return 'weak-password';
+      if (code === 'email_address_invalid' || code === 'validation_failed') return 'bad-email';
+      if (code === 'signup_disabled' || code === 'email_provider_disabled') return 'closed';
+      if (status === 422) return 'bad-email';
+      throw new CloudError(status ? 'unavailable' : 'network');
+    },
+
     /** The phone forgets the session in any case. Telling the server is a courtesy. */
     async signOut(): Promise<void> {
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -248,6 +266,15 @@ export function createCloud(url: string, key: string) {
         const failure = toError(status, error.code, error.message);
         // There is no row to blame when reading.
         throw failure.failure === 'refused' ? new CloudError('unavailable', failure.message) : failure;
+      }),
+
+    /** Calls a database function. Social features live there, so that nobody reads more than they may. */
+    rpc: <T>(name: string, args: Record<string, unknown> = {}): Promise<T> =>
+      authorized(async () => {
+        const { data, error, status } = await client.rpc(name, args);
+        if (!error) return data as T;
+        if (isSchemaProblem(status, error.code)) throw new CloudError('unavailable', `${name} ${status} ${error.code}`);
+        throw toError(status, error.code, error.message);
       }),
 
     /** Deletes the account in the cloud, with every row and photo. The session ends with it. */

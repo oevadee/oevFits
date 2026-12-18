@@ -44,3 +44,17 @@ export type SignInResult =
    * mix the two for good, so nothing was changed and nobody is signed in.
    */
   | 'other-account';
+
+export type SignUpResult =
+  | Exclude<SignInResult, 'wrong-password'>
+  /** Signed up: the account waits for the link in the email before anyone can sign in. */
+  | 'confirm'
+  /** There is an account with this email. Sign in instead. */
+  | 'exists'
+  | 'weak-password'
+  | 'bad-email'
+  /** The project takes no new accounts. */
+  | 'closed';
+
+/** Why a call for friends and posts did not get through. */
+export type CloudCallProblem = 'signed-out' | 'offline' | 'unavailable';

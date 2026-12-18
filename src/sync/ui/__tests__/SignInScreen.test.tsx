@@ -40,7 +40,31 @@ test('lets the password manager fill in both fields', async () => {
   });
   expect(password().props).toMatchObject({ textContentType: 'password', secureTextEntry: true, returnKeyType: 'go' });
   expect(submit()).toBeDisabled();
-  expect(screen.getByText(/no sign-up here/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Create an account' })).toBeTruthy();
+});
+
+test('creates an account, and asks to open the email when the project wants a confirmation', async () => {
+  const user = await open();
+  await user.press(screen.getByRole('button', { name: 'Create an account' }));
+  expect(password().props.textContentType).toBe('newPassword');
+  await user.type(email(), 'new@example.com');
+  await user.type(password(), 'long enough');
+  await user.press(screen.getByRole('button', { name: 'Create account' }));
+  expect(sync.signUp).toHaveBeenCalledWith('new@example.com', 'long enough');
+  expect(await screen.findByText(/Open the link in the email/)).toBeTruthy();
+  // Back to signing in, with the email still there.
+  expect(submit()).toBeTruthy();
+  expect(email().props.value).toBe('new@example.com');
+  expect(password().props.value).toBe('');
+});
+
+test('says when the email has an account already', async () => {
+  const user = await open();
+  await user.press(screen.getByRole('button', { name: 'Create an account' }));
+  await user.type(email(), OWNER.email);
+  await user.type(password(), 'long enough');
+  await user.press(screen.getByRole('button', { name: 'Create account' }));
+  expect(await screen.findByText(/Sign in instead/)).toBeTruthy();
 });
 
 test('shows and hides the password', async () => {

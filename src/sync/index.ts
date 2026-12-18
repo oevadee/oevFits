@@ -13,9 +13,9 @@ import { CloudError, createCloud, type Cloud } from './cloud';
 import { runSync, type Run } from './run';
 import { erasePhone } from './erase';
 import { adoptAccount, countWork, getAccount, getState, setAccount, setState } from './state';
-import type { DeleteResult, SignInResult, SyncProblem, SyncStatus } from './types';
+import type { CloudCallProblem, DeleteResult, SignInResult, SignUpResult, SyncProblem, SyncStatus } from './types';
 
-export type { DeleteResult, SignInResult, SyncProblem, SyncStatus } from './types';
+export type { CloudCallProblem, DeleteResult, SignInResult, SignUpResult, SyncProblem, SyncStatus } from './types';
 
 const SECOND = 1000;
 const AFTER_CHANGE = 4 * SECOND;
@@ -314,6 +314,53 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   });
   if (result === 'ok') void runAgain();
   return result;
+}
+
+/** Creates an account, and signs in when the project needs no confirmation by email. */
+export async function signUp(email: string, password: string): Promise<SignUpResult> {
+  const activeCloud = cloud;
+  if (!activeCloud) return 'unavailable';
+  if (await isOffline()) return 'offline';
+  let created;
+  try {
+    created = await activeCloud.signUp(email.trim(), password);
+  } catch (error) {
+    if (!(error instanceof CloudError)) console.warn('Could not sign up', error);
+    return (await isOffline()) ? 'offline' : 'unavailable';
+  }
+  if (typeof created === 'string') return created;
+  // Signing in again settles whose phone this is, as for any other sign-in.
+  const result = await signIn(email, password);
+  return result === 'wrong-password' ? 'unavailable' : result;
+}
+
+/** A failed call to the cloud for friends and posts. */
+export class CloudCallError extends Error {
+  constructor(readonly problem: CloudCallProblem) {
+    super(`Cloud call: ${problem}`);
+    this.name = 'CloudCallError';
+  }
+}
+
+/**
+ * Calls a database function as the signed-in owner. Throws a CloudCallError when that cannot be done,
+ * so that a screen can say why.
+ */
+export async function callCloud<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  const activeCloud = cloud;
+  if (!activeCloud || status.email === null) throw new CloudCallError('signed-out');
+  if (await isOffline()) throw new CloudCallError('offline');
+  try {
+    return await activeCloud.rpc<T>(name, args);
+  } catch (error) {
+    if (!(error instanceof CloudError)) {
+      console.warn('Cloud call failed', name, error);
+      throw new CloudCallError('unavailable');
+    }
+    if (error.failure === 'signed-out') throw new CloudCallError('signed-out');
+    if (error.failure === 'network') throw new CloudCallError((await isOffline()) ? 'offline' : 'unavailable');
+    throw new CloudCallError('unavailable');
+  }
 }
 
 /**
