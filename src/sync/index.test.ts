@@ -297,7 +297,9 @@ it('tries again after a new install when the kept sign-in cannot be renewed at f
   // The sign-in library tries for half a minute by itself.
   await pass(40 * SECOND);
   cloud.fault = () => null;
-  await pass(120 * SECOND);
+  // It then repeats its last failure for a minute, without asking the server. With the random time
+  // between attempts, the first real one comes after up to 166 seconds.
+  for (let i = 0; i < 3; i += 1) await pass(100 * SECOND);
   expect(sync.getSyncStatus()).toMatchObject({ email: 'me@example.com', problem: null });
   expect(await app.all()).toHaveLength(1);
 });
