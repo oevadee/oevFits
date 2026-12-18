@@ -85,6 +85,15 @@ export function useFriends(): FriendsState {
   return current;
 }
 
+/** Only the username. Asks the cloud only while it is unknown. */
+export function useMyAccount(): Account | null | undefined {
+  const { account } = useSyncExternalStore(subscribe, read);
+  useEffect(() => {
+    if (read().account === undefined && getSyncStatus().email !== null) void refreshFriends();
+  }, []);
+  return account;
+}
+
 export type ActionResult = 'ok' | CloudCallProblem;
 
 async function act(task: () => Promise<unknown>): Promise<ActionResult> {

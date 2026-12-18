@@ -1,5 +1,6 @@
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { useSyncExternalStore } from 'react';
+import type { File } from 'expo-file-system';
 import { AppState } from 'react-native';
 
 import { getDb } from '@/db/db';
@@ -346,15 +347,21 @@ export class CloudCallError extends Error {
  * Calls a database function as the signed-in owner. Throws a CloudCallError when that cannot be done,
  * so that a screen can say why.
  */
-export async function callCloud<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+export function callCloud<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+  return withCloud(name, (activeCloud) => activeCloud.rpc<T>(name, args));
+}
+
+/** Runs a task with the cloud as the signed-in owner, and turns its failures into CloudCallErrors. */
+async function withCloud<T>(label: string, task: (activeCloud: Cloud, userId: string) => Promise<T>): Promise<T> {
   const activeCloud = cloud;
   if (!activeCloud || status.email === null) throw new CloudCallError('signed-out');
   if (await isOffline()) throw new CloudCallError('offline');
   try {
-    return await activeCloud.rpc<T>(name, args);
+    const { id } = await activeCloud.getUser();
+    return await task(activeCloud, id);
   } catch (error) {
     if (!(error instanceof CloudError)) {
-      console.warn('Cloud call failed', name, error);
+      console.warn('Cloud call failed', label, error);
       throw new CloudCallError('unavailable');
     }
     if (error.failure === 'signed-out') throw new CloudCallError('signed-out');
@@ -362,6 +369,18 @@ export async function callCloud<T>(name: string, args: Record<string, unknown> =
     throw new CloudCallError('unavailable');
   }
 }
+
+/** The files of shared posts. Paths start with the owner's id, which `ownPath` puts first. */
+export const postFiles = {
+  /** Uploads to <own id>/<path>, and resolves to that full path. */
+  upload: (path: string, file: File): Promise<string> =>
+    withCloud('upload', async (activeCloud, userId) => {
+      await activeCloud.uploadPostFile(userId, path, file);
+      return `${userId}/${path}`;
+    }),
+  remove: (paths: string[]): Promise<void> => withCloud('remove', (activeCloud) => activeCloud.removePostFiles(paths)),
+  sign: (paths: string[]): Promise<Map<string, string>> => withCloud('sign', (activeCloud) => activeCloud.signPostFiles(paths)),
+};
 
 /**
  * Deletes the account in the cloud, then everything of it on this phone, and signs out. Nothing on the

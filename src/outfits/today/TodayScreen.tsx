@@ -12,6 +12,7 @@ import { useRatingTime } from '@/ratings/ui/ratingTime';
 import { skipRating, useSkippedDate } from '@/ratings/ui/skipped';
 import { ratingParts, spokenRating } from '@/ratings/ui/words';
 import { cardDate, cardWeather, ShareButton, useShareOutfit } from '@/share';
+import { ShareWithFriends } from '@/social/ui/ShareWithFriends';
 import { useTold } from '@/ratings/ui/told';
 import { YesterdayCard } from '@/ratings/ui/YesterdayCard';
 import { spacing, useTheme } from '@/theme';
@@ -194,6 +195,7 @@ export function TodayScreen() {
             ) : null}
             <Button label="Change" variant="secondary" disabled={today.busy} onPress={change} style={styles.half} />
           </View>
+          <ShareWithFriends date={today.date} garments={garmentsOf(chosen)} weather={weather} />
         </View>
       );
     }

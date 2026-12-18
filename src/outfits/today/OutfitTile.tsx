@@ -17,7 +17,10 @@ type Props = {
   height: number;
   /** Read before the garments, such as 'Outfit 1 of 4'. */
   title: string;
-  onOpen: (garment: Garment) => void;
+  /** Without it, the garments cannot be opened, as on a friend's post. */
+  onOpen?: (garment: Garment) => void;
+  /** Where the pictures are, when not on this phone. */
+  uriOf?: (garment: Garment) => { uri: string; thumbnailUri?: string } | null;
   /** Locked in garments get a badge. */
   locked?: ReadonlySet<string>;
   /** A long press locks a garment in, or unlocks it. */
@@ -28,7 +31,7 @@ const NOTHING: ReadonlySet<string> = new Set();
 const BADGE = 26;
 
 /** A whole outfit on one tile, over the background that was chosen in Settings. Every garment opens its own page. */
-export function OutfitTile({ garments, width, height, title, onOpen, locked = NOTHING, onLock }: Props) {
+export function OutfitTile({ garments, width, height, title, onOpen, uriOf, locked = NOTHING, onLock }: Props) {
   const { colors } = useTheme();
   const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
   const touch = touchAreas(placed);
@@ -36,18 +39,24 @@ export function OutfitTile({ garments, width, height, title, onOpen, locked = NO
   return (
     <View style={[styles.tile, { width, height }]}>
       <GarmentTile />
-      {placed.map(({ garment, area }) => (
-        <View key={garment.id} pointerEvents="none" style={[styles.piece, { left: area.left, top: area.top }]}>
-          <FramedGarment
-            uri={resolveUri(garment.photo.cutoutPath)}
-            thumbnailUri={resolveUri(garment.photo.thumbnailPath)}
-            cutout={garment.photo}
-            category={garment.category}
-            width={area.width}
-            tile={false}
-          />
-        </View>
-      ))}
+      {placed.map(({ garment, area }) => {
+        const source = uriOf
+          ? uriOf(garment)
+          : { uri: resolveUri(garment.photo.cutoutPath), thumbnailUri: resolveUri(garment.photo.thumbnailPath) };
+        if (!source) return null;
+        return (
+          <View key={garment.id} pointerEvents="none" style={[styles.piece, { left: area.left, top: area.top }]}>
+            <FramedGarment
+              uri={source.uri}
+              thumbnailUri={source.thumbnailUri}
+              cutout={garment.photo}
+              category={garment.category}
+              width={area.width}
+              tile={false}
+            />
+          </View>
+        );
+      })}
       {touch.flatMap(({ garment, area }) =>
         locked.has(garment.id)
           ? [
@@ -65,7 +74,7 @@ export function OutfitTile({ garments, width, height, title, onOpen, locked = NO
           : [],
       )}
       <View accessible accessibilityLabel={summary} style={StyleSheet.absoluteFill} />
-      {touch.map(({ garment, area }) => {
+      {onOpen ? touch.map(({ garment, area }) => {
         const isLocked = locked.has(garment.id);
         const name = `${spokenName(garment)}${isLocked ? ', locked in' : ''}`;
         return (
@@ -83,7 +92,7 @@ export function OutfitTile({ garments, width, height, title, onOpen, locked = NO
             style={[styles.piece, area]}
           />
         );
-      })}
+      }) : null}
     </View>
   );
 }

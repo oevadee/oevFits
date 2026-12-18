@@ -33,6 +33,9 @@ export type CloudSignIn = User | 'wrong-password';
 export type CloudSignUp = User | 'confirm' | 'exists' | 'weak-password' | 'bad-email' | 'closed';
 
 const BUCKET = 'garments';
+/** Copies of cutouts and outfit photos that friends may see. */
+const POSTS = 'posts';
+const SIGNED_FOR = 60 * 60 * 24;
 const SESSION_KEY = 'oevfits-session';
 const REQUEST_TIMEOUT = 30_000;
 const FILE_TIMEOUT = 180_000;
@@ -183,8 +186,8 @@ export function createCloud(url: string, key: string) {
   }
 
   const headers = (token: string) => ({ apikey: key, Authorization: `Bearer ${token}` });
-  const objectUrl = (userId: string, path: string) =>
-    `${base}/storage/v1/object/${BUCKET}/${[userId, ...path.split('/')].map(encodeURIComponent).join('/')}`;
+  const objectUrl = (userId: string, path: string, bucketName = BUCKET) =>
+    `${base}/storage/v1/object/${bucketName}/${[userId, ...path.split('/')].map(encodeURIComponent).join('/')}`;
 
   async function withTimeout<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
@@ -316,6 +319,49 @@ export function createCloud(url: string, key: string) {
         const { statusCode, message } = parseJson(answer.body);
         if (answer.status === 409 || String(statusCode) === '409') return;
         throw toError(answer.status, String(statusCode ?? ''), String(message ?? ''));
+      }),
+
+    /** A file of a post, at <user id>/<path>. One that is there already counts as sent. */
+    uploadPostFile: (userId: string, path: string, file: File): Promise<void> =>
+      authorized(async (token) => {
+        const answer = await withTimeout((signal) =>
+          file.upload(objectUrl(userId, path, POSTS), {
+            httpMethod: 'POST',
+            uploadType: UploadType.BINARY_CONTENT,
+            sessionType: 'foreground',
+            headers: {
+              ...headers(token),
+              'Content-Type': CONTENT_TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream',
+              'x-upsert': 'false',
+            },
+            signal,
+          }),
+        ).catch(() => {
+          throw new CloudError('network');
+        });
+        if (answer.status >= 200 && answer.status < 300) return;
+        const { statusCode, message } = parseJson(answer.body);
+        if (answer.status === 409 || String(statusCode) === '409') return;
+        throw toError(answer.status, String(statusCode ?? ''), String(message ?? ''));
+      }),
+
+    /** Full paths, with the owner's id first. Missing files are fine. */
+    removePostFiles: (paths: string[]): Promise<void> =>
+      authorized(async () => {
+        if (paths.length === 0) return;
+        const { error } = await client.storage.from(POSTS).remove(paths);
+        if (error) throw toError(error.status ?? 0, error.statusCode, error.message);
+      }),
+
+    /** Links that work for a day, by full path. Files the caller may not see are left out. */
+    signPostFiles: (paths: string[]): Promise<Map<string, string>> =>
+      authorized(async () => {
+        const links = new Map<string, string>();
+        if (paths.length === 0) return links;
+        const { data, error } = await client.storage.from(POSTS).createSignedUrls(paths, SIGNED_FOR);
+        if (error) throw toError(error.status ?? 0, error.statusCode, error.message);
+        for (const { path, signedUrl } of data) if (path && signedUrl) links.set(path, signedUrl);
+        return links;
       }),
 
     /** Files that are not there are fine. */

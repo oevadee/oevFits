@@ -9,6 +9,8 @@ import { resetFriends } from '../../friends/store';
 import { FriendsScreen } from '../FriendsScreen';
 
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
+jest.mock('@/wardrobe/storage', () => ({ resolveUri: (path: string) => `file:///documents/${path}` }));
+jest.mock('../../posts/api', () => ({ ...jest.requireActual('../../posts/api'), fetchFeed: async () => [] }));
 jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
@@ -63,14 +65,16 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
-async function open() {
+async function open({ friends = true } = {}) {
   await render(<FriendsScreen />, { wrapper: ThemeProvider });
-  return userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+  if (friends && cloud.account) await user.press(await screen.findByRole('radio', { name: /^Friends/ }));
+  return user;
 }
 
 test('asks for a username first, and says when one is taken', async () => {
   cloud.account = null;
-  const user = await open();
+  const user = await open({ friends: false });
   expect(await screen.findByText('Pick a username')).toBeTruthy();
   await user.type(screen.getByLabelText('Username'), 'ab');
   expect(screen.getByText('At least 3 characters.')).toBeTruthy();
@@ -81,6 +85,9 @@ test('asks for a username first, and says when one is taken', async () => {
   await user.clear(screen.getByLabelText('Username'));
   await user.type(screen.getByLabelText('Username'), 'Adi_O');
   await user.press(screen.getByRole('button', { name: 'Save' }));
+  // The feed comes first, empty until something is shared.
+  expect(await screen.findByText('No fits yet')).toBeTruthy();
+  await user.press(screen.getByRole('radio', { name: 'Friends' }));
   expect(await screen.findByText(/You are @adi_o/)).toBeTruthy();
 });
 
@@ -119,6 +126,12 @@ test('accepts and declines requests, and removes a friend after asking', async (
 
 test('asks to sign in without an account', async () => {
   resetSync({ email: null, checked: true });
-  await open();
+  await open({ friends: false });
   expect(screen.getByText('Sign in to add friends')).toBeTruthy();
+});
+
+test('shows how many requests wait, on the Friends switch', async () => {
+  cloud.friends = [{ ...cloud.people[0]!, state: 'received', since: '2026-12-18' }];
+  await open({ friends: false });
+  expect(await screen.findByRole('radio', { name: 'Friends (1)' })).toBeTruthy();
 });
