@@ -260,6 +260,30 @@ it('keeps everything on the phone after signing out, also without network', asyn
   expect(await app.all()).toHaveLength(1);
 });
 
+it('starts no run before sign-ins that overlap have all finished', async () => {
+  await app.add('a');
+  sync.startSync();
+  await pass();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let signIns = 0;
+  cloud.fault = async ({ url }) => {
+    if (url.includes('grant_type=password') && ++signIns === 1) await held;
+    return null;
+  };
+  const first = sync.signIn('me@example.com', 'secret');
+  await pass();
+  // The second is done while the first still waits for an answer.
+  expect(await sync.signIn('me@example.com', 'secret')).toBe('ok');
+  await pass(60 * SECOND);
+  expect(cloud.rows('garments')).toEqual([]);
+  release();
+  expect(await first).toBe('ok');
+  await pass();
+  expect(cloud.rows('garments')).toHaveLength(1);
+  expect(sync.getSyncStatus()).toMatchObject({ email: 'me@example.com', waiting: 0 });
+});
+
 it('refuses an account that holds another wardrobe', async () => {
   cloud.put('garments', { id: 'theirs' }, 'user-2');
   await app.add('a');

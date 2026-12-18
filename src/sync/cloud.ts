@@ -199,6 +199,31 @@ export function createCloud(url: string, key: string) {
     }
   }
 
+  /** Streams a file from disk to <user id>/<path> of a bucket. One that is there already counts as sent. */
+  const uploadFile = (bucketName: string, userId: string, path: string, file: File): Promise<void> =>
+    authorized(async (token) => {
+      const answer = await withTimeout((signal) =>
+        file.upload(objectUrl(userId, path, bucketName), {
+          httpMethod: 'POST',
+          uploadType: UploadType.BINARY_CONTENT,
+          // A background session would go on for days without anyone waiting for it.
+          sessionType: 'foreground',
+          headers: {
+            ...headers(token),
+            'Content-Type': CONTENT_TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream',
+            'x-upsert': 'false',
+          },
+          signal,
+        }),
+      ).catch(() => {
+        throw new CloudError('network');
+      });
+      if (answer.status >= 200 && answer.status < 300) return;
+      const { statusCode, message } = parseJson(answer.body);
+      if (answer.status === 409 || String(statusCode) === '409') return;
+      throw toError(answer.status, String(statusCode ?? ''), String(message ?? ''));
+    });
+
   async function isStored(userId: string, path: string): Promise<boolean> {
     const at = path.lastIndexOf('/');
     return authorized(async () => {
@@ -296,54 +321,11 @@ export function createCloud(url: string, key: string) {
       return (await this.fetchAfter('garments', 0, 1)).length > 0 || (await this.fetchAfter('outfits', 0, 1)).length > 0;
     },
 
-    /** Streams a file from disk. One that is there already counts as sent: a path is always the same picture. */
-    upload: (userId: string, path: string, file: File): Promise<void> =>
-      authorized(async (token) => {
-        const answer = await withTimeout((signal) =>
-          file.upload(objectUrl(userId, path), {
-            httpMethod: 'POST',
-            uploadType: UploadType.BINARY_CONTENT,
-            // A background session would go on for days without anyone waiting for it.
-            sessionType: 'foreground',
-            headers: {
-              ...headers(token),
-              'Content-Type': CONTENT_TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream',
-              'x-upsert': 'false',
-            },
-            signal,
-          }),
-        ).catch(() => {
-          throw new CloudError('network');
-        });
-        if (answer.status >= 200 && answer.status < 300) return;
-        const { statusCode, message } = parseJson(answer.body);
-        if (answer.status === 409 || String(statusCode) === '409') return;
-        throw toError(answer.status, String(statusCode ?? ''), String(message ?? ''));
-      }),
+    /** One that is there already counts as sent: a path is always the same picture. */
+    upload: (userId: string, path: string, file: File): Promise<void> => uploadFile(BUCKET, userId, path, file),
 
-    /** A file of a post, at <user id>/<path>. One that is there already counts as sent. */
-    uploadPostFile: (userId: string, path: string, file: File): Promise<void> =>
-      authorized(async (token) => {
-        const answer = await withTimeout((signal) =>
-          file.upload(objectUrl(userId, path, POSTS), {
-            httpMethod: 'POST',
-            uploadType: UploadType.BINARY_CONTENT,
-            sessionType: 'foreground',
-            headers: {
-              ...headers(token),
-              'Content-Type': CONTENT_TYPES[path.slice(path.lastIndexOf('.') + 1)] ?? 'application/octet-stream',
-              'x-upsert': 'false',
-            },
-            signal,
-          }),
-        ).catch(() => {
-          throw new CloudError('network');
-        });
-        if (answer.status >= 200 && answer.status < 300) return;
-        const { statusCode, message } = parseJson(answer.body);
-        if (answer.status === 409 || String(statusCode) === '409') return;
-        throw toError(answer.status, String(statusCode ?? ''), String(message ?? ''));
-      }),
+    /** A file of a post, at <user id>/<path>. */
+    uploadPostFile: (userId: string, path: string, file: File): Promise<void> => uploadFile(POSTS, userId, path, file),
 
     /** Full paths, with the owner's id first. Missing files are fine. */
     removePostFiles: (paths: string[]): Promise<void> =>

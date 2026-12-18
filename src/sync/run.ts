@@ -27,12 +27,13 @@ export type Run = {
 
 /** Sends, then reads, then gets photos. Throws a CloudError when it has to stop; what is done stays done. */
 export async function runSync(run: Run): Promise<void> {
-  let hasMore = await push(run);
+  await push(run);
   await pull(run);
   await syncProfile(run);
   await reviveGarments(run);
   run.notify();
   // Photos come in rounds, and reading can lead to changes of its own.
+  let hasMore: boolean;
   do {
     hasMore = await push(run);
   } while (hasMore);
