@@ -5,6 +5,17 @@ import * as ratings from '@/ratings/storage';
 
 import { loadHistory, loadTasteModel } from '../load';
 
+/** Stands in for the next reading of the wardrobe, once. */
+let mockNextListing: Promise<never> | null = null;
+jest.mock('@/wardrobe/storage', () => {
+  const actual = jest.requireActual<typeof import('@/wardrobe/storage')>('@/wardrobe/storage');
+  const listGarments: typeof actual.listGarments = (...args) => {
+    const next = mockNextListing;
+    mockNextListing = null;
+    return next ?? actual.listGarments(...args);
+  };
+  return { ...actual, listGarments };
+});
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () =>
     jest.requireActual<typeof import('@/db/testing')>('@/db/testing').createNodeDb(),
@@ -60,4 +71,30 @@ it('learns again after a change, and not before', async () => {
   expect(learned).not.toBe(empty);
   expect(learned.answers).toBe(1);
   expect(learned.trust).toBeGreaterThan(0);
+});
+
+it('keeps a newer model when an older load fails', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  let fail!: (error: Error) => void;
+  mockNextListing = new Promise((_, reject) => (fail = reject));
+  const [outfit] = await outfits.saveDayOutfits('2026-12-01', [plan('navy', 'beige')], 'append');
+  const old = loadTasteModel();
+  await outfits.chooseOutfit(outfit!.id, null);
+  const fresh = loadTasteModel();
+  expect(fresh).not.toBe(old);
+  fail(new Error('disk'));
+  await old;
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(loadTasteModel()).toBe(fresh);
+  expect((await fresh).answers).toBe(1);
+  warn.mockRestore();
+});
+
+it('fits a model that a change made old only once, for everyone who asked', async () => {
+  const [outfit] = await outfits.saveDayOutfits('2026-12-01', [plan('navy', 'beige')], 'append');
+  const old = loadTasteModel();
+  await outfits.chooseOutfit(outfit!.id, null);
+  // Asked before the wear was saved, and still given what knows about it.
+  expect((await old).answers).toBe(1);
+  expect(await loadTasteModel()).toBe(await old);
 });

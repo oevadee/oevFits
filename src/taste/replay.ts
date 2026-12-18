@@ -1,6 +1,6 @@
 import { WEIGHTS } from '@/outfits/engine/score';
 
-import { examplesOf, type History, type Offer } from './examples';
+import { examplesOverTime, type History, type Offer } from './examples';
 import { EMPTY_MODEL, styleOf, train, type TasteModel } from './model';
 
 export type Replay = {
@@ -28,13 +28,13 @@ export function replay(history: History): Replay {
   const dates = [...byDate.keys()].sort();
   const result: Replay = { days: 0, before: 0, after: 0 };
   let model: TasteModel = EMPTY_MODEL;
+  const examplesBefore = examplesOverTime(history);
   for (const [i, date] of dates.entries()) {
     const offers = byDate.get(date)!;
     const chosen = offers.find(({ outcome }) => outcome === 'chosen');
     const known = offers.filter(({ garmentIds }) => garmentIds.some((id) => history.garments.has(id)));
     if (chosen && known.length >= 4 && i > 0) {
-      const past = history.offers.filter((offer) => offer.date < date);
-      model = train(examplesOf({ ...history, offers: past }, date), model, STEPS_PER_DAY);
+      model = train(examplesBefore(date), model, STEPS_PER_DAY);
       const style = styleOf(model);
       const adjusted = (offer: Offer) => {
         if (!style) return offer.score;
