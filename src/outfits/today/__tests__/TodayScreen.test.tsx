@@ -37,6 +37,11 @@ jest.mock('@/wardrobe/storage', () => {
     },
   };
 });
+const mockShareOutfit = jest.fn();
+jest.mock('@/share', () => ({
+  ...jest.requireActual('@/share'),
+  useShareOutfit: () => ({ share: mockShareOutfit, sharing: false, card: null }),
+}));
 jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
@@ -78,6 +83,7 @@ beforeEach(async () => {
   resetRatings();
   jest.restoreAllMocks();
   mockNavigate.mockClear();
+  mockShareOutfit.mockClear();
   mockState.error = null;
   setManualWeather('cold');
   unlockAll();
@@ -144,6 +150,22 @@ test('"Show others" brings a new set from its first page, and wears the one on s
   await user.press(await button('Wear this'));
   await screen.findByText('Today\u2019s outfit');
   expect(chosen()).toBe(1);
+});
+
+test('the outfit that was put on can be shared as a picture', async () => {
+  const user = await open();
+  expect(screen.queryByRole('button', { name: 'Share as picture' })).toBeNull();
+  await user.press(await button('Wear this'));
+  await screen.findByText('Today\u2019s outfit');
+  await user.press(await button('Share as picture'));
+  expect(mockShareOutfit).toHaveBeenCalledTimes(1);
+  const [{ garments, date, weather, title }] = mockShareOutfit.mock.calls[0];
+  expect(garments.map(({ id }: { id: string }) => id).sort()).toEqual(
+    stored()[chosen()]!.items.map(({ garmentId }) => garmentId).sort(),
+  );
+  expect(date).not.toMatch(/Today/);
+  expect(weather).toMatch(/^Feels like /);
+  expect(title).toBe('Today\u2019s outfit');
 });
 
 test('wears the outfit on screen when iOS stopped at another page', async () => {
