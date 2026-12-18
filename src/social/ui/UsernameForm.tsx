@@ -5,8 +5,8 @@ import { Button, Text, TextField } from '@/components';
 import { spacing } from '@/theme';
 
 import { claimUsername } from '../friends/store';
+import { PROBLEM_WORDS } from '../problems';
 import { cleanUsername, USERNAME_MAX, usernameProblem } from '../username';
-import { PROBLEM_WORDS } from './words';
 
 /** Picks a username, or changes it. Friends find each other by it. */
 export function UsernameForm({ current, onDone }: { current?: string; onDone?: () => void }) {

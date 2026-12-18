@@ -1,27 +1,34 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimensions, View, type ListRenderItem } from 'react-native';
 
 import { Button, EmptyState, Text } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
+import type { Post } from '../posts/api';
 import { loadMore, refreshFeed, useFeed } from '../posts/feed';
+import { PROBLEM_WORDS } from '../problems';
 import { PostCard } from './PostCard';
-import { PROBLEM_WORDS } from './words';
 
 /** The posts of friends and your own, newest first. */
 export function FeedView({ header }: { header: React.ReactElement }) {
   const router = useRouter();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const { posts, loading, loadingMore, problem } = useFeed();
-  const open = (id: string) => router.navigate({ pathname: '/post/[id]', params: { id } });
+  const { posts, loading, loadingMore, problem, moreProblem } = useFeed();
+  const cardWidth = width - 2 * spacing.md;
+  const open = useCallback((id: string) => router.navigate({ pathname: '/post/[id]', params: { id } }), [router]);
+  const renderItem = useCallback<ListRenderItem<Post>>(
+    ({ item }) => <PostCard post={item} width={cardWidth} onOpen={open} />,
+    [cardWidth, open],
+  );
 
   return (
     <FlatList
       testID="feed"
       data={posts}
       keyExtractor={({ id }) => id}
-      renderItem={({ item }) => <PostCard post={item} width={width - 2 * spacing.md} onOpen={() => open(item.id)} />}
+      renderItem={renderItem}
       ListHeaderComponent={
         <View style={styles.header}>
           {header}
@@ -43,8 +50,11 @@ export function FeedView({ header }: { header: React.ReactElement }) {
         )
       }
       ListFooterComponent={
-        loadingMore ? <ActivityIndicator color={colors.textMuted} style={styles.spinner} /> : problem && posts.length > 0 ? (
-          <Button label="Load more" variant="quiet" onPress={() => void loadMore()} />
+        loadingMore ? <ActivityIndicator color={colors.textMuted} style={styles.spinner} /> : moreProblem ? (
+          <View style={styles.header}>
+            <Text variant="caption" color="textMuted">{PROBLEM_WORDS[moreProblem]}</Text>
+            <Button label="Load more" variant="quiet" onPress={() => void loadMore()} />
+          </View>
         ) : undefined
       }
       onEndReachedThreshold={1}

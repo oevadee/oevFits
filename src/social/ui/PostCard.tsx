@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components';
@@ -8,32 +8,33 @@ import { dateInWords } from '@/ratings/ui/dates';
 import { minTouch, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
 
-import { nameOf } from '../friends/api';
+import { nameOf } from '../friends/names';
 import type { Post } from '../posts/api';
 import { toggleHeart } from '../posts/feed';
+import { PROBLEM_WORDS } from '../problems';
 import { Avatar } from './Avatar';
 import { PostCollage } from './PostCollage';
-import { PROBLEM_WORDS } from './words';
 
 type Props = {
   post: Post;
   width: number;
-  /** Opens the post with its comments. Left out on the post's own screen. */
-  onOpen?: () => void;
+  /** Opens the post with its comments, by id. Left out on the post's own screen. */
+  onOpen?: (id: string) => void;
   /** Hearts the post. By default through the feed. */
   onHeart?: () => Promise<string | null>;
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-/** A Fit check post: who, when, the outfit, and its hearts and comments. */
-export function PostCard({ post, width, onOpen, onHeart }: Props) {
+/** A Fit check post: who, when, the outfit, and its hearts and comments. Draws again only when a prop changes. */
+export const PostCard = memo(function PostCard({ post, width, onOpen: openId, onHeart }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const today = useCalendarDate();
   const [problem, setProblem] = useState<string | null>(null);
   const who = post.mine ? 'You' : nameOf(post);
   const when = dateInWords(post.date, today);
+  const onOpen = openId ? () => openId(post.id) : undefined;
 
   const heart = async () => {
     setProblem(null);
@@ -102,7 +103,7 @@ export function PostCard({ post, width, onOpen, onHeart }: Props) {
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },

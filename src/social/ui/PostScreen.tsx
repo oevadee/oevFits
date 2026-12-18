@@ -1,23 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text, TextField } from '@/components';
-import { CloudCallError } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
-import { nameOf } from '../friends/api';
+import { nameOf } from '../friends/names';
 import * as api from '../posts/api';
-import type { Comment, Post } from '../posts/api';
-import { getFeed, removePost, updatePost } from '../posts/feed';
+import type { Comment } from '../posts/api';
+import { removePost, toggleHeart } from '../posts/feed';
 import { unshareDay } from '../posts/shared';
+import { usePost } from '../posts/usePost';
+import { PROBLEM_WORDS, wordsFor } from '../problems';
 import { PostCard } from './PostCard';
-import { PROBLEM_WORDS } from './words';
-
-const wordsFor = (error: unknown) => PROBLEM_WORDS[error instanceof CloudCallError ? error.problem : 'unavailable'];
 
 /** One post with its comments. */
 export function PostScreen() {
@@ -26,30 +24,33 @@ export function PostScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const [post, setPost] = useState<Post | null | undefined>(() => getFeed().posts.find((entry) => entry.id === postId));
-  const [comments, setComments] = useState<Comment[] | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const { post, problem: loadProblem, retry, update } = usePost(postId);
+  const [comments, setComments] = useState<{ postId: string; list: Comment[] } | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [typed, setTyped] = useState('');
   const [sending, setSending] = useState(false);
   const [typing, setTyping] = useState(false);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-
-  const load = useCallback(async () => {
-    setProblem(null);
-    try {
-      const [fresh, list] = await Promise.all([api.fetchPost(postId), api.fetchComments(postId)]);
-      setPost(fresh);
-      setComments(list);
-      if (fresh) updatePost(postId, fresh);
-      else removePost(postId);
-    } catch (error) {
-      setProblem(wordsFor(error));
-    }
-  }, [postId]);
+  const shown = comments?.postId === postId ? comments.list : null;
+  const problem = failure ?? (loadProblem ? PROBLEM_WORDS[loadProblem] : null);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    api.fetchComments(postId).then(
+      (list) => active && setComments({ postId, list }),
+      (error: unknown) => active && setFailure(wordsFor(error)),
+    );
+    return () => {
+      active = false;
+    };
+  }, [postId, attempt]);
+
+  const load = () => {
+    setFailure(null);
+    retry();
+    setAttempt((value) => value + 1);
+  };
 
   if (post === null) {
     return (
@@ -62,7 +63,7 @@ export function PostScreen() {
     return (
       <Screen>
         {problem ? (
-          <EmptyState title="This fit could not be loaded" body={problem} action={{ label: 'Try again', onPress: () => void load() }} />
+          <EmptyState title="This fit could not be loaded" body={problem} action={{ label: 'Try again', onPress: load }} />
         ) : (
           <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
         )}
@@ -71,35 +72,27 @@ export function PostScreen() {
   }
 
   const heart = async (): Promise<string | null> => {
-    const on = !post.hearted;
-    const before = post;
-    setPost({ ...post, hearted: on, hearts: Math.max(0, post.hearts + (on ? 1 : -1)) });
-    try {
-      const hearts = await api.setHeart(post.id, on);
-      setPost((current) => (current ? { ...current, hearted: on, hearts } : current));
-      updatePost(post.id, { hearted: on, hearts });
-      return null;
-    } catch (error) {
-      setPost(before);
-      return wordsFor(error);
-    }
+    const failed = await toggleHeart(post, update);
+    return failed ? PROBLEM_WORDS[failed] : null;
+  };
+
+  const showComments = (list: Comment[]) => {
+    setComments({ postId: post.id, list });
+    update({ comments: list.length });
   };
 
   const send = async () => {
     const body = typed.trim();
     if (!body || sending) return;
     setSending(true);
-    setProblem(null);
+    setFailure(null);
     try {
       await api.addComment(post.id, body);
       setTyped('');
-      const list = await api.fetchComments(post.id);
-      setComments(list);
-      setPost((current) => (current ? { ...current, comments: list.length } : current));
-      updatePost(post.id, { comments: list.length });
+      showComments(await api.fetchComments(post.id));
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 100);
     } catch (error) {
-      setProblem(wordsFor(error));
+      setFailure(wordsFor(error));
     } finally {
       setSending(false);
     }
@@ -114,12 +107,9 @@ export function PostScreen() {
         onPress: async () => {
           try {
             await api.deleteComment(comment.id);
-            const list = (comments ?? []).filter(({ id: other }) => other !== comment.id);
-            setComments(list);
-            setPost((current) => (current ? { ...current, comments: list.length } : current));
-            updatePost(post.id, { comments: list.length });
+            showComments((shown ?? []).filter(({ id: other }) => other !== comment.id));
           } catch (error) {
-            setProblem(wordsFor(error));
+            setFailure(wordsFor(error));
           }
         },
       },
@@ -136,7 +126,7 @@ export function PostScreen() {
           if (result === 'ok') {
             removePost(post.id);
             router.back();
-          } else setProblem(result === 'failed' ? PROBLEM_WORDS.unavailable : PROBLEM_WORDS[result]);
+          } else setFailure(result === 'failed' ? PROBLEM_WORDS.unavailable : PROBLEM_WORDS[result]);
         },
       },
     ]);
@@ -154,12 +144,12 @@ export function PostScreen() {
         {post.mine ? <Button label="Unshare" variant="quiet" onPress={unshare} style={styles.start} /> : null}
         <View style={styles.comments}>
           <Text variant="heading">Comments</Text>
-          {comments === null ? (
+          {shown === null ? (
             problem ? null : <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading the comments" />
-          ) : comments.length === 0 ? (
+          ) : shown.length === 0 ? (
             <Text color="textMuted">No comments yet.</Text>
           ) : (
-            comments.map((comment) => (
+            shown.map((comment) => (
               <Pressable
                 key={comment.id}
                 accessibilityHint={comment.canDelete ? 'Touch and hold to delete' : undefined}

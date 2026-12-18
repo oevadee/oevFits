@@ -73,7 +73,7 @@ function toItem(value: unknown): PostItem | null {
 }
 
 function toPost(row: Row): Post {
-  const weather = row.weather as Row | null;
+  const weather = typeof row.weather === 'object' ? (row.weather as Row | null) : null;
   return {
     id: text(row.id),
     userId: text(row.user_id),
@@ -89,6 +89,21 @@ function toPost(row: Row): Post {
     comments: count(row.comments),
     mine: row.mine === true,
   };
+}
+
+/**
+ * A post as kept on the phone, which an older version of the app may have written: null when it is
+ * not one. Goes through the same checks as an answer of the cloud.
+ */
+export function storedPost(value: unknown): Post | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const post = value as Row;
+  const checked = toPost({
+    id: post.id, user_id: post.userId, username: post.username, display_name: post.displayName, date: post.date,
+    items: post.items, weather: post.weather, photo_path: post.photoPath, created_at: post.createdAt,
+    hearts: post.hearts, hearted: post.hearted, comments: post.comments, mine: post.mine,
+  });
+  return checked.id ? checked : null;
 }
 
 export const PAGE = 20;
