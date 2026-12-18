@@ -7,6 +7,7 @@ const mockLearned = { taste: {}, pairs: {}, warmthOffset: 0.15 };
 const mockValues = new Map<string, string>();
 jest.mock('@/outfits/storage', () => jest.requireActual('../testing').storage);
 jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ ...mockLearned }) }));
+jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: {

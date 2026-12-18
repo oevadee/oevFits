@@ -17,6 +17,8 @@ type Facts = {
   warmthOffset: number;
   /** Its place among the outfits of the day, so that neighbours differ. */
   position: number;
+  /** What the learned taste sees in it, as in "you tend to like navy with beige". Goes first. */
+  liked?: string | null;
 };
 
 /** One sentence on why this outfit: how it fits the weather, and what speaks for it. */
@@ -25,7 +27,7 @@ export function reason(facts: Facts): string {
   if (facts.tooLight) return `${first}.`;
   // The most notable reason one day, the next one the other day, or none.
   const reasons = notable(facts);
-  const second = reasons[(dayNumber(facts.weather.date) + facts.position) % 2];
+  const second = facts.liked || reasons[(dayNumber(facts.weather.date) + facts.position) % 2];
   return second ? `${first}, and ${second}.` : `${first}.`;
 }
 

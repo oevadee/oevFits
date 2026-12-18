@@ -1,6 +1,6 @@
 import type { Garment } from '@/wardrobe/types';
 
-import type { ScoreBreakdown } from '../types';
+import type { ScoreBreakdown, Style } from '../types';
 import { colourScore, toneOf, type Tone } from './colour';
 import { coversBase } from './look';
 import { cloOf } from './warmth';
@@ -80,7 +80,7 @@ function freshnessAfter(days: number | null): number {
 
 export const warmthScore = (clo: number, target: number): number => Math.exp(-(((clo - target) / 0.35) ** 2));
 
-export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
+export function breakdownOf(combo: Combo, target: number, style?: Style | null): ScoreBreakdown {
   const { base, dress, mid, outer, bottom, shoes, head, socks, bag } = combo;
   const legs = legsOf(combo);
   const visible: Tone[] = [legs.tone];
@@ -95,8 +95,10 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
   let busy = 0;
   const baseHidden = mid !== null && coversBase(mid.garment.category);
 
+  const worn: Garment[] = [];
   const add = (piece: Piece | null) => {
     if (!piece) return;
+    worn.push(piece.garment);
     clo += piece.clo;
     taste += piece.taste;
     pieces += 1;
@@ -128,9 +130,10 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
   add(bag);
 
   const each = taste / pieces;
+  const byGarment = likings > 0 ? (1 - PAIR_SHARE) * each + PAIR_SHARE * (liking / likings) : each;
   return {
     warmth: warmthScore(clo, target),
-    taste: likings > 0 ? (1 - PAIR_SHARE) * each + PAIR_SHARE * (liking / likings) : each,
+    taste: style ? Math.min(1, Math.max(0, byGarment + style(worn))) : byGarment,
     // A dress on its own is one colour from top to bottom, which is no clash.
     colour: colourScore(visible, (outer ?? mid ?? bodyOf(combo)).tone, legs.tone),
     freshness: freshness / fresh,

@@ -115,3 +115,20 @@ test('a beanie makes no outfit too warm', () => {
   const warm = [...outfit, garment('beanie', 'beanie', { warmth: 5 })];
   for (const feels of [-5, 0, 3, 6]) expect(say(warm, feels)).toBe(say(outfit, feels));
 });
+
+test('what the learned taste sees in an outfit goes first', () => {
+  const facts = {
+    plan: { breakdown, rare: false }, garments: outfit, weather: weather(5),
+    history: { worn: [], passed: [], rejected: [] }, tooLight: false, warmthOffset: 0, position: 0,
+  };
+  expect(reason({ ...facts, liked: 'you tend to like navy with beige' })).toBe(
+    'Warm enough for 5 degrees, and you tend to like navy with beige.',
+  );
+  expect(reason({ ...facts, position: 1, liked: 'you tend to like navy with beige' })).toBe(
+    'Warm enough for 5 degrees, and you tend to like navy with beige.',
+  );
+  // Not when the outfit is all the warmth there is.
+  expect(reason({ ...facts, tooLight: true, liked: 'you tend to like navy with beige' })).toBe(
+    'Your warmest clothes, but still light for 5 degrees.',
+  );
+});

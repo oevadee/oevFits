@@ -9,6 +9,7 @@ import { RemindersSection } from '@/reminders/RemindersSection';
 import { UsernameSection } from '@/social/ui/UsernameSection';
 import { useSyncStatus } from '@/sync';
 import { SyncSection } from '@/sync/ui/SyncSection';
+import { TasteSection } from '@/taste/TasteSection';
 import { spacing, useTheme, type ThemePreference } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarments } from '@/wardrobe/storage';
@@ -45,6 +46,10 @@ export default function Settings() {
 
       <Section title="Occasions">
         <OccasionsSection />
+      </Section>
+
+      <Section title="Your taste">
+        <TasteSection />
       </Section>
 
       <SyncSection />

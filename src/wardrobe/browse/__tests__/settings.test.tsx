@@ -19,6 +19,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   default: { getItemSync: () => null, setItemSync: () => {} },
 }));
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
+jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));

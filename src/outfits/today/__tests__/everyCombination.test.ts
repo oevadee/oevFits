@@ -1,3 +1,5 @@
+import { featuresOf } from '@/taste';
+
 import { suggest } from '../../engine';
 import { garment, input, random, randomWardrobe, weather } from '../../engine/testing';
 import type { DayOutfit } from '../../types';
@@ -6,6 +8,10 @@ import { resetOutfits, storage } from '../testing';
 
 jest.mock('@/outfits/storage', () => jest.requireActual('../testing').storage);
 jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
+const mockTaste: { current: import('@/taste').TasteModel | null } = { current: null };
+jest.mock('@/taste/load', () => ({
+  loadTasteModel: async () => mockTaste.current ?? jest.requireActual('@/taste/model').EMPTY_MODEL,
+}));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 jest.setTimeout(120_000);
 
@@ -16,7 +22,10 @@ const keyOf = ({ items }: Pick<DayOutfit, 'items'>) => items.map(({ garmentId })
 const several = (category: Parameters<typeof garment>[1], count: number, patch = {}) =>
   Array.from({ length: count }, (_, i) => garment(`${category}${i + 1}`, category, { seasons: [], ...patch }));
 
-beforeEach(() => resetOutfits());
+beforeEach(() => {
+  resetOutfits();
+  mockTaste.current = null;
+});
 
 /** Taps until everything had its turn. Checks each set, and returns everything that was shown. */
 async function tapThrough(request: Omit<PlanRequest, 'mode'>, total: number): Promise<Set<string>> {
@@ -220,5 +229,23 @@ it('with an occasion, every combination of the clothes tagged with it, and only 
   const seen = await tapThrough({ date: day.date, garments, weather: day, count: 3, occasion: 'work' }, 2 * 2 * 2);
   for (const key of seen) {
     for (const id of key.split(' ')) expect(garments.find((g) => g.id === id)!.occasions).toContain('work');
+  }
+});
+
+it('a strong learned taste changes the order, never what gets its turn', async () => {
+  for (let seed = 1; seed <= 30; seed += 1) {
+    resetOutfits();
+    const { int, next } = random(seed * 211);
+    const day = weather(-8 + int(36), { wet: int(4) === 0 });
+    const garments = randomWardrobe(seed * 17, 6 + int(7));
+    // Strong likes and dislikes of every feature these clothes can have.
+    const weights = new Map<string, number>();
+    for (const a of garments) {
+      for (const b of garments) for (const feature of featuresOf([a, b])) weights.set(feature, weights.get(feature) ?? 6 * (next() - 0.5));
+    }
+    mockTaste.current = { weights, liked: new Map(), trust: 0.8, answers: 100 };
+    const total = suggest(input(garments, day, { count: 100_000 })).outfits.length;
+    if (total === 0 || total > 90) continue;
+    await tapThrough({ date: day.date, garments, weather: day, count: 3 + int(3) }, total);
   }
 });

@@ -1,7 +1,9 @@
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Slot } from '@/wardrobe/types';
 
-import { OUTFIT_SLOTS, type OutfitPlan, type SuggestInput, type SuggestProblem, type SuggestResult } from '../types';
+import {
+  OUTFIT_SLOTS, type OutfitPlan, type Style, type SuggestInput, type SuggestProblem, type SuggestResult,
+} from '../types';
 import { lookIds, lookKey } from './look';
 import {
   daysBetween, headwearAllowed, inSeason, isDetail, isFreezing, layersFor, shortsAllowed, showsLegs, tightsWanted,
@@ -327,7 +329,7 @@ function findWindow(
 }
 
 function rankCandidates(
-  { garments, weather, history, exclude, count }: SuggestInput,
+  { garments, weather, history, exclude, count, style }: SuggestInput,
   pools: Pools,
   cores: Core[],
   extras: (combo: Combo) => number,
@@ -379,7 +381,7 @@ function rankCandidates(
     if (atMost < window.low - EPSILON || atLeast > window.high + EPSILON) continue;
     if (hasNeedlessLayer(combo, atLeast, target)) continue;
     const penalty = wantsRainproof && !combo.outer?.garment.rainOk ? NOT_RAINPROOF_PENALTY : 0;
-    const rank = weighted(breakdownOf(combo, target.clo - usualShoes)) - penalty;
+    const rank = weighted(breakdownOf(combo, target.clo - usualShoes, style)) - penalty;
     const list = fitting.get(body);
     if (list) list.push({ core, rank });
     else fitting.set(body, [{ core, rank }]);
@@ -410,7 +412,7 @@ function rankCandidates(
           continue;
         }
         const rank =
-          weighted(breakdownOf(full, target.clo)) -
+          weighted(breakdownOf(full, target.clo, style)) -
           (wantsRainproof && !combo.outer?.garment.rainOk ? NOT_RAINPROOF_PENALTY : 0) -
           (passed.has(key) ? PASSED_PENALTY : 0);
         const days = worn.get(key);
@@ -509,7 +511,7 @@ function select(
     const used = taken.get(best.core) ?? new Set<string>();
     taken.set(best.core, used);
     const variants = variantsOf(best.combo, pools, target).filter((variant) => !used.has(variantKey(variant)));
-    const variant = bestVariant(variants, best.combo, target, chosen.length, novelty, usedDetails);
+    const variant = bestVariant(variants, best.combo, target, chosen.length, novelty, usedDetails, input.style);
     used.add(variantKey(variant));
     if (variants.length <= 1) left = left.filter((candidate) => candidate !== best);
     chosen.push({ combo: { ...best.combo, ...variant }, isRare: isRare(best.combo) });
@@ -521,7 +523,7 @@ function select(
   }
   // At most one is presented as the rare one.
   const rareOne = chosen.findLastIndex((outfit) => outfit.isRare);
-  return chosen.map(({ combo }, index) => toPlan(combo, target, index === rareOne));
+  return chosen.map(({ combo }, index) => toPlan(combo, target, index === rareOne, input.style));
 }
 
 const addOne = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -577,6 +579,7 @@ function legwearOf(core: Combo, pools: Pools, target: Target): (Piece | null)[] 
  */
 function bestVariant(
   variants: Variant[], core: Combo, target: Target, index: number, novelty: Novelty, used: ReadonlyMap<string, number>,
+  style: Style | null | undefined,
 ): Variant {
   const groups = new Map<string, Variant[]>();
   for (const variant of variants) {
@@ -590,7 +593,7 @@ function bestVariant(
     let most = -Infinity;
     for (const variant of options) {
       const { head, socks, bag } = variant;
-      let score = weighted(breakdownOf({ ...core, ...variant }, target.clo));
+      let score = weighted(breakdownOf({ ...core, ...variant }, target.clo, style));
       // A cap is a matter of mood, so offer it with every other outfit.
       if (head?.garment.category === 'hat') score += index % 2 === 0 ? 0.03 : -0.1;
       // Take turns, and start with what was not offered yet.
@@ -616,8 +619,8 @@ function prefer(candidates: Candidate[], passes: (candidate: Candidate) => boole
 
 const value = ({ rank, overlap }: Candidate): number => 0.7 * rank - 0.3 * overlap;
 
-function toPlan(combo: Combo, target: Target, rare: boolean): OutfitPlan {
-  const breakdown = breakdownOf(combo, target.clo);
+function toPlan(combo: Combo, target: Target, rare: boolean, style: Style | null | undefined): OutfitPlan {
+  const breakdown = breakdownOf(combo, target.clo, style);
   return {
     items: OUTFIT_SLOTS.flatMap((slot) => {
       const piece = combo[slot];

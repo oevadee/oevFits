@@ -23,6 +23,7 @@ const mockState = { error: null as string | null, retry: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').ratingStorage);
 jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
+jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('@/outfits/storage', () => jest.requireActual('../testing').storage);
 // The real hook keeps its list until something changes, and so must this one.
 jest.mock('@/wardrobe/storage', () => {
