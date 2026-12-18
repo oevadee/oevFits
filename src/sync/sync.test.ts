@@ -533,11 +533,15 @@ describe('settings of the account', () => {
   type Stores = {
     count: typeof import('@/outfits/today/count');
     locks: typeof import('@/outfits/lock/store');
+    categories: typeof import('@/profile/categories');
+    name: typeof import('@/profile/name');
   };
   /** The settings modules of the app that was opened last. */
   const stores = (): Stores => ({
     count: require('@/outfits/today/count') as Stores['count'],
     locks: require('@/outfits/lock/store') as Stores['locks'],
+    categories: require('@/profile/categories') as Stores['categories'],
+    name: require('@/profile/name') as Stores['name'],
   });
 
   it('follow the account to another phone, and the newest change wins', async () => {
@@ -565,6 +569,31 @@ describe('settings of the account', () => {
     await first.sync();
     expect(one.count.getOutfitCount()).toBe(3);
     expect(one.locks.getLocks()).toEqual([]);
+  });
+
+  it('the name and the categories follow the account, and categories of a newer app stay on', async () => {
+    const first = await newPhone();
+    const one = stores();
+    one.name.setDisplayName('Sam');
+    one.categories.setCategories(['dress', 'top', 'heels']);
+    await first.sync();
+    expect(cloud.rows('profiles')).toEqual([
+      expect.objectContaining({ display_name: 'Sam', categories: ['top', 'dress', 'heels'] }),
+    ]);
+
+    // A newer app on another phone knows a category that this one does not.
+    const second = await newPhone();
+    const two = stores();
+    expect(two.categories.getChosenCategories()).toBeNull();
+    await second.sync();
+    expect(two.name.getDisplayName()).toBe('Sam');
+    expect(two.categories.getChosenCategories()).toEqual(['top', 'dress', 'heels']);
+    const row = cloud.rows('profiles')[0]!;
+    cloud.put('profiles', { ...row, categories: ['top', 'dress', 'heels', 'kimono'], updated_at: Number(row.updated_at) + 1 });
+    await second.sync();
+    two.categories.toggleCategory('skirt', true);
+    await second.sync();
+    expect(cloud.rows('profiles')[0]!.categories).toEqual(['top', 'dress', 'skirt', 'heels', 'kimono']);
   });
 
   it('a phone that changed nothing sends nothing', async () => {

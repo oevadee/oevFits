@@ -29,15 +29,23 @@ export type Piece = {
   locked?: boolean;
 };
 
+/** A base and a bottom, or a dress in place of both. */
 export type Combo = {
-  base: Piece;
+  base: Piece | null;
+  dress: Piece | null;
   mid: Piece | null;
   outer: Piece | null;
-  bottom: Piece;
+  bottom: Piece | null;
   shoes: Piece | null;
   head: Piece | null;
   socks: Piece | null;
+  bag: Piece | null;
 };
+
+/** What the outfit stands on: its base, or its dress. */
+export const bodyOf = ({ base, dress }: Combo): Piece => (base ?? dress)!;
+/** What is worn below the waist: the bottom, or the dress. */
+export const legsOf = ({ bottom, dress }: Combo): Piece => (bottom ?? dress)!;
 
 export function toPiece(
   garment: Garment,
@@ -73,8 +81,9 @@ function freshnessAfter(days: number | null): number {
 export const warmthScore = (clo: number, target: number): number => Math.exp(-(((clo - target) / 0.35) ** 2));
 
 export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
-  const { base, mid, outer, bottom, shoes, head, socks } = combo;
-  const visible: Tone[] = [bottom.tone];
+  const { base, dress, mid, outer, bottom, shoes, head, socks, bag } = combo;
+  const legs = legsOf(combo);
+  const visible: Tone[] = [legs.tone];
   const paired: Piece[] = [];
   let liking = 0;
   let likings = 0;
@@ -98,7 +107,7 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
     }
     if (piece === base && baseHidden) return;
     if (piece.busy) busy += 1;
-    if (piece !== bottom) visible.push(piece.tone);
+    if (piece !== legs) visible.push(piece.tone);
     if (!piece.pairs) return;
     for (const other of paired) {
       const together = piece.pairs.get(other.garment.id);
@@ -109,18 +118,21 @@ export function breakdownOf(combo: Combo, target: number): ScoreBreakdown {
     paired.push(piece);
   };
   add(base);
+  add(dress);
   add(mid);
   add(outer);
   add(bottom);
   add(shoes);
   add(head);
   add(socks);
+  add(bag);
 
   const each = taste / pieces;
   return {
     warmth: warmthScore(clo, target),
     taste: likings > 0 ? (1 - PAIR_SHARE) * each + PAIR_SHARE * (liking / likings) : each,
-    colour: colourScore(visible, (outer ?? mid ?? base).tone, bottom.tone),
+    // A dress on its own is one colour from top to bottom, which is no clash.
+    colour: colourScore(visible, (outer ?? mid ?? bodyOf(combo)).tone, legs.tone),
     freshness: freshness / fresh,
     pattern: busy >= 2 ? 0.3 : 1,
   };

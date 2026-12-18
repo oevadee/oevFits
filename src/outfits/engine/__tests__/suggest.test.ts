@@ -5,7 +5,7 @@ import type { Garment } from '@/wardrobe/types';
 
 import { OUTFIT_SLOTS, type OutfitPlan, type SuggestInput } from '../../types';
 import { lookKey } from '../look';
-import { inSeason, isFreezing, layersFor } from '../rules';
+import { inSeason, isFreezing, layersFor, showsLegs } from '../rules';
 import { suggest } from '../suggest';
 import { garment, input, random, randomWardrobe, weather } from '../testing';
 import { cloOf, isEnough, MAX_OVER, MAX_UNDER, NEAR_LIMIT, targetClo, totalClo } from '../warmth';
@@ -29,7 +29,7 @@ function needsOf(garments: Garment[], day: DayWeather) {
   return { mid: cold.mid && has('mid'), outer: cold.outer && has('outer') };
 }
 
-/** Every valid combination without socks and headwear, the slow and simple way. */
+/** Every valid combination without socks, headwear and bags, the slow and simple way. */
 function everyCore({ garments, weather: day }: SuggestInput): Garment[][] {
   const of = (slot: string) => garments.filter((g) => CATEGORY_INFO[g.category].slot === slot);
   const fits = (g: Garment) => inSeason(g, day);
@@ -38,12 +38,13 @@ function everyCore({ garments, weather: day }: SuggestInput): Garment[][] {
   const bottoms = of('bottom').filter((g) => fits(g) && (g.category !== 'shorts' || day.feelsHigh >= 18));
   const needs = needsOf(garments, day);
   const result: Garment[][] = [];
-  for (const base of of('base'))
+  // A dress takes the place of a base and a bottom. Only a T-shirt or a top may be out of season, under a layer.
+  for (const body of [...of('base'), ...of('dress').filter(fits)])
     for (const mid of [...(needs.mid ? [] : [null]), ...of('mid').filter(fits)])
       for (const outer of [...(needs.outer ? [] : [null]), ...of('outer').filter(fits)])
-        if (fits(base) || mid || outer)
-          for (const bottom of bottoms)
-            for (const shoe of shoes) result.push([base, mid, outer, bottom, shoe].filter((g) => g !== null));
+        if (fits(body) || mid || outer)
+          for (const bottom of CATEGORY_INFO[body.category].slot === 'dress' ? [null] : bottoms)
+            for (const shoe of shoes) result.push([body, mid, outer, bottom, shoe].filter((g) => g !== null));
   return result.filter((worn) => !needless(worn, targetClo(day.feelsDay), day.wet, needs));
 }
 
@@ -92,25 +93,37 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
       const fail = (rule: string) => `${rule} ${context}`;
       expect(slots).toEqual(OUTFIT_SLOTS.filter((slot) => slots.includes(slot)));
       expect(slots).toEqual(worn.map((g) => CATEGORY_INFO[g.category].slot));
-      for (const slot of ['base', 'bottom', 'shoes'] as const) expect(slots).toContain(slot);
+      const inDress = slots.includes('dress');
+      for (const slot of inDress ? (['shoes'] as const) : (['base', 'bottom', 'shoes'] as const)) expect(slots).toContain(slot);
+      if (inDress) expect(slots.filter((slot) => slot === 'base' || slot === 'bottom')).toEqual([]);
       const layered = slots.includes('mid') || slots.includes('outer');
+      const slotOf = (g: Garment) => CATEGORY_INFO[g.category].slot;
+      const tightsThere = garments.some((g) => g.category === 'tights' && inSeason(g, day));
       for (const g of worn) {
-        const tee = g.category === 'tshirt' && layered;
+        const tee = slotOf(g) === 'base' && layered;
         expect([fail('season'), inSeason(g, day) || tee]).toEqual([fail('season'), true]);
         if (g.category === 'shorts') expect(day.feelsHigh).toBeGreaterThanOrEqual(18);
-        if (g.category === 'socks') expect(worn.some(({ category }) => category === 'shorts')).toBe(true);
+        if (slotOf(g) === 'socks') expect(worn.some(({ category }) => showsLegs(category))).toBe(true);
+        if (g.category === 'tights') {
+          expect([fail('tights'), worn.some(({ category }) => category === 'skirt' || category === 'dress') && feels < 15])
+            .toEqual([fail('tights'), true]);
+        }
+        if (g.category === 'socks' && feels < 15 && tightsThere) {
+          expect([fail('tights first'), worn.some(({ category }) => category === 'shorts')]).toEqual([fail('tights first'), true]);
+        }
         if (g.category === 'beanie') expect(feels).toBeLessThanOrEqual(6);
         if (g.category === 'hat') expect(feels >= 12 && !day.wet).toBe(true);
-        if (g.category === 'shoes' && day.wet && garments.some((s) => s.category === 'shoes' && s.rainOk && inSeason(s, day)))
+        if (slotOf(g) === 'shoes' && day.wet && garments.some((s) => slotOf(s) === 'shoes' && s.rainOk && inSeason(s, day)))
           expect(g.rainOk).toBe(true);
       }
-      // Layers and pants must suit the day. With the T-shirts and shoes there are, they can.
-      const small = garments.filter((g) => ['tshirt', 'shoes'].includes(g.category) && (g.category === 'tshirt' || inSeason(g, day)));
-      const main = worn.filter((g) => !['tshirt', 'shoes', 'socks', 'hat', 'beanie'].includes(g.category));
+      // Layers and pants must suit the day. With the T-shirts (or dresses) and shoes there are, they can.
+      const body = inDress ? 'dress' : 'base';
+      const small = garments.filter((g) => [body, 'shoes'].includes(slotOf(g)) && (slotOf(g) === 'base' || inSeason(g, day)));
+      const main = worn.filter((g) => !['base', 'dress', 'shoes', 'socks', 'head', 'bag'].includes(slotOf(g)));
       const dressed = (pick: (...clo: number[]) => number): Garment[] => [
         ...main,
-        ...(['tshirt', 'shoes'] as const).map((category) => {
-          const options = small.filter((g) => g.category === category);
+        ...([body, 'shoes'] as const).map((slot) => {
+          const options = small.filter((g) => slotOf(g) === slot);
           const best = pick(...options.map(cloOf));
           return options.find((g) => cloOf(g) === best)!;
         }),
@@ -121,9 +134,12 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
       if (feels <= 6 && garments.some((h) => h.category === 'beanie' && inSeason(h, day))) expect([fail('beanie'), slots.includes('head')]).toEqual([fail('beanie'), true]);
       if (needs.mid) expect([fail('mid'), slots.includes('mid')]).toEqual([fail('mid'), true]);
       if (needs.outer) expect([fail('outer'), slots.includes('outer')]).toEqual([fail('outer'), true]);
-      // Socks and a beanie add at most 0.12.
-      const atMost = totalClo(dressed(Math.max)) + 0.12;
-      if (tooLight && !(isFreezing(day) && !needs.mid)) expect(atMost).toBeGreaterThanOrEqual(Math.max(...clos) - NEAR_LIMIT - 1e-6);
+      // Tights and a beanie add at most 0.21.
+      const atMost = totalClo(dressed(Math.max)) + 0.21;
+      // When even the warmest clothes are light, close to the warmest will do. Without a layer in
+      // between a freezing day is light too, though the clothes there are may be enough on paper.
+      const enough = Math.min(Math.max(...clos) - NEAR_LIMIT, target - MAX_UNDER);
+      if (tooLight && (!(isFreezing(day) && !needs.mid) || atMost < target - MAX_UNDER)) expect([fail('warmest'), atMost >= enough - 1e-6]).toEqual([fail('warmest'), true]);
       else expect([fail('cold'), atMost >= target - MAX_UNDER - 1e-6]).toEqual([fail('cold'), true]);
       if (atLeast > target + MAX_OVER + 1e-6) {
         const lighter = clos.filter((c) => c >= target - MAX_UNDER && c <= target + MAX_OVER);
@@ -134,10 +150,19 @@ test('never breaks a rule, whatever the wardrobe and the weather', () => {
     }
     if (new Set(looks).size < looks.length) {
       // A look came back with another T-shirt underneath, so there was no other look left.
+      // On a light day, tights under a skirt may make it warmer than pants.
+      const legwear = (core: Garment[]) => {
+        const legs = core.find((g) => showsLegs(g.category))?.category;
+        if (!legs) return 0;
+        const tights = legs !== 'shorts' && feels < 15;
+        const options = garments.filter((g) => g.category === (tights ? 'tights' : 'socks') && inSeason(g, day));
+        return Math.max(0, ...options.map(cloOf));
+      };
+      const warmestCore = Math.max(...cores.map((core) => totalClo(core) + legwear(core)));
       const possible = cores
         .filter((core) => {
           const clo = totalClo(core);
-          return tooLight ? clo >= Math.max(...clos) - 0.01 : clo >= target - MAX_UNDER && clo <= target + MAX_OVER;
+          return tooLight ? clo + legwear(core) >= warmestCore - 0.01 : clo >= target - MAX_UNDER && clo <= target + MAX_OVER;
         })
         .map((core) => look(core.map((g) => g.id), garments))
         .filter((key) => ![...rejected, ...exclude].some((banned) => look(banned, garments) === key));

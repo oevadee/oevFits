@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 
@@ -9,7 +9,10 @@ import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 import Wardrobe from '@/app/(tabs)/wardrobe/index';
 import Settings from '@/app/settings';
 import SignIn from '@/app/sign-in';
+import Onboarding from '@/app/onboarding';
 import Welcome from '@/app/welcome';
+import { getChosenCategories, PRESETS, resetCategories, setCategories, tidy } from '@/profile/categories';
+import { getDisplayName, resetDisplayName } from '@/profile/name';
 import { OWNER, resetSync, setSync, sync } from '@/sync/ui/testing';
 
 // Signing in with the real navigator. Only the cloud, the phone and the database are stand-ins.
@@ -48,10 +51,14 @@ const routes = {
   '(tabs)/history/_layout': Empty, '(tabs)/history/index': Empty,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: Empty, 'edit/[id]': Empty, 'garment/[id]': Empty, 'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty,
-  settings: Settings, 'sign-in': SignIn, lock: () => null, welcome: Welcome,
+  settings: Settings, 'sign-in': SignIn, lock: () => null, welcome: Welcome, onboarding: Onboarding,
 };
 
-beforeEach(() => resetSync());
+beforeEach(() => {
+  resetSync();
+  resetCategories();
+  resetDisplayName();
+});
 
 async function start() {
   await renderRouter(routes, { initialUrl: '/wardrobe' });
@@ -132,4 +139,45 @@ it('a build without cloud settings needs no account', async () => {
   setSync({ checked: true, configured: false });
   await start();
   expect(screen).toHavePathname('/wardrobe');
+});
+
+describe('onboarding', () => {
+  const synced = { checked: true, email: OWNER.email, knownEmail: OWNER.email, lastSyncedAt: 1 };
+
+  it('comes once after the first sign-in, and chooses the categories', async () => {
+    setSync(synced);
+    const user = await start();
+    expect(screen).toHavePathname('/onboarding');
+    await user.type(await screen.findByLabelText('Your name'), 'Sam');
+    await press(user, 'Next');
+    await press(user, 'Womenswear');
+    expect(await screen.findByText('Your categories')).toBeTruthy();
+    await act(async () => fireEvent(screen.getByLabelText('Handbag'), 'valueChange', false));
+    await press(user, 'Next');
+    expect(await screen.findByText('Weather')).toBeTruthy();
+    await press(user, 'Skip');
+    expect(await screen.findByText('Reminders')).toBeTruthy();
+    await press(user, 'Next');
+    await press(user, 'Later');
+    expect(screen).toHavePathname('/');
+    expect(getDisplayName()).toBe('Sam');
+    expect(getChosenCategories()).toEqual(tidy(PRESETS.womenswear.filter((category) => category !== 'handbag')));
+  });
+
+  it('can go back a step', async () => {
+    setSync(synced);
+    const user = await start();
+    await press(user, 'Skip');
+    await press(user, 'Back');
+    expect(await screen.findByLabelText('Your name')).toBeTruthy();
+  });
+
+  it('is not shown to an account that already chose, or before the first sync', async () => {
+    setSync({ ...synced, lastSyncedAt: null });
+    await start();
+    expect(screen).toHavePathname('/wardrobe');
+    await act(async () => setCategories(PRESETS.menswear));
+    await act(async () => setSync({ lastSyncedAt: 2 }));
+    expect(screen).toHavePathname('/wardrobe');
+  });
 });

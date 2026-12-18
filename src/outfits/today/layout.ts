@@ -9,8 +9,9 @@ import { OUTFIT_SLOTS } from '../types';
  * proportions. Pants are a little short and shoes and hats a little large, to read well.
  */
 const AREA_CM: Record<Category, number> = {
-  tshirt: 82, shirt: 78, sweater: 76, hoodie: 78, jacket: 82,
-  pants: 80, shorts: 66, socks: 34, shoes: 46, hat: 40, beanie: 38,
+  tshirt: 82, top: 76, shirt: 78, sweater: 76, hoodie: 78, cardigan: 76, jacket: 82, coat: 84,
+  dress: 80, pants: 80, shorts: 66, skirt: 66, socks: 34, tights: 60,
+  shoes: 46, heels: 42, flats: 42, boots: 48, hat: 40, beanie: 38, handbag: 44,
 };
 const MARGIN = 0.04;
 
@@ -32,8 +33,8 @@ function frameOf(category: Category): Box {
 }
 
 /**
- * Lays an outfit out flat: head at the top, tops side by side with the base in front, bottom
- * tucked under them, shoes at the foot. The first one is drawn first, so it lies lowest.
+ * Lays an outfit out flat: head at the top, tops side by side with the base or the dress in front,
+ * bottom tucked under them, shoes at the foot and the bag beside them. The first one is drawn first, so it lies lowest.
  */
 export function layOut(garments: readonly Garment[], tile: { width: number; height: number }): PlacedGarment[] {
   const bySlot = new Map<Slot, Garment>(garments.map((garment) => [CATEGORY_INFO[garment.category].slot, garment]));
@@ -51,18 +52,24 @@ export function layOut(garments: readonly Garment[], tile: { width: number; heig
 
   const layers = Number(bySlot.has('outer')) + Number(bySlot.has('mid'));
   const bottomTop = layers === 0 ? 56 : 62;
-  const foot = bottomTop + heightOf('bottom');
-  const shorts = bySlot.get('bottom')?.category === 'shorts';
+  const bodyTop = layers === 0 ? 0 : 6;
+  // A dress is one tall piece in place of the base and the bottom.
+  const foot = bySlot.has('dress') ? bodyTop + heightOf('dress') : bottomTop + heightOf('bottom');
+  const legs = (bySlot.get('dress') ?? bySlot.get('bottom'))?.category;
+  const short = legs === 'shorts' || legs === 'skirt' || legs === 'dress';
 
   put('bottom', 0, bottomTop);
   put('outer', layers === 2 ? -46 : -27, 0);
   put('mid', layers === 2 ? 46 : -27, 0);
   // The base lies in front, a little lower, so the collars behind it stay visible.
-  put('base', layers === 1 ? 29 : 0, layers === 0 ? 0 : 6);
+  put('base', layers === 1 ? 29 : 0, bodyTop);
+  put('dress', layers === 1 ? 29 : 0, bodyTop);
   put('head', layers === 1 ? 29 : 0, layers === 0 ? -30 : -26);
-  // Beside the legs, or below shorts.
-  put('socks', shorts ? -22 : -36, shorts ? foot + 2 : foot - heightOf('socks'));
-  put('shoes', shorts ? (bySlot.has('socks') ? 20 : 0) : 50, shorts ? foot + 2 : foot - heightOf('shoes'));
+  // Beside the legs, or below shorts, a skirt or a dress.
+  put('socks', short ? -22 : -36, short ? foot + 2 : foot - heightOf('socks'));
+  put('shoes', short ? (bySlot.has('socks') ? 20 : 0) : 50, short ? foot + 2 : foot - heightOf('shoes'));
+  // Beside the outfit, at the height of the hand.
+  put('bag', layers === 2 ? 84 : 64, bottomTop - 6);
   if (placed.length === 0) return [];
 
   const left = Math.min(...placed.map(({ frame }) => frame.x));

@@ -30,6 +30,7 @@ jest.mock('@/wardrobe/storage', () => {
     resolveUri: (path: string) => `file:///${path}`,
     sweepOrphans: async () => {},
     useGarment: () => ({ garment, loading: false, error: null }),
+    useGarments: () => ({ garments: [], loading: false, error: null, retry: () => {} }),
   };
 });
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);

@@ -28,7 +28,10 @@ jest.mock('@/camera', () => ({
   GuidedCamera: jest.requireActual('./testMocks').MockCamera,
   GuideOutline: () => null,
 }));
-jest.mock('../storage', () => ({ addGarment: (input: unknown) => mockAddGarment(input) }));
+jest.mock('../storage', () => ({
+  addGarment: (input: unknown) => mockAddGarment(input),
+  useGarments: () => ({ garments: [], loading: false, error: null, retry: () => {} }),
+}));
 jest.mock('../photo/convert', () => ({ toWebp: async () => ({ format: 'webp', uri: 'file:///cutout.webp' }) }));
 jest.mock('../photo/pickPhoto', () => ({ pickPhoto: () => mockPickPhoto() }));
 jest.mock('expo-router', () => ({

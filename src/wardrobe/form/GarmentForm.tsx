@@ -4,6 +4,8 @@ import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-
 import { Button, Text } from '@/components';
 import { radius, spacing, type, useTheme } from '@/theme';
 
+import { useEnabledCategories } from '@/profile/useCategories';
+
 import { CATEGORY_INFO, isAllYear } from '../categories';
 import { CATEGORIES, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
 import { Choices } from './Choices';
@@ -27,6 +29,9 @@ type Props = {
 export function GarmentForm({ value, onChange, onResetColors, disabled = false }: Props) {
   const { colors } = useTheme();
   const [choosingCategory, setChoosingCategory] = useState(false);
+  const enabled = useEnabledCategories();
+  // The garment's own category stays on offer, also when it is switched off.
+  const categories = CATEGORIES.filter((category) => category === value.category || enabled.includes(category));
 
   return (
     <View style={styles.form}>
@@ -46,7 +51,7 @@ export function GarmentForm({ value, onChange, onResetColors, disabled = false }
         {choosingCategory ? (
           <Choices
             label="Category"
-            options={CATEGORIES}
+            options={categories}
             labels={CATEGORY_LABELS}
             selected={[value.category]}
             onPress={(category) => {

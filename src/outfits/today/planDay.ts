@@ -120,7 +120,7 @@ export async function planDay({ date, garments, weather, count, mode, locked = [
 
 /**
  * The engine compares looks, and only knows garments that are available. So this leaves out what
- * nobody sees and is away now: socks, headwear, and a T-shirt that was covered.
+ * nobody sees and is away now: socks, headwear, bags, and a T-shirt that was covered.
  */
 function withoutUnseen(garments: Garment[]) {
   const all = new Map(garments.map((garment) => [garment.id, garment]));
@@ -130,7 +130,7 @@ function withoutUnseen(garments: Garment[]) {
       const garment = all.get(id);
       if (!garment || garment.status === 'available') return true;
       const { slot } = CATEGORY_INFO[garment.category];
-      return slot !== 'socks' && slot !== 'head' && !(slot === 'base' && covered);
+      return slot !== 'socks' && slot !== 'head' && slot !== 'bag' && !(slot === 'base' && covered);
     });
     return { ...entry, garmentIds };
   };

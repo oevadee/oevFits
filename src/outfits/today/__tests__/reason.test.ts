@@ -72,7 +72,13 @@ test('every garment of an outfit fits on the tile, and none is covered', () => {
   const tile = { width: 358, height: 410 };
   const extra = [garment('beanie', 'beanie')];
   const summer = [garment('tee', 'tshirt'), garment('shorts', 'shorts'), garment('socks', 'socks'), garment('shoes', 'shoes')];
-  for (const garments of [outfit, outfit.slice(1), outfit.slice(2), [...extra, ...outfit], summer]) {
+  const dress = [garment('dress', 'dress'), garment('flats', 'flats'), garment('bag', 'handbag')];
+  const winterDress = [
+    garment('coat', 'coat'), garment('cardigan', 'cardigan'), garment('dress', 'dress'), garment('tights', 'tights'),
+    garment('boots', 'boots'), garment('bag', 'handbag'),
+  ];
+  const skirt = [garment('top', 'top'), garment('skirt', 'skirt'), garment('tights', 'tights'), garment('heels', 'heels'), garment('bag', 'handbag')];
+  for (const garments of [outfit, outfit.slice(1), outfit.slice(2), [...extra, ...outfit], summer, dress, winterDress, skirt]) {
     const placed = layOut(garments, tile);
     expect(placed).toHaveLength(garments.length);
     placed.forEach(({ shape: t }, index) => {

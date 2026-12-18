@@ -5,7 +5,7 @@ A personal iPhone wardrobe app: photograph your clothes, get daily outfit sugges
 It works offline; only the forecast and the optional cloud sync need the internet. What it does now:
 
 - **Today**: three to five outfits that fit the weather, with one sentence on why. Wear one, turn one down, or ask for others.
-- **Wardrobe**: a guided camera with an outline per category, browsing and swiping by category, and editing.
+- **Wardrobe**: a guided camera with an outline per category, browsing and swiping by category, and editing. Menswear and womenswear categories, including dresses, skirts, tights, heels and handbags; switch off the ones you never wear in **Settings > Categories**.
 - **History**: every day you wore an outfit, with the weather and your rating.
 - **Backup**: export everything to one file, and restore it on this or another iPhone.
 - **Cloud sync**: keeps a copy in your own Supabase project, so a new phone gets everything back. Optional.
@@ -46,11 +46,11 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 
 ## Get outfits for the day
 
-1. Add at least one T-shirt, one pair of pants and one pair of shoes. Layers make cold days possible.
+1. Add at least a top and a bottom, or a dress, and one pair of shoes. Layers make cold days possible. A dress takes a layer and a jacket over it, a skirt or dress gets tights below 15°C when you have some, and a handbag joins the outfits as an extra, like a cap.
 2. On **Today**, choose **Use the forecast** and pick your city or your rough location. Or say how it feels outside.
 3. Swipe, then tap **Wear this**. **Not for me** means that look never comes back.
 
-4. To keep something in every outfit, lock it in: long-press it on an outfit, tap **Lock in** on its page in the wardrobe, or tap **Lock in a garment** above the outfits. One per kind, so locking other shoes moves the lock. Tap its chip to unlock it.
+4. To keep something in every outfit, lock it in: long-press it on an outfit, tap **Lock in** on its page in the wardrobe, or tap **Lock in a garment** above the outfits. One per kind, so locking other shoes moves the lock, and locking a dress moves a locked top and bottom. Tap its chip to unlock it.
 
 A look you wore rests for 14 days when there is enough else to wear. Weather data comes from [Open-Meteo](https://open-meteo.com/).
 
@@ -64,7 +64,7 @@ From your ratings the app learns which garments you like, which ones you like to
 
 ## Cloud sync
 
-Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. The number of outfits and what is locked in follow the account to a new phone.
+Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, the categories, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name, a preset (Menswear, Womenswear or Everything), the categories, the weather, reminders and the first clothes. Every step can be skipped.
 
 1. Create a free project at [supabase.com](https://supabase.com/) and run the files in `supabase/migrations` in its **SQL Editor**, oldest first.
    Then deploy the function in `supabase/functions/delete-account` (`npx supabase functions deploy delete-account`). **Settings > Cloud sync > Delete account** uses it.

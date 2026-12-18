@@ -23,7 +23,7 @@ export type OutfitPlan = {
 };
 
 /** Top to bottom, as outfits are drawn. */
-export const OUTFIT_SLOTS = ['head', 'outer', 'mid', 'base', 'bottom', 'socks', 'shoes'] as const satisfies readonly Slot[];
+export const OUTFIT_SLOTS = ['head', 'outer', 'mid', 'base', 'dress', 'bag', 'bottom', 'socks', 'shoes'] as const satisfies readonly Slot[];
 
 /** What happened before, as far as the rules care. Dates are YYYY-MM-DD. */
 export type OutfitHistory = {
@@ -59,7 +59,7 @@ export type SuggestInput = {
 };
 
 export type SuggestProblem =
-  /** These essential categories have nothing available that fits the season. */
+  /** These essential categories have nothing available that fits the season. A dress does for both base and bottom. */
   | { kind: 'missing'; needs: ('base' | 'bottom' | 'shoes')[] }
   /** There would be more, but the owner said "Not for me" to them. */
   | { kind: 'rejected' }

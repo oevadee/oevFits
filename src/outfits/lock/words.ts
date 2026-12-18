@@ -26,9 +26,9 @@ export function lockedGarments(locks: readonly Lock[], byId: ReadonlyMap<string,
   return locks.flatMap(({ id }) => byId.get(id) ?? []);
 }
 
-/** For the note after a lock moved from one garment to another in the same slot. */
-export const switchedLine = (from: Garment, to: Garment): string =>
-  `Locked in ${phrase(to)} instead of ${phrase(from)}.`;
+/** For the note after a lock moved from one garment, or two, to another. */
+export const switchedLine = (from: Garment | readonly Garment[], to: Garment): string =>
+  `Locked in ${phrase(to)} instead of ${([] as Garment[]).concat(from).map(phrase).join(' and ')}.`;
 
 /** Locks it in, or unlocks it when it already is. Returns a note when another garment lost its lock. */
 export function toggleLock(garment: Garment, locks: readonly Lock[], byId: ReadonlyMap<string, Garment>): string | null {
@@ -36,7 +36,6 @@ export function toggleLock(garment: Garment, locks: readonly Lock[], byId: Reado
     unlock(garment.id);
     return null;
   }
-  const replaced = lockIn(garment);
-  const from = replaced ? byId.get(replaced.id) : undefined;
-  return from ? switchedLine(from, garment) : null;
+  const from = lockIn(garment).flatMap(({ id }) => byId.get(id) ?? []);
+  return from.length > 0 ? switchedLine(from, garment) : null;
 }

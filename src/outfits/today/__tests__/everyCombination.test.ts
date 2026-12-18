@@ -169,3 +169,41 @@ it('"Not for me" takes away that one outfit and no other', async () => {
   expect(seen.size).toBe(7);
   expect(seen.has(keyOf(gone!))).toBe(false);
 });
+
+it('dresses and tops with skirts, each with every bag and without one', async () => {
+  const day = weather(24, { date: '2026-07-10' });
+  const garments = [
+    ...several('top', 2), ...several('skirt', 2), ...several('dress', 2), ...several('flats', 2), ...several('handbag', 2),
+  ];
+  // (2 tops x 2 skirts + 2 dresses) x 2 pairs of shoes x (no bag or one of 2).
+  const seen = await tapThrough({ date: day.date, garments, weather: day, count: 4 }, (2 * 2 + 2) * 2 * 3);
+  expect([...seen].filter((key) => key.includes('dress'))).toHaveLength(2 * 2 * 3);
+  for (const key of seen) {
+    const ids = key.split(' ');
+    expect(ids.some((id) => id.startsWith('dress')) !== ids.some((id) => id.startsWith('skirt'))).toBe(true);
+  }
+});
+
+it('on a cold day a skirt or a dress goes with every pair of tights, and pants with none', async () => {
+  const day = weather(3);
+  const garments = [
+    ...several('top', 1), ...several('cardigan', 1), ...several('coat', 1), ...several('skirt', 1), ...several('pants', 1),
+    ...several('dress', 2), ...several('boots', 1), ...several('tights', 2), ...several('socks', 1),
+  ];
+  // Top with skirt, and two dresses: each with either pair of tights. Top with pants: on their own.
+  const seen = await tapThrough({ date: day.date, garments, weather: day, count: 3 }, 3 * 2 + 1);
+  for (const key of seen) {
+    const ids = key.split(' ');
+    expect(ids).not.toContain('socks1');
+    expect(ids.some((id) => id.startsWith('tights'))).toBe(!ids.includes('pants1'));
+  }
+});
+
+it('locked in a dress and a bag: every combination with both', async () => {
+  const day = weather(20, { date: '2026-07-10' });
+  const garments = [
+    ...several('tshirt', 2), ...several('pants', 1), ...several('dress', 2), ...several('heels', 2), ...several('handbag', 1),
+  ];
+  const seen = await tapThrough({ date: day.date, garments, weather: day, count: 3, locked: ['dress2', 'handbag1'] }, 2);
+  for (const key of seen) expect(key.split(' ')).toEqual(expect.arrayContaining(['dress2', 'handbag1']));
+});
