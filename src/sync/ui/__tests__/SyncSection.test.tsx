@@ -85,3 +85,22 @@ test('signs out only after explaining what happens', async () => {
   expect(screen.getByText('Everything is saved in the cloud')).toBeTruthy();
   alert.mockRestore();
 });
+
+test('deletes the account only after asking, and says when it could not', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const user = await open(signedIn);
+  await user.press(button('Delete account')!);
+  expect(sync.deleteAccount).not.toHaveBeenCalled();
+  const [title, , choices] = alert.mock.lastCall!;
+  expect(title).toBe('Delete your account?');
+
+  sync.deleteAccount.mockResolvedValueOnce('offline');
+  await act(async () => choices?.find(({ style }) => style === 'destructive')?.onPress?.());
+  expect(sync.deleteAccount).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('alert')).toHaveTextContent(/Your account was not deleted/);
+
+  await act(async () => choices?.find(({ style }) => style === 'destructive')?.onPress?.());
+  expect(sync.deleteAccount).toHaveBeenCalledTimes(2);
+  // Signed out now: the welcome screen takes over from here.
+  expect(button('Sign in')).toBeTruthy();
+});

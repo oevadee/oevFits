@@ -11,10 +11,11 @@ import { notifyGarments, subscribe as subscribeGarments } from '@/wardrobe/stora
 
 import { CloudError, createCloud, type Cloud } from './cloud';
 import { runSync, type Run } from './run';
-import { adoptAccount, countWork, getAccount, getState, setAccount } from './state';
-import type { SignInResult, SyncProblem, SyncStatus } from './types';
+import { erasePhone } from './erase';
+import { adoptAccount, countWork, getAccount, getState, setAccount, setState } from './state';
+import type { DeleteResult, SignInResult, SyncProblem, SyncStatus } from './types';
 
-export type { SignInResult, SyncProblem, SyncStatus } from './types';
+export type { DeleteResult, SignInResult, SyncProblem, SyncStatus } from './types';
 
 const SECOND = 1000;
 const AFTER_CHANGE = 4 * SECOND;
@@ -313,6 +314,40 @@ export async function signIn(email: string, password: string): Promise<SignInRes
   });
   if (result === 'ok') void runAgain();
   return result;
+}
+
+/**
+ * Deletes the account in the cloud, then everything of it on this phone, and signs out. Nothing on the
+ * phone changes when the cloud could not be reached.
+ */
+export async function deleteAccount(): Promise<DeleteResult> {
+  const activeCloud = cloud;
+  if (!activeCloud) return 'unavailable';
+  return paused(async (): Promise<DeleteResult> => {
+    if (await isOffline()) return 'offline';
+    try {
+      await activeCloud.deleteAccount();
+    } catch (error) {
+      if (!(error instanceof CloudError)) console.warn('Could not delete the account', error);
+      return (await isOffline()) ? 'offline' : 'unavailable';
+    }
+    const db = await getDb();
+    await erasePhone(db);
+    await setState(db, 'account', null);
+    await activeCloud.signOut();
+    failures = 0;
+    setStatus({ problem: null, email: null, knownEmail: null, lastSyncedAt: null });
+    await refresh(db);
+    isNotifying = true;
+    try {
+      notifyGarments();
+      notifyOutfits();
+      notifyRatings();
+    } finally {
+      isNotifying = false;
+    }
+    return 'ok';
+  });
 }
 
 /** Keeps all data on the phone. */

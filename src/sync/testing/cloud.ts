@@ -107,6 +107,10 @@ export class FakeCloud {
     if (url.pathname.startsWith('/auth/v1/')) return this.auth(url, request);
     const token = this.tokens.get((request.headers.authorization ?? '').replace('Bearer ', ''));
     const userId = token && token.expiresAt > this.now() ? token.userId : null;
+    if (url.pathname === '/functions/v1/delete-account') {
+      if (!userId) return answer(401, { code: 401, message: 'Invalid JWT' });
+      return this.deleteAccount(userId);
+    }
     if (url.pathname.startsWith('/rest/v1/')) {
       if (!userId) return answer(401, { code: 'PGRST303', message: 'JWT expired' });
       return this.rest(url, request, userId);
@@ -177,6 +181,17 @@ export class FakeCloud {
       table.set(key, { ...(toJsonb(row) as Json), user_id: userId, rev: ++this.rev });
     }
     return answer(201);
+  }
+
+  /** As supabase/functions/delete-account: photos, then the user, and every row with it. */
+  private deleteAccount(userId: string): Answer {
+    for (const name of [...this.objects.keys()]) if (name.startsWith(`${userId}/`)) this.objects.delete(name);
+    for (const table of this.tables.values()) {
+      for (const [key, row] of [...table]) if (row.user_id === userId) table.delete(key);
+    }
+    for (const [email, user] of [...this.users]) if (user.id === userId) this.users.delete(email);
+    for (const [token, owner] of [...this.tokens]) if (owner.userId === userId) this.tokens.delete(token);
+    return answer(200, { deleted: true });
   }
 
   private storage(url: URL, request: Request, userId: string): Answer {
