@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useChosenCategories } from '@/profile/categories';
+import { useUnseen, useUnseenUpdates } from '@/social/activity/store';
 import { needsOnboarding } from '@/profile/onboarding';
 import { useSyncStatus } from '@/sync';
 import { mustSignIn } from '@/sync/ui/words';
@@ -16,6 +17,8 @@ export default function TabsLayout() {
   const sync = useSyncStatus();
   const chosen = useChosenCategories();
   const wardrobe = useGarments({ statuses: ANY_STATUS });
+  useUnseenUpdates();
+  const unseen = useUnseen();
   if (mustSignIn(sync)) return <Redirect href="/welcome" />;
   const garments = wardrobe.loading || wardrobe.error ? null : wardrobe.garments.length;
   if (needsOnboarding({ sync, chosen, garments })) return <Redirect href="/onboarding" />;
@@ -33,6 +36,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="friends">
         <NativeTabs.Trigger.Label>Friends</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
+        <NativeTabs.Trigger.Badge hidden={unseen === 0}>{unseen > 9 ? '9+' : String(unseen)}</NativeTabs.Trigger.Badge>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="history">
         <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
