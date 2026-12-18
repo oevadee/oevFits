@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
@@ -17,6 +17,9 @@ import type { Category, Garment } from '@/wardrobe/types';
 import { refreshWeather } from '@/weather';
 import { ManualPicker } from '@/weather/ManualPicker';
 
+import { LockedBar } from '../lock/LockedBar';
+import { useLocks } from '../lock/store';
+import { toggleLock } from '../lock/words';
 import type { DayOutfit, SuggestProblem } from '../types';
 import { OutfitPager } from './OutfitPager';
 import { OutfitTile } from './OutfitTile';
@@ -32,6 +35,8 @@ const AROUND_TILE = 270;
 const CARD = 60;
 /** One small line, with its gap. */
 const NOTE = 26;
+/** The locked in chips, with a line above them. */
+const LOCKED_BAR = 80;
 const MIN_TILE = 200;
 
 const TURNED_DOWN = 'You said "Not for me" to the other outfits.';
@@ -51,6 +56,14 @@ export function TodayScreen() {
   const { plan, weather, garments } = today;
 
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
+  const locks = useLocks();
+  const locked = useMemo(() => new Set(locks.map(({ id }) => id)), [locks]);
+  const [lockNote, setLockNote] = useState<string | null>(null);
+  const lock = (garment: Garment) => setLockNote(toggleLock(garment, locks, byId));
+  const pickLock = () => {
+    setLockNote(null);
+    router.navigate('/lock');
+  };
   const garmentsOf = (outfit: DayOutfit) => outfit.items.flatMap(({ garmentId }) => byId.get(garmentId) ?? []);
 
   // Its day is yesterday, or today when only that one is left. Today has its own button.
@@ -91,7 +104,8 @@ export function TodayScreen() {
     void replace('Wear this one instead?', 'Wear this', () => today.wear(outfit));
 
   const tileWidth = width - 2 * spacing.md;
-  const tileHeight = tileHeightFor(tileWidth, height, fontScale, yesterday ? CARD : told ? NOTE : 0);
+  const lockRoom = locks.length > 0 ? LOCKED_BAR : NOTE + 18;
+  const tileHeight = tileHeightFor(tileWidth, height, fontScale, (yesterday ? CARD : told ? NOTE : 0) + lockRoom);
   // Outfits made for other weather may be wrong for this one, so then say nothing about it.
   const sentenceOf = (outfit: DayOutfit, position: number) =>
     weather && plan && !today.outdated
@@ -175,6 +189,8 @@ export function TodayScreen() {
               />
             </View>
           ) : null}
+          <LockedBar locks={locks} byId={byId} weather={weather} onPick={pickLock} />
+          {lockNote ? <Note>{lockNote}</Note> : null}
           <OutfitPager
             outfits={plan.outfits}
             garmentsOf={garmentsOf}
@@ -183,6 +199,8 @@ export function TodayScreen() {
             tileHeight={tileHeight}
             busy={today.busy}
             onOpen={open}
+            locked={locked}
+            onLock={lock}
             onWear={wear}
             onReject={(outfit) => void today.reject(outfit)}
             onMore={async () => (await today.showOthers())?.addedIds ?? null}
@@ -215,21 +233,33 @@ export function TodayScreen() {
     if (plan.problem?.kind === 'missing') {
       return <Missing needs={plan.problem.needs} garments={garments} onAdd={add} />;
     }
+    // Whatever is locked in may be why nothing is left, so it can be unlocked from here.
+    const lockedBar = locks.length > 0 ? <LockedBar locks={locks} byId={byId} weather={weather} onPick={pickLock} /> : null;
     if (plan.problem?.kind === 'rejected') {
       return (
-        <EmptyState
-          title="Nothing left for today"
-          body={TURNED_DOWN}
-          action={{ label: 'Bring them back', onPress: () => void today.bringBack() }}
-        />
+        <>
+          {lockedBar}
+          <EmptyState
+            title="Nothing left for today"
+            body={TURNED_DOWN}
+            action={{ label: 'Bring them back', onPress: () => void today.bringBack() }}
+          />
+        </>
       );
     }
     return (
-      <EmptyState
-        title="Nothing new for today"
-        body="You have seen every combination that fits the weather. More clothes give more to choose from."
-        action={{ label: 'Add garment', onPress: () => add() }}
-      />
+      <>
+        {lockedBar}
+        <EmptyState
+          title="Nothing new for today"
+          body={
+            lockedBar
+              ? 'You have seen every combination with your locked clothes. Unlock one to see more.'
+              : 'You have seen every combination that fits the weather. More clothes give more to choose from.'
+          }
+          action={{ label: 'Add garment', onPress: () => add() }}
+        />
+      </>
     );
   };
 

@@ -1,5 +1,8 @@
+import { Image } from 'expo-image';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+
+import { radius, useTheme } from '@/theme';
 
 import { FramedGarment, GarmentTile } from '@/wardrobe/FramedGarment';
 import { resolveUri } from '@/wardrobe/storage';
@@ -15,10 +18,18 @@ type Props = {
   /** Read before the garments, such as 'Outfit 1 of 4'. */
   title: string;
   onOpen: (garment: Garment) => void;
+  /** Locked in garments get a badge. */
+  locked?: ReadonlySet<string>;
+  /** A long press locks a garment in, or unlocks it. */
+  onLock?: (garment: Garment) => void;
 };
 
+const NOTHING: ReadonlySet<string> = new Set();
+const BADGE = 26;
+
 /** A whole outfit on one tile, over the background that was chosen in Settings. Every garment opens its own page. */
-export function OutfitTile({ garments, width, height, title, onOpen }: Props) {
+export function OutfitTile({ garments, width, height, title, onOpen, locked = NOTHING, onLock }: Props) {
+  const { colors } = useTheme();
   const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
   const touch = touchAreas(placed);
   const summary = `${title}: ${touch.map(({ garment }) => spokenName(garment)).join(', ')}`;
@@ -37,17 +48,42 @@ export function OutfitTile({ garments, width, height, title, onOpen }: Props) {
           />
         </View>
       ))}
+      {touch.flatMap(({ garment, area }) =>
+        locked.has(garment.id)
+          ? [
+              <View
+                key={`lock-${garment.id}`}
+                pointerEvents="none"
+                style={[
+                  styles.badge,
+                  { backgroundColor: colors.accent, left: area.left + area.width - BADGE, top: area.top },
+                ]}
+              >
+                <Image source="sf:lock.fill" tintColor={colors.onAccent} style={styles.icon} />
+              </View>,
+            ]
+          : [],
+      )}
       <View accessible accessibilityLabel={summary} style={StyleSheet.absoluteFill} />
-      {touch.map(({ garment, area }) => (
-        <Pressable
-          key={garment.id}
-          accessibilityRole="button"
-          accessibilityLabel={spokenName(garment)}
-          accessibilityHint="Opens this garment"
-          onPress={() => onOpen(garment)}
-          style={[styles.piece, area]}
-        />
-      ))}
+      {touch.map(({ garment, area }) => {
+        const isLocked = locked.has(garment.id);
+        const name = `${spokenName(garment)}${isLocked ? ', locked in' : ''}`;
+        return (
+          <Pressable
+            key={garment.id}
+            accessibilityRole="button"
+            accessibilityLabel={name}
+            accessibilityHint="Opens this garment"
+            accessibilityActions={onLock ? [{ name: 'lock', label: isLocked ? 'Unlock' : 'Lock in' }] : undefined}
+            onAccessibilityAction={({ nativeEvent }) => {
+              if (nativeEvent.actionName === 'lock') onLock?.(garment);
+            }}
+            onPress={() => onOpen(garment)}
+            onLongPress={onLock ? () => onLock(garment) : undefined}
+            style={[styles.piece, area]}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -55,4 +91,9 @@ export function OutfitTile({ garments, width, height, title, onOpen }: Props) {
 const styles = StyleSheet.create({
   tile: { overflow: 'hidden' },
   piece: { position: 'absolute' },
+  badge: {
+    position: 'absolute', width: BADGE, height: BADGE, borderRadius: radius.full,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  icon: { width: 13, height: 13 },
 });

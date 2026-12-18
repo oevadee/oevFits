@@ -57,7 +57,7 @@ const routes = {
   '(tabs)/history/_layout': () => null, '(tabs)/history/index': () => null,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: AddRoute, weather: WeatherRoute, 'rate/[date]': () => null, 'day/[date]': () => null, 'garment/[id]': () => null, 'edit/[id]': () => null,
-  settings: () => null, 'sign-in': () => null,
+  settings: () => null, 'sign-in': () => null, lock: () => null,
 };
 
 beforeEach(() => resetOutfits());

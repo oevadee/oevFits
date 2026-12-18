@@ -19,6 +19,10 @@ type Props = {
   tileHeight: number;
   busy: boolean;
   onOpen: (garment: Garment) => void;
+  /** Locked in garments, which get a badge. */
+  locked?: ReadonlySet<string>;
+  /** A long press on a garment locks it in, or unlocks it. */
+  onLock?: (garment: Garment) => void;
   onWear: (outfit: DayOutfit) => void;
   onReject: (outfit: DayOutfit) => void;
   /** Brings another set. Resolves to its ids, none when there are no others, or null when it could not look. */
@@ -26,7 +30,7 @@ type Props = {
 };
 
 export function OutfitPager({
-  outfits, garmentsOf, sentenceOf, width, tileHeight, busy, onOpen, onWear, onReject, onMore,
+  outfits, garmentsOf, sentenceOf, width, tileHeight, busy, onOpen, locked, onLock, onWear, onReject, onMore,
 }: Props) {
   const list = useRef<FlatList<DayOutfit>>(null);
   const offset = useRef(0);
@@ -77,8 +81,8 @@ export function OutfitPager({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         data={outfits}
-        // Pages off screen must hear about the new `index` too.
-        extraData={index}
+        // Pages off screen must hear about the new `index` too, and about locks.
+        extraData={[index, locked]}
         keyExtractor={({ id }) => id}
         getItemLayout={(_, item) => ({ length: width, offset: width * item, index: item })}
         initialNumToRender={1}
@@ -108,6 +112,8 @@ export function OutfitPager({
               height={tileHeight}
               title={`Outfit ${page + 1} of ${outfits.length}`}
               onOpen={onOpen}
+              locked={locked}
+              onLock={onLock}
             />
           </View>
         )}
@@ -133,7 +139,9 @@ export function OutfitPager({
         </View>
         {nothingNew ? (
           <Text variant="caption" color="textMuted" accessibilityRole="alert">
-            That is everything that fits today.
+            {locked && locked.size > 0
+              ? 'That is every outfit with your locked clothes.'
+              : 'That is everything that fits today.'}
           </Text>
         ) : null}
       </View>

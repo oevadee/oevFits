@@ -22,6 +22,8 @@ export type PlanRequest = {
    * restart: make new ones, because the weather is different now.
    */
   mode: 'fill' | 'others' | 'restart';
+  /** Locked in: every outfit shown wears these. Ones that are away now do not count. */
+  locked?: readonly string[];
 };
 
 export type DayPlan = {
@@ -54,13 +56,16 @@ function byLastOffer(offers: string[][]): string[][] {
 }
 
 /** Reads today's outfits and adds what is missing. Outfits already shown stay as they are. */
-export async function planDay({ date, garments, weather, count, mode }: PlanRequest): Promise<DayPlan> {
+export async function planDay({ date, garments, weather, count, mode, locked = [] }: PlanRequest): Promise<DayPlan> {
   const available = garments.filter(({ status }) => status === 'available');
   const ready = new Set(available.map(({ id }) => id));
   const stored = await getDayOutfits(date);
   const past = await getHistory(date);
   const rejected = new Set(past.rejected.map(({ garmentIds }) => keyOf(garmentIds)));
-  const canWear = (ids: string[]) => ids.every((id) => ready.has(id)) && !rejected.has(keyOf(ids));
+  // Outfits made before a lock stay stored, and come back once it is gone.
+  const mustWear = locked.filter((id) => ready.has(id));
+  const canWear = (ids: string[]) =>
+    ids.every((id) => ready.has(id)) && !rejected.has(keyOf(ids)) && mustWear.every((id) => ids.includes(id));
   const visible = (day: DayOutfit[]) => day.filter((outfit) => canWear(idsOf(outfit)));
   const clean = withoutUnseen(garments);
   const history: OutfitHistory = {
@@ -83,7 +88,7 @@ export async function planDay({ date, garments, weather, count, mode }: PlanRequ
   let tooLight = false;
   for (let again = 0; ; again += Math.max(wanted, again)) {
     const result = suggest({
-      garments: available, weather, history, count: wanted - picked.length, ...learned,
+      garments: available, weather, history, count: wanted - picked.length, ...learned, locked: mustWear,
       added: available.filter(({ createdAt }) => calendarDate(new Date(createdAt)) === date).map(({ id }) => id),
       exclude: [...offered.slice(again), ...current, ...picked.map(idsOf)],
     });

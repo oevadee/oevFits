@@ -50,6 +50,8 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 2. On **Today**, choose **Use the forecast** and pick your city or your rough location. Or say how it feels outside.
 3. Swipe, then tap **Wear this**. **Not for me** means that look never comes back.
 
+4. To keep something in every outfit, lock it in: long-press it on an outfit, tap **Lock in** on its page in the wardrobe, or tap **Lock in a garment** above the outfits. One per kind, so locking other shoes moves the lock. Tap its chip to unlock it.
+
 A look you wore rests for 14 days when there is enough else to wear. Weather data comes from [Open-Meteo](https://open-meteo.com/).
 
 ## Rate what you wore

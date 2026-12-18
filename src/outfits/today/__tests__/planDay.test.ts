@@ -95,3 +95,13 @@ it('shows no more than asked for, also when an older app has added more', async 
   expect((await planDay({ ...request, garments: many, count: 5 })).outfits).toHaveLength(5);
   expect((await planDay({ ...request, garments: many, count: 3 })).outfits).toHaveLength(3);
 });
+
+it('a lock hides the outfits without it, brings ones with it, and unlocking brings the first ones back', async () => {
+  const shown = { ...request, count: 2 };
+  const first = await planDay(shown);
+  const ids = (plan: Awaited<ReturnType<typeof planDay>>) => plan.outfits.map(({ items }) => items.map(({ garmentId }) => garmentId));
+  const locked = await planDay({ ...shown, locked: ['shoes2'] });
+  expect(locked.outfits.length).toBeGreaterThan(0);
+  for (const outfit of ids(locked)) expect(outfit).toContain('shoes2');
+  expect((await planDay(shown)).outfits.map(({ id }) => id)).toEqual(first.outfits.map(({ id }) => id));
+});

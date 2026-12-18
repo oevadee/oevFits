@@ -105,3 +105,20 @@ test('says so when the garment does not exist', async () => {
   expect(screen.getByText('This garment is gone')).toBeTruthy();
   expect(mockRouter.back).not.toHaveBeenCalled();
 });
+
+test('locks a garment in for Today, and moves the lock to another of the same kind', async () => {
+  const { getLocks, unlockAll } = jest.requireActual('@/outfits/lock/store') as typeof import('@/outfits/lock/store');
+  unlockAll();
+  const user = await open('b');
+  await user.press(screen.getByRole('button', { name: 'Lock in' }));
+  expect(getLocks()).toEqual([{ id: 'b', slot: 'shoes' }]);
+  expect(screen.getByText('Locked in: every outfit on Today wears it.')).toBeTruthy();
+  await screen.unmount();
+
+  const again = await open('a');
+  await again.press(screen.getByRole('button', { name: 'Lock in' }));
+  expect(getLocks()).toEqual([{ id: 'a', slot: 'shoes' }]);
+  expect(screen.getByText(/^Locked in .+ instead of .+\.$/)).toBeTruthy();
+  await again.press(screen.getByRole('button', { name: 'Unlock' }));
+  expect(getLocks()).toEqual([]);
+});

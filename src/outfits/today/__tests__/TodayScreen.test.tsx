@@ -7,6 +7,7 @@ import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
 import { calendarDate, setManualWeather } from '@/weather';
 
 import { garment } from '../../engine/testing';
+import { getLocks, unlockAll } from '../../lock/store';
 import { resetOutfits, settled, storage, stored } from '../testing';
 import { RejectedOutfits } from '../RejectedOutfits';
 import { TodayScreen } from '../TodayScreen';
@@ -77,6 +78,7 @@ beforeEach(async () => {
   mockNavigate.mockClear();
   mockState.error = null;
   setManualWeather('cold');
+  unlockAll();
 });
 
 test('offers four outfits with a reason, and keeps them when the screen opens again', async () => {
@@ -340,4 +342,24 @@ test('"Not for me" to everything can be taken back, on Today and in Settings', a
   expect(screen.getByText('You said "Not for me" to 1 outfit.')).toBeTruthy();
   await user.press(await button('Bring it back'));
   await waitFor(() => expect(screen.queryByText(/Not for me/)).toBeNull());
+});
+
+test('a long press locks a garment in: every outfit wears it, until its chip unlocks it', async () => {
+  const user = await open();
+  await button('Wear this');
+  const [pants] = screen.getAllByRole('button', { name: /^(Jeans|Chinos)$/ });
+  const name = pants!.props.accessibilityLabel as string;
+  await act(async () => {
+    fireEvent(pants!, 'longPress');
+  });
+  expect(getLocks().map(({ id }) => id)).toEqual([name]);
+  await waitFor(() => {
+    for (const tile of screen.getAllByLabelText(/^Outfit \d+ of \d+:/)) {
+      expect(tile.props.accessibilityLabel).toContain(name);
+    }
+  });
+  expect(screen.getAllByRole('button', { name: `${name}, locked in` }).length).toBeGreaterThan(0);
+  await user.press(await button(`Unlock ${name}`));
+  expect(getLocks()).toHaveLength(0);
+  expect(await button('Lock in a garment')).toBeTruthy();
 });

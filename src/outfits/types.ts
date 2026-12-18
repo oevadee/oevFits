@@ -51,6 +51,11 @@ export type SuggestInput = {
   exclude: string[][];
   /** Added to the wardrobe today. "Show others" brings these first. */
   added?: readonly string[];
+  /**
+   * Locked in: every outfit wears these, whatever the weather says, and the rest changes. At most one
+   * per slot. Ones that are not among the available garments are left out.
+   */
+  locked?: readonly string[];
 };
 
 export type SuggestProblem =
