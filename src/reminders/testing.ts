@@ -5,6 +5,7 @@ let waiting = new Map<string, NotificationRequestInput>();
 let delivered: NotificationRequestInput[] = [];
 let granted = false;
 let answer = true;
+let refusals = 0;
 let last: NotificationResponse | null = null;
 const taps = new Set<(response: NotificationResponse) => void>();
 const asked = { count: 0, scheduled: 0 };
@@ -18,6 +19,10 @@ export const phone = {
     waiting = new Map();
   },
   asked,
+  /** The next `count` requests to schedule fail. */
+  refuse: (count = 1) => {
+    refusals = count;
+  },
   /** What the owner has allowed, and what they say when asked. */
   allow: (now: boolean, whenAsked = now) => {
     granted = now;
@@ -30,6 +35,7 @@ export const phone = {
     taps.clear();
     asked.count = 0;
     asked.scheduled = 0;
+    refusals = 0;
     phone.allow(false, true);
   },
   /** A tap. Without the app running, only the last response remains of it. */
@@ -61,6 +67,10 @@ export const notifications = {
   },
   scheduleNotificationAsync: async (request: NotificationRequestInput) => {
     await aMoment();
+    if (refusals > 0) {
+      refusals -= 1;
+      throw new Error('Refused');
+    }
     asked.scheduled += 1;
     waiting.set(request.identifier ?? `random-${asked.scheduled}`, request);
   },

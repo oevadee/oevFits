@@ -150,3 +150,17 @@ test('reads only its own targets', () => {
     expect(readTarget(data)).toBeNull();
   }
 });
+
+test('one reminder that iOS refuses does not stop the others', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  setReminder('morning', { on: true });
+  resetRatings([worn]);
+  phone.refuse();
+  await syncReminders();
+  expect(ids()).toHaveLength(1);
+  expect(warn).toHaveBeenCalledTimes(1);
+  // The next pass adds the one that was refused.
+  await syncReminders();
+  expect(ids()).toHaveLength(2);
+  warn.mockRestore();
+});

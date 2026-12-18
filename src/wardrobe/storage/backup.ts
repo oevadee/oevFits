@@ -5,7 +5,7 @@ import { zipDirectory } from 'garment-cutout';
 import { listStoredOutfits } from '@/outfits/storage/backup';
 import { listStoredRatings } from '@/ratings/storage/backup';
 
-import { STATUSES } from '../types';
+import { ANY_STATUS } from '../types';
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
 import { listGarments } from './store';
 
@@ -34,7 +34,7 @@ async function copyPhoto(path: string, folder: Directory): Promise<boolean> {
 async function createBackup(): Promise<BackupResult> {
   const exportedAt = new Date();
   const name = backupName(exportedAt);
-  const garments = await listGarments({ statuses: [...STATUSES] });
+  const garments = await listGarments({ statuses: ANY_STATUS });
   const { deletedGarments, outfits, wears } = await listStoredOutfits();
   const content: BackupContent = {
     garments, deletedGarments, outfits, wears, ratings: await listStoredRatings(wears),

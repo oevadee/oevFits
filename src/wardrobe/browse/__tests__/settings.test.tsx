@@ -12,7 +12,8 @@ jest.mock('expo-haptics', () => ({}));
 jest.mock('@/wardrobe/storage', () => ({
   exportBackup: () => mockExport(),
   getMissingPhotoCount: async () => 2,
-  useGarments: () => ({ garments: [{}, {}], loading: false, error: null }),
+  useGarmentCounts: () => ({ counts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts(), total: 2, loading: false, error: null }),
+  useCategoryCounts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts,
 }));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,

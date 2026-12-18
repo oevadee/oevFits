@@ -30,7 +30,7 @@ jest.mock('@/camera', () => ({
 }));
 jest.mock('../storage', () => ({
   addGarment: (input: unknown) => mockAddGarment(input),
-  useGarments: () => ({ garments: [], loading: false, error: null, retry: () => {} }),
+  useCategoryCounts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts,
 }));
 jest.mock('../photo/convert', () => ({ toWebp: async () => ({ format: 'webp', uri: 'file:///cutout.webp' }) }));
 jest.mock('../photo/pickPhoto', () => ({ pickPhoto: () => mockPickPhoto() }));

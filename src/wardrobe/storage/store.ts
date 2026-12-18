@@ -3,12 +3,11 @@ import { getDb } from '@/db/db';
 import { countMissing, discardCacheFiles, removeStoredDir } from '@/db/files';
 import { createId } from '@/db/id';
 
-import { STATUSES, type Category, type Garment, type GarmentDetails, type GarmentPhoto, type NewGarment } from '../types';
+import type { Category, Garment, GarmentDetails, GarmentPhoto, NewGarment } from '../types';
 import { garmentDir, photoDir, storePhoto } from './files';
-import { createMatcher, DEFAULT_STATUSES, type GarmentFilter } from './filter';
-import { photoPaths } from './manifest';
-import { listPhotoMarks } from './marks';
+import { createMatcher, DEFAULT_STATUSES, needsMatcher, type GarmentFilter } from './filter';
 import {
+  countByCategory,
   emptyCounts,
   insertGarment,
   insertPhoto,
@@ -16,6 +15,7 @@ import {
   retirePhoto,
   selectGarment,
   selectGarments,
+  selectPresentPhotoPaths,
   softDeleteGarment,
   updateDetails,
 } from './rows';
@@ -119,6 +119,10 @@ export async function listGarments(filter: GarmentFilter = {}): Promise<Garment[
 export async function countGarments(
   filter: Omit<GarmentFilter, 'category'> = {},
 ): Promise<Record<Category, number>> {
+  // Most counts filter by status alone, which SQL can count without reading a single garment.
+  if (!needsMatcher(filter)) {
+    return countByCategory(await getDb(), filter.statuses?.length ? filter.statuses : DEFAULT_STATUSES);
+  }
   const counts = emptyCounts();
   for (const { category } of await listGarments(filter)) counts[category] += 1;
   return counts;
@@ -126,8 +130,5 @@ export async function countGarments(
 
 /** How many photo files of saved garments are gone. Each garment has three. Those on their way from the cloud are not. */
 export async function getMissingPhotoCount(): Promise<number> {
-  const garments = await listGarments({ statuses: [...STATUSES] });
-  const marks = await listPhotoMarks(await getDb());
-  const isArriving = ({ photo }: Garment) => marks.get(photo.cutoutPath.split('/')[2] ?? '') === 'arriving';
-  return countMissing(photoPaths(garments.filter((garment) => !isArriving(garment))));
+  return countMissing(await selectPresentPhotoPaths(await getDb()));
 }

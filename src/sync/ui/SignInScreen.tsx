@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View,
-  type ScrollViewInstance, type TextInputInstance, type TextInputProps,
+  KeyboardAvoidingView, ScrollView, StyleSheet, View,
+  type ScrollViewInstance, type TextInputInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, StepHeader, Text } from '@/components';
-import { minTouch, radius, spacing, type, useTheme } from '@/theme';
+import { Button, StepHeader, Text, TextField } from '@/components';
+import { spacing, useTheme } from '@/theme';
 
 import { signIn, signUp, useSyncStatus, type SignInResult, type SignUpResult } from '..';
 
@@ -108,7 +108,7 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
         ) : null}
         <View style={styles.field}>
           <Text style={styles.label}>Email</Text>
-          <Field
+          <TextField
             {...keyboard}
             ref={emailInput}
             accessibilityLabel="Email"
@@ -125,7 +125,7 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
         <View style={styles.field}>
           <Text style={styles.label}>Password</Text>
           <View style={styles.password}>
-            <Field
+            <TextField
               {...keyboard}
               ref={passwordInput}
               accessibilityLabel="Password"
@@ -178,22 +178,6 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
   );
 }
 
-function Field({ style, ...props }: TextInputProps & { ref: React.Ref<TextInputInstance> }) {
-  const { colors, scheme } = useTheme();
-  return (
-    <TextInput
-      autoCapitalize="none"
-      autoCorrect={false}
-      spellCheck={false}
-      keyboardAppearance={scheme}
-      selectionColor={colors.accent}
-      accessibilityState={{ disabled: props.editable === false }}
-      {...props}
-      style={[styles.input, { color: colors.text, backgroundColor: colors.surface }, style]}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.lg },
@@ -201,12 +185,5 @@ const styles = StyleSheet.create({
   label: { fontWeight: '600' },
   password: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   grow: { flex: 1 },
-  input: {
-    minHeight: minTouch,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    fontSize: type.body.fontSize,
-  },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
 });

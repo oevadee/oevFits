@@ -24,7 +24,9 @@ export type GuidedCameraProps = {
   onPickLibrary: () => void;
 };
 
-// The camera stays dark in the light theme too, so that the scene is judged against black.
+// The camera stays dark in the light theme too, so that the scene is judged against black. This is the
+// one deliberate exception to AGENTS.md's "colours come from useTheme()": still a theme palette, never a
+// hard-coded colour, but always the dark one.
 const colors = palettes.dark;
 
 // Nearly lossless, at a third of the size of quality 1.

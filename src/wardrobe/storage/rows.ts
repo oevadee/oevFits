@@ -265,6 +265,33 @@ export async function selectGarments(
   return rows.map(fromRow);
 }
 
+/** Garments per category, counted by SQL. Every category is present. */
+export async function countByCategory(db: SqlDb, statuses: readonly Status[]): Promise<Record<Category, number>> {
+  const rows = await db.getAllAsync<{ category: SqlValue; count: number }>(
+    `SELECT g.category, COUNT(*) AS count
+     FROM garments g JOIN garment_photos p ON p.garment_id = g.id AND p.deleted_at IS NULL
+     WHERE g.deleted_at IS NULL AND g.status IN (${statuses.map(() => '?').join(', ')})
+     GROUP BY g.category`,
+    [...statuses],
+  );
+  const counts = emptyCounts();
+  // An unknown category counts as the one `toDetails` shows it as.
+  for (const { category, count } of rows) counts[oneOf(CATEGORIES, category, FALLBACK_CATEGORY)] += Number(count);
+  return counts;
+}
+
+/** The photo files of every saved garment, except those whose files are still on their way from the cloud. */
+export async function selectPresentPhotoPaths(db: SqlDb): Promise<string[]> {
+  const rows = await db.getAllAsync<Record<'cutout_path' | 'thumbnail_path' | 'original_path', SqlValue>>(
+    `SELECT p.cutout_path, p.thumbnail_path, p.original_path
+     FROM garments g JOIN garment_photos p ON p.garment_id = g.id AND p.deleted_at IS NULL
+     WHERE g.deleted_at IS NULL
+       AND NOT EXISTS (SELECT 1 FROM sync_state WHERE key = 'photo:' || p.id AND value = 'arriving')`,
+    [],
+  );
+  return rows.flatMap((row) => [String(row.cutout_path), String(row.thumbnail_path), String(row.original_path)]);
+}
+
 export function emptyCounts(): Record<Category, number> {
   return Object.fromEntries(CATEGORIES.map((c) => [c, 0])) as Record<Category, number>;
 }

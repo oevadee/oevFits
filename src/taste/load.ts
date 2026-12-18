@@ -6,7 +6,7 @@ import { ratingValue } from '@/ratings/learn';
 import { subscribeRatings } from '@/ratings/storage';
 import type { Score } from '@/ratings/types';
 import { listGarments, subscribe as subscribeWardrobe } from '@/wardrobe/storage';
-import { STATUSES } from '@/wardrobe/types';
+import { ANY_STATUS } from '@/wardrobe/types';
 
 import { examplesOf, type History, type Offer } from './examples';
 import { EMPTY_MODEL, train, type TasteModel } from './model';
@@ -31,7 +31,7 @@ export async function loadHistory(): Promise<History> {
        WHERE r.deleted_at IS NULL AND w.deleted_at IS NULL`,
       [],
     ),
-    listGarments({ statuses: [...STATUSES] }),
+    listGarments({ statuses: ANY_STATUS }),
   ]);
   const ids = new Map<string, string[]>();
   for (const { outfit_id, garment_id } of items) {

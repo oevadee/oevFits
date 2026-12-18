@@ -7,20 +7,18 @@ import { needsOnboarding } from '@/profile/onboarding';
 import { useSyncStatus } from '@/sync';
 import { mustSignIn } from '@/sync/ui/words';
 import { useTheme } from '@/theme';
-import { useGarments } from '@/wardrobe/storage';
-import { STATUSES } from '@/wardrobe/types';
-
-const ANY_STATUS = [...STATUSES];
+import { useGarmentCounts } from '@/wardrobe/storage';
+import { ANY_STATUS } from '@/wardrobe/types';
 
 export default function TabsLayout() {
   const { colors } = useTheme();
   const sync = useSyncStatus();
   const chosen = useChosenCategories();
-  const wardrobe = useGarments({ statuses: ANY_STATUS });
+  const wardrobe = useGarmentCounts({ statuses: ANY_STATUS });
   useUnseenUpdates();
   const unseen = useUnseen();
   if (mustSignIn(sync)) return <Redirect href="/welcome" />;
-  const garments = wardrobe.loading || wardrobe.error ? null : wardrobe.garments.length;
+  const garments = wardrobe.loading || wardrobe.error ? null : wardrobe.total;
   if (needsOnboarding({ sync, chosen, garments })) return <Redirect href="/onboarding" />;
   return (
     // From iOS 26 the system draws the bar itself and ignores the two backgrounds.

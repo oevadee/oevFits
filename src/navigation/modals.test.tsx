@@ -25,12 +25,15 @@ jest.mock('@/wardrobe/storage', () => {
   const { defaultDetails } = jest.requireActual('@/wardrobe/categories');
   const photo = { cutoutPath: 'c', thumbnailPath: 't', originalPath: 'o', width: 900, height: 1200 };
   const garment = { ...defaultDetails('shoes'), id: 'g1', createdAt: 1, updatedAt: 1, photo };
+  const { emptyCounts } = jest.requireActual('@/wardrobe/storage/rows');
   return {
     addGarment: jest.fn(), updateGarment: jest.fn(), replacePhoto: jest.fn(),
     resolveUri: (path: string) => `file:///${path}`,
     sweepOrphans: async () => {},
     useGarment: () => ({ garment, loading: false, error: null }),
     useGarments: () => ({ garments: [], loading: false, error: null, retry: () => {} }),
+    useGarmentCounts: () => ({ counts: emptyCounts(), total: 0, loading: false, error: null }),
+    useCategoryCounts: emptyCounts,
   };
 });
 jest.mock('@/outfits/storage', () => jest.requireActual('@/outfits/today/testing').storage);
