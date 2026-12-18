@@ -11,6 +11,7 @@ import { RatedNote } from '@/ratings/ui/RatedNote';
 import { useRatingTime } from '@/ratings/ui/ratingTime';
 import { skipRating, useSkippedDate } from '@/ratings/ui/skipped';
 import { ratingParts, spokenRating } from '@/ratings/ui/words';
+import { cardDate, cardWeather, ShareButton, useShareOutfit } from '@/share';
 import { useTold } from '@/ratings/ui/told';
 import { YesterdayCard } from '@/ratings/ui/YesterdayCard';
 import { spacing, useTheme } from '@/theme';
@@ -79,6 +80,7 @@ export function TodayScreen() {
   const rate = (date: string) => router.navigate({ pathname: '/rate/[date]', params: { date } });
 
   const told = useTold();
+  const sharing = useShareOutfit();
 
   const checking = useRef(false);
   /**
@@ -152,7 +154,21 @@ export function TodayScreen() {
       const sentence = sentenceOf(chosen, 0);
       return (
         <View style={styles.padded}>
-          <Text variant="heading">{'Today\u2019s outfit'}</Text>
+          <View style={styles.headingRow}>
+            <Text variant="heading">{'Today\u2019s outfit'}</Text>
+            <ShareButton
+              busy={sharing.sharing}
+              disabled={garmentsOf(chosen).length === 0}
+              onPress={() =>
+                sharing.share({
+                  garments: garmentsOf(chosen),
+                  date: cardDate(today.date, today.date),
+                  weather: cardWeather(weather),
+                  title: 'Today\u2019s outfit',
+                })
+              }
+            />
+          </View>
           <OutfitTile
             garments={garmentsOf(chosen)}
             width={tileWidth}
@@ -278,6 +294,7 @@ export function TodayScreen() {
   };
 
   return (
+    <>
     <Screen scroll padded={false} style={styles.screen}>
       {yesterday && !today.loading ? (
         <View style={styles.weather}>
@@ -295,6 +312,8 @@ export function TodayScreen() {
       ) : null}
       {content()}
     </Screen>
+    {sharing.card}
+    </>
   );
 }
 
@@ -392,6 +411,7 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: spacing.md },
   need: { gap: spacing.sm, paddingVertical: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: -spacing.sm },
   half: { flexGrow: 1, flexBasis: '45%' },
   fill: { flex: 1 },
 });

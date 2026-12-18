@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-
 
 import { Button, EmptyState, Screen, Text } from '@/components';
 import { OutfitTile } from '@/outfits/today/OutfitTile';
+import { cardDate, cardWeather, ShareButton, useShareOutfit } from '@/share';
 import { useWornDay } from '@/ratings/storage';
 import { spacing, useTheme } from '@/theme';
 import { describeFeels, describeRain } from '@/weather';
@@ -25,7 +26,7 @@ export function DayScreen() {
       <Stack.Screen options={{ title: date ? dateInWords(date, today) : '' }} />
       <Screen scroll style={styles.content}>
         {day ? (
-          <Day day={day} title={dateInWords(date, today)} />
+          <Day day={day} title={dateInWords(date, today)} today={today} />
         ) : loading ? (
           <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
         ) : error ? (
@@ -38,15 +39,22 @@ export function DayScreen() {
   );
 }
 
-function Day({ day, title }: { day: WornDay; title: string }) {
+function Day({ day, title, today }: { day: WornDay; title: string; today: string }) {
   const router = useRouter();
   const { width: screen } = useWindowDimensions();
   const { garmentsOf, status, retry } = useGarmentsOf();
   const garments = garmentsOf(day);
   const width = screen - 2 * spacing.md;
   const { weather, rating, date } = day;
+  const sharing = useShareOutfit();
+  const share = () =>
+    sharing.share({ garments, date: cardDate(date, today), weather: cardWeather(weather), title });
   return (
     <>
+      {garments.length > 0 ? (
+        <Stack.Screen options={{ headerRight: () => <ShareButton busy={sharing.sharing} onPress={share} /> }} />
+      ) : null}
+      {sharing.card}
       {status === 'failed' ? (
         <>
           <Text color="textMuted">Your clothes could not be loaded.</Text>
