@@ -14,7 +14,9 @@ jest.mock('expo-sqlite/kv-store', () => ({
 const white = garment('white', 'shoes', { name: 'White sneakers' });
 const boots = garment('boots', 'shoes', { name: 'Boots' });
 const jeans = garment('jeans', 'pants', { name: 'Jeans' });
-const byId = new Map([white, boots, jeans].map((g) => [g.id, g]));
+const tee = garment('tee', 'top', { name: 'Striped top' });
+const dress = garment('dress', 'dress', { name: 'Red dress' });
+const byId = new Map([white, boots, jeans, tee, dress].map((g) => [g.id, g]));
 
 beforeEach(() => {
   mockValues.clear();
@@ -22,9 +24,9 @@ beforeEach(() => {
 });
 
 it('keeps one lock per slot: a new pair of shoes takes the place of the old one', () => {
-  expect(lockIn(white)).toBeNull();
+  expect(lockIn(white)).toEqual([]);
   lockIn(jeans);
-  expect(lockIn(boots)).toEqual({ id: 'white', slot: 'shoes' });
+  expect(lockIn(boots)).toEqual([{ id: 'white', slot: 'shoes' }]);
   expect(getLocks()).toEqual([{ id: 'jeans', slot: 'bottom' }, { id: 'boots', slot: 'shoes' }]);
 });
 
@@ -33,6 +35,17 @@ it('says when the lock moved, and unlocks what is locked already', () => {
   expect(toggleLock(boots, getLocks(), byId)).toBe('Locked in the Boots instead of the White sneakers.');
   expect(toggleLock(boots, getLocks(), byId)).toBeNull();
   expect(getLocks()).toEqual([]);
+});
+
+it('a dress takes the place of a locked top and bottom, and the other way round', () => {
+  lockIn(tee);
+  lockIn(white);
+  expect(toggleLock(dress, getLocks(), byId)).toBe('Locked in the Red dress instead of the Striped top.');
+  expect(getLocks()).toEqual([{ id: 'white', slot: 'shoes' }, { id: 'dress', slot: 'dress' }]);
+  expect(lockIn(jeans)).toEqual([{ id: 'dress', slot: 'dress' }]);
+  lockIn(tee);
+  expect(lockIn(dress)).toEqual([{ id: 'jeans', slot: 'bottom' }, { id: 'tee', slot: 'base' }]);
+  expect(getLocks().map(({ id }) => id)).toEqual(['white', 'dress']);
 });
 
 it('is remembered, and can be cleared at once', () => {

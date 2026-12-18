@@ -1,14 +1,24 @@
 import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { useChosenCategories } from '@/profile/categories';
+import { needsOnboarding } from '@/profile/onboarding';
 import { useSyncStatus } from '@/sync';
 import { mustSignIn } from '@/sync/ui/words';
 import { useTheme } from '@/theme';
+import { useGarments } from '@/wardrobe/storage';
+import { STATUSES } from '@/wardrobe/types';
+
+const ANY_STATUS = [...STATUSES];
 
 export default function TabsLayout() {
   const { colors } = useTheme();
   const sync = useSyncStatus();
+  const chosen = useChosenCategories();
+  const wardrobe = useGarments({ statuses: ANY_STATUS });
   if (mustSignIn(sync)) return <Redirect href="/welcome" />;
+  const garments = wardrobe.loading || wardrobe.error ? null : wardrobe.garments.length;
+  if (needsOnboarding({ sync, chosen, garments })) return <Redirect href="/onboarding" />;
   return (
     // From iOS 26 the system draws the bar itself and ignores the two backgrounds.
     <NativeTabs tintColor={colors.accent} backgroundColor={colors.background} shadowColor={colors.line}>

@@ -8,7 +8,7 @@ import type { Garment, Slot } from '@/wardrobe/types';
 
 /**
  * Locked in: garments that every outfit wears until the owner unlocks them. One per slot, so a new
- * lock in a slot takes the place of the old one. Kept on this phone for now.
+ * lock in a slot takes the place of the old one. Synced with the account's profile.
  */
 export type Lock = { id: string; slot: Slot };
 
@@ -55,12 +55,19 @@ export function setLocksFromCloud(locks: readonly Lock[]): void {
 
 export const getLocks = (): readonly Lock[] => read();
 
-/** Locks a garment in. Returns the lock it replaced in the same slot, if there was one. */
-export function lockIn(garment: Pick<Garment, 'id' | 'category'>): Lock | null {
+/** A dress takes the place of a base and a bottom, so it cannot be worn with either. */
+const CLASHING: Partial<Record<Slot, readonly Slot[]>> = { dress: ['base', 'bottom'], base: ['dress'], bottom: ['dress'] };
+
+/**
+ * Locks a garment in. Returns the locks it replaced: the one in the same slot, or the ones a dress
+ * cannot be worn with.
+ */
+export function lockIn(garment: Pick<Garment, 'id' | 'category'>): Lock[] {
   const { slot } = CATEGORY_INFO[garment.category];
+  const gone = new Set<Slot>([slot, ...(CLASHING[slot] ?? [])]);
   const locks = read();
-  const replaced = locks.find((lock) => lock.slot === slot && lock.id !== garment.id) ?? null;
-  write([...locks.filter((lock) => lock.slot !== slot), { id: garment.id, slot }]);
+  const replaced = locks.filter((lock) => gone.has(lock.slot) && lock.id !== garment.id);
+  write([...locks.filter((lock) => !gone.has(lock.slot)), { id: garment.id, slot }]);
   return replaced;
 }
 

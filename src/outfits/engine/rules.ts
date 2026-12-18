@@ -1,5 +1,6 @@
+import { CATEGORY_INFO } from '@/wardrobe/categories';
+import type { Category, Garment, Season } from '@/wardrobe/types';
 import type { DayWeather } from '@/weather/types';
-import type { Garment, Season } from '@/wardrobe/types';
 
 /** Calendar rules and hard rules. A suggestion never breaks one of these. */
 
@@ -50,6 +51,15 @@ export function headwearAllowed({ category }: Pick<Garment, 'category'>, weather
   return category === 'beanie' ? beanieNeeded(weather) : !weather.wet && weather.feelsDay >= 12;
 }
 
-/** Socks and headwear do not make an outfit a different one. */
-export const isDetail = ({ category }: Pick<Garment, 'category'>): boolean =>
-  category === 'socks' || category === 'hat' || category === 'beanie';
+/** Socks, tights, headwear and bags do not make an outfit look different. */
+export const isDetail = ({ category }: Pick<Garment, 'category'>): boolean => {
+  const { slot } = CATEGORY_INFO[category];
+  return slot === 'socks' || slot === 'head' || slot === 'bag';
+};
+
+/** Below this, a skirt or a dress goes with tights when there are some. */
+export const tightsWanted = ({ feelsDay }: Pick<DayWeather, 'feelsDay'>): boolean => feelsDay < 15;
+
+/** Shorts, a skirt or a dress: what goes on the legs shows. */
+export const showsLegs = (category: Category | undefined): boolean =>
+  category === 'shorts' || category === 'skirt' || category === 'dress';

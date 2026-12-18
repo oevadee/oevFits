@@ -1,15 +1,17 @@
 /** In the order the wardrobe shows them. */
 export const CATEGORIES = [
-  'tshirt', 'shirt', 'sweater', 'hoodie', 'jacket',
-  'pants', 'shorts', 'socks', 'shoes', 'hat', 'beanie',
+  'tshirt', 'top', 'shirt', 'sweater', 'hoodie', 'cardigan', 'jacket', 'coat',
+  'dress', 'pants', 'shorts', 'skirt', 'socks', 'tights',
+  'shoes', 'heels', 'flats', 'boots', 'hat', 'beanie', 'handbag',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /**
- * The part of an outfit a garment fills. An outfit has one base, one bottom and one pair of shoes.
- * The rest is optional, with at most one garment per slot. Socks matter mostly with shorts.
+ * The part of an outfit a garment fills. An outfit has a base and a bottom, or a dress in their place,
+ * and one pair of shoes. The rest is optional, with at most one garment per slot. Socks matter mostly
+ * with bare legs.
  */
-export type Slot = 'head' | 'outer' | 'mid' | 'base' | 'bottom' | 'socks' | 'shoes';
+export type Slot = 'head' | 'outer' | 'mid' | 'base' | 'dress' | 'bag' | 'bottom' | 'socks' | 'shoes';
 
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'] as const;
 export type Season = (typeof SEASONS)[number];

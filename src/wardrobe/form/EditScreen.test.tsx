@@ -25,6 +25,7 @@ const mockRendered = rendered;
 
 jest.mock('../storage', () => ({
   useGarment: () => mockLive,
+  useGarments: () => ({ garments: [], loading: false, error: null, retry: () => {} }),
   updateGarment: (...args: unknown[]) => mockUpdate(...args),
   replacePhoto: (...args: unknown[]) => mockReplace(...args),
   resolveUri: (path: string) => `file:///documents/${path}`,

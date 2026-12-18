@@ -67,7 +67,7 @@ function notable({ plan, garments, weather, history }: Facts): string[] {
   return reasons;
 }
 
-const ORDER = ['outer', 'mid', 'base', 'bottom'];
+const ORDER = ['outer', 'mid', 'dress', 'base', 'bottom'];
 const rankOf = ({ category }: Garment) => ORDER.indexOf(CATEGORY_INFO[category].slot);
 
 function daysSinceWorn(id: string, today: string, { worn }: OutfitHistory): number | null {

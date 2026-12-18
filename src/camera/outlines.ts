@@ -125,6 +125,54 @@ const beanie: Outline = {
     'M 12 112 L 85 112 M 34 112 C 35 70 46 32 70 12 M 60 112 C 60 72 66 36 78 14 M 85 112 L 85 16 M 20 113 L 21 167 M 42 113 L 42 167 M 64 113 L 64 167 M 85 113 L 85 167',
 };
 
+const cardigan: Outline = {
+  ...sweater,
+  detail:
+    'M 66 0 L 90 64 L 90 199 M 85 84 L 89 84 M 85 112 L 89 112 M 85 140 L 89 140 M 85 168 L 89 168 M 2 160 L 25 165 M 43 183 C 58 185 74 185 90 185',
+};
+
+/** Like a jacket, reaching to the knees. */
+const coat: Outline = {
+  width: 180,
+  height: 260,
+  shape:
+    `M 90 3 C 80 3 72 2 66 0 L 60 8 C 48 11 38 12 31 16 ${SLEEVES_DOWN} C 44 130 40 200 36 258 C 54 260 72 260 90 260`,
+  detail:
+    'M 60 8 C 68 18 78 22 90 22 M 90 3 L 90 260 M 80 50 L 84 50 M 80 90 L 84 90 M 80 130 L 84 130 M 2 162 L 25 167 M 38 246 C 56 248 72 248 90 248',
+};
+
+/** Fitted at the waist, wider at the hem. */
+const dress: Outline = {
+  width: 180,
+  height: 250,
+  shape:
+    'M 90 14 C 78 14 70 8 66 0 L 56 0 C 52 12 44 18 36 22 C 40 50 46 70 50 96 C 36 150 18 200 0 246 C 30 249 60 250 90 250',
+  detail: 'M 66 0 C 74 5 82 6 90 6 M 50 96 C 62 99 76 100 90 100 M 4 238 C 32 241 60 242 90 242',
+};
+
+const skirt: Outline = {
+  width: 180,
+  height: 150,
+  shape: 'M 90 0 L 40 0 C 38 30 20 90 0 146 C 30 149 60 150 90 150',
+  detail: 'M 40 12 L 90 12 M 6 136 C 34 139 62 140 90 140',
+};
+
+const tights: Outline = {
+  width: 100,
+  height: 230,
+  shape: 'M 50 0 L 10 0 C 10 40 14 90 16 140 C 17 180 10 205 0 222 C 6 228 18 230 30 230 C 34 200 36 160 40 120 C 43 100 47 80 50 70',
+  detail: 'M 10 12 L 50 12 M 50 12 L 50 70',
+};
+
+const handbag: Outline = {
+  width: 180,
+  height: 170,
+  shape: 'M 90 0 C 70 0 56 14 54 40 L 30 40 C 20 40 16 46 14 56 L 0 160 C 0 166 4 170 12 170 L 90 170',
+  detail: 'M 90 12 C 74 12 66 24 65 40 M 14 70 L 90 70',
+};
+
 export const OUTLINES: Record<Category, Outline> = {
-  tshirt, shirt, sweater, hoodie, jacket, pants, shorts, socks, shoes, hat, beanie,
+  tshirt, top: tshirt, shirt, sweater, hoodie, cardigan, jacket, coat, dress, pants, shorts, skirt, socks, tights,
+  // Every pair stands the same way for the photo, so one drawing fits them all.
+  shoes, heels: shoes, flats: shoes, boots: shoes, hat, beanie, handbag,
 };

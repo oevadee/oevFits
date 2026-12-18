@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Button, StepHeader } from '@/components';
+import { useEnabledCategories } from '@/profile/useCategories';
 
 import { draftDetails } from '../form/details';
 import { GarmentForm } from '../form/GarmentForm';
@@ -81,7 +82,7 @@ export function AddScreen() {
 function CurrentStep({ state, flow, onCloseCamera }: { state: FlowState; flow: Flow; onCloseCamera: () => void }) {
   switch (state.step) {
     case 'category':
-      return <CategoryGrid onChoose={(category: Category) => flow.chooseCategory(category)} />;
+      return <ChooseCategory onChoose={(category: Category) => flow.chooseCategory(category)} />;
     case 'review':
     case 'saving':
       return <Review state={state} flow={flow} />;
@@ -90,6 +91,10 @@ function CurrentStep({ state, flow, onCloseCamera }: { state: FlowState; flow: F
     default:
       return <FlowSteps state={state} flow={flow} onCloseCamera={onCloseCamera} />;
   }
+}
+
+function ChooseCategory({ onChoose }: { onChoose: (category: Category) => void }) {
+  return <CategoryGrid categories={useEnabledCategories()} onChoose={onChoose} />;
 }
 
 function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 'saving' }>; flow: Flow }) {

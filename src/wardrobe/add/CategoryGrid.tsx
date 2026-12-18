@@ -6,11 +6,15 @@ import { radius, spacing, useTheme } from '@/theme';
 
 import { CATEGORY_INFO } from '../categories';
 import { FRAME_RATIO } from '../framing';
-import { CATEGORIES, type Category } from '../types';
+import type { Category } from '../types';
 
 const COLUMNS = 3;
 
-export function CategoryGrid({ onChoose }: { onChoose: (category: Category) => void }) {
+/** One tile per category that is switched on. */
+export function CategoryGrid({ categories, onChoose }: {
+  categories: readonly Category[];
+  onChoose: (category: Category) => void;
+}) {
   const { colors } = useTheme();
   const window = useWindowDimensions();
   const tile = Math.floor((window.width - 2 * spacing.md - (COLUMNS - 1) * spacing.sm) / COLUMNS);
@@ -18,7 +22,7 @@ export function CategoryGrid({ onChoose }: { onChoose: (category: Category) => v
 
   return (
     <Screen scroll style={styles.grid}>
-      {CATEGORIES.map((category) => (
+      {categories.map((category) => (
         <Pressable
           key={category}
           accessibilityRole="button"

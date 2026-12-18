@@ -4,6 +4,7 @@ import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
+import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
 import { RatedNote } from '@/ratings/ui/RatedNote';
 import { useRatingTime } from '@/ratings/ui/ratingTime';
@@ -330,16 +331,26 @@ const ADD: Record<Need, { category: Category; label: string; none: string; resti
   },
 };
 
+/** For an account without T-shirts or pants among its categories. */
+const INSTEAD: Partial<Record<Need, { category: Category; label: string; none: string }>> = {
+  base: { category: 'top', label: 'Add top', none: 'You have no top or dress yet.' },
+  bottom: { category: 'skirt', label: 'Add skirt', none: 'You have no skirt, pants or dress yet.' },
+};
+
 function Missing({ needs, garments, onAdd }: {
   needs: readonly Need[];
   garments: readonly Garment[];
   onAdd: (category: Category) => void;
 }) {
+  const enabled = useEnabledCategories();
   return (
     <View style={styles.padded}>
       <Text variant="heading">Almost an outfit</Text>
       {needs.map((need) => {
-        const { category, label, none, resting } = ADD[need];
+        const usual = ADD[need];
+        const other = INSTEAD[need];
+        const { category, label, none, resting } =
+          other && !enabled.includes(usual.category) && enabled.includes(other.category) ? { ...usual, ...other } : usual;
         const owned = garments.some((garment) => CATEGORY_INFO[garment.category].slot === need);
         return (
           <View key={need} style={styles.need}>

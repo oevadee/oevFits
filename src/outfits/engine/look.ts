@@ -5,7 +5,7 @@ import type { Category } from '@/wardrobe/types';
 export const coversBase = (category: Category): boolean => CATEGORY_INFO[category].slot === 'mid';
 
 /**
- * The garments that make two outfits look different: not socks or headwear, and not a covered base.
+ * The garments that make two outfits look different: not socks, headwear or a bag, and not a covered base.
  * An id without a known category stays in.
  */
 export function lookIds(ids: readonly string[], categoryOf: (id: string) => Category | undefined): string[] {
@@ -17,7 +17,7 @@ export function lookIds(ids: readonly string[], categoryOf: (id: string) => Cate
     const category = categoryOf(id);
     if (category === undefined) return true;
     const { slot } = CATEGORY_INFO[category];
-    return slot !== 'socks' && slot !== 'head' && !(slot === 'base' && covered);
+    return slot !== 'socks' && slot !== 'head' && slot !== 'bag' && !(slot === 'base' && covered);
   });
 }
 
