@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components';
 import { radius, useTheme } from '@/theme';
 
-import { nameOf, type Person } from '../friends/api';
+import type { Person } from '../friends/api';
+import { nameOf } from '../friends/names';
 
 /** The first letter of the name in a circle. There are no profile pictures. */
 export function Avatar({ person, size = 40 }: { person: Pick<Person, 'username' | 'displayName'>; size?: number }) {

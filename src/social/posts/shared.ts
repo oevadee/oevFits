@@ -9,6 +9,7 @@ import { CATEGORY_INFO } from '@/wardrobe/categories';
 import type { Garment } from '@/wardrobe/types';
 import { CloudCallError, getSyncStatus, postFiles, type CloudCallProblem } from '@/sync';
 
+import { problemOf } from '../problems';
 import * as api from './api';
 import { discard, prepareCutout, preparePhoto } from './prepare';
 
@@ -33,10 +34,13 @@ function current(): Map<string, api.SharedDay> | null {
 }
 
 export function loadSharedDays(): Promise<void> {
-  if (current() !== null || getSyncStatus().email === null) return Promise.resolve();
+  const email = getSyncStatus().email;
+  if (current() !== null || email === null) return Promise.resolve();
   loading ??= api
     .fetchSharedDays()
     .then((loaded) => {
+      // Another account signed in meanwhile: these are not its days.
+      if (getSyncStatus().email !== email) return;
       days = loaded;
       notify();
     })
@@ -74,8 +78,6 @@ export function useSharedDay(date: string): SharedState {
 
 export type ShareResult = 'ok' | CloudCallProblem | 'failed';
 
-const problemOf = (error: unknown): ShareResult => (error instanceof CloudCallError ? error.problem : 'failed');
-
 export const weatherOf = (weather: DayWeather | null): api.PostWeather | null =>
   weather ? { feelsDay: Math.round(weather.feelsDay), text: `${describeFeels(weather)} \u00B7 ${describeRain(weather)}` } : null;
 
@@ -92,6 +94,7 @@ export async function shareDay(input: {
 }): Promise<ShareResult> {
   const { date, garments, weather } = input;
   if (busy.has(date) || garments.length === 0) return 'failed';
+  const email = getSyncStatus().email;
   busy.add(date);
   notify();
   const folder = `${date}-${createId(Date.now())}`;
@@ -125,14 +128,15 @@ export async function shareDay(input: {
       uploaded.push(photoPath);
     }
     const { id, stale } = await api.sharePost({ date, items, weather: weatherOf(weather), photoPath });
-    days = new Map(current() ?? []).set(date, { postId: id, photoPath });
+    // The days of another account that signed in meanwhile stay as they are.
+    if (getSyncStatus().email === email) days = new Map(current() ?? []).set(date, { postId: id, photoPath });
     // The old files of the day. Left behind when this fails, which costs only a little room.
     postFiles.remove(stale).catch(() => {});
     return 'ok';
   } catch (error) {
     if (!(error instanceof CloudCallError)) console.warn('Could not share the outfit', error);
     postFiles.remove(uploaded).catch(() => {});
-    return problemOf(error);
+    return problemOf(error, 'failed' as const);
   } finally {
     made.forEach(discard);
     busy.delete(date);
@@ -142,17 +146,20 @@ export async function shareDay(input: {
 
 export async function unshareDay(date: string): Promise<ShareResult> {
   if (busy.has(date)) return 'failed';
+  const email = getSyncStatus().email;
   busy.add(date);
   notify();
   try {
     const paths = await api.unsharePost(date);
-    const map = new Map(current() ?? []);
-    map.delete(date);
-    days = map;
+    if (getSyncStatus().email === email) {
+      const map = new Map(current() ?? []);
+      map.delete(date);
+      days = map;
+    }
     postFiles.remove(paths).catch(() => {});
     return 'ok';
   } catch (error) {
-    return problemOf(error);
+    return problemOf(error, 'failed' as const);
   } finally {
     busy.delete(date);
     notify();

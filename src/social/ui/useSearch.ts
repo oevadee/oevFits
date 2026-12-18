@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { CloudCallError, type CloudCallProblem } from '@/sync';
+import type { CloudCallProblem } from '@/sync';
 
 import { searchAccounts, type SearchHit } from '../friends/api';
+import { problemOf } from '../problems';
 import { cleanUsername, SEARCH_MIN } from '../username';
 
 const WAIT = 250;
@@ -21,8 +22,7 @@ export function useSearch(typed: string, version = 0): Search {
     const timer = setTimeout(() => {
       searchAccounts(query).then(
         (hits) => active && setResult({ query, hits, problem: null }),
-        (error: unknown) =>
-          active && setResult({ query, hits: [], problem: error instanceof CloudCallError ? error.problem : 'unavailable' }),
+        (error: unknown) => active && setResult({ query, hits: [], problem: problemOf(error) }),
       );
     }, WAIT);
     return () => {

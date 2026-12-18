@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components';
 import { spacing } from '@/theme';
 
-import { nameOf, type Person } from '../friends/api';
+import type { Person } from '../friends/api';
+import { nameOf } from '../friends/names';
 import { Avatar } from './Avatar';
 
 /** A person with their name and username, and buttons at the end. */

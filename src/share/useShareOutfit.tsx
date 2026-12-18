@@ -26,11 +26,15 @@ const LOAD_LIMIT = 4000;
 export function useShareOutfit(): { share: (outfit: ShareOutfit) => void; sharing: boolean; card: ReactNode } {
   const [outfit, setOutfit] = useState<ShareOutfit | null>(null);
   const ref = useRef<ComponentRef<typeof View>>(null);
-  const captured = useRef(false);
+  /**
+   * Drawing: the card is on its way, and the first of `onReady` and the time limit captures it.
+   * Capturing: until the share sheet closes. Taps meanwhile do nothing.
+   */
+  const phase = useRef<'idle' | 'drawing' | 'capturing'>('idle');
 
   const capture = useCallback(async () => {
-    if (captured.current || !outfit) return;
-    captured.current = true;
+    if (phase.current !== 'drawing' || !outfit) return;
+    phase.current = 'capturing';
     let uri: string | null = null;
     try {
       // One frame for the last picture to be drawn.
@@ -53,6 +57,7 @@ export function useShareOutfit(): { share: (outfit: ShareOutfit) => void; sharin
       Alert.alert('Could not share the outfit', 'Please try again.');
     } finally {
       if (uri) releaseCapture(uri);
+      phase.current = 'idle';
       setOutfit(null);
     }
   }, [outfit]);
@@ -64,8 +69,9 @@ export function useShareOutfit(): { share: (outfit: ShareOutfit) => void; sharin
   }, [outfit, capture]);
 
   const share = useCallback((next: ShareOutfit) => {
-    captured.current = false;
-    setOutfit((current) => current ?? next);
+    if (phase.current !== 'idle') return;
+    phase.current = 'drawing';
+    setOutfit(next);
   }, []);
 
   const card = outfit ? (

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, EmptyState, Screen, Text } from '@/components';
@@ -11,18 +11,15 @@ import { chooseOutfit, saveDayOutfits } from '@/outfits/storage';
 import { OutfitTile } from '@/outfits/today/OutfitTile';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay } from '@/ratings/storage';
-import { CloudCallError } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 import { useDayWeather } from '@/weather';
 import { useGarments } from '@/wardrobe/storage';
 import type { Garment } from '@/wardrobe/types';
 
 import { nameOf } from '../friends/names';
-import * as api from '../posts/api';
-import type { Post } from '../posts/api';
-import { getFeed } from '../posts/feed';
+import { usePost } from '../posts/usePost';
+import { PROBLEM_WORDS } from '../problems';
 import { missingLine } from '../steal/words';
-import { PROBLEM_WORDS } from './words';
 
 const AVAILABLE = ['available' as const];
 /** "Try another" goes through these, then starts over. */
@@ -35,8 +32,7 @@ export function StealScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
-  const [post, setPost] = useState<Post | null | undefined>(() => getFeed().posts.find((entry) => entry.id === postId));
-  const [problem, setProblem] = useState<string | null>(null);
+  const { post, problem, retry } = usePost(postId);
   const [index, setIndex] = useState(0);
   const [lockNote, setLockNote] = useState<string | null>(null);
   const [wearing, setWearing] = useState(false);
@@ -45,13 +41,6 @@ export function StealScreen() {
   const locks = useLocks();
   const categories = useEnabledCategories();
   const { date, weather } = useDayWeather();
-
-  useEffect(() => {
-    if (post !== undefined) return;
-    api.fetchPost(postId).then(setPost, (error: unknown) =>
-      setProblem(PROBLEM_WORDS[error instanceof CloudCallError ? error.problem : 'unavailable']),
-    );
-  }, [post, postId]);
 
   const byId = useMemo(() => new Map(wardrobe.garments.map((garment) => [garment.id, garment])), [wardrobe.garments]);
   const result = useMemo(
@@ -74,8 +63,8 @@ export function StealScreen() {
   if (!post || !result || wardrobe.loading) {
     return (
       <Screen>
-        {problem ? (
-          <EmptyState title="This fit could not be loaded" body={problem} />
+        {problem && !post ? (
+          <EmptyState title="This fit could not be loaded" body={PROBLEM_WORDS[problem]} action={{ label: 'Try again', onPress: retry }} />
         ) : (
           <ActivityIndicator color={colors.textMuted} accessibilityLabel="Matching your clothes" style={styles.fill} />
         )}
