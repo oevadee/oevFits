@@ -27,7 +27,9 @@ export function useToday() {
   const occasion = occasionsOn ? chosenOccasion : null;
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [error, setError] = useState(false);
+  /** For display. `acting` guards, since two taps can come before `busy` is drawn. */
   const [busy, setBusy] = useState(false);
+  const acting = useRef(false);
 
   // One at a time, or two runs would both add the same missing outfits.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -68,7 +70,8 @@ export function useToday() {
 
   /** For taps: one at a time. */
   const act = async <T,>(action: () => Promise<T>): Promise<T | null> => {
-    if (busy) return null;
+    if (acting.current) return null;
+    acting.current = true;
     setBusy(true);
     try {
       return await action();
@@ -77,6 +80,7 @@ export function useToday() {
       setError(true);
       return null;
     } finally {
+      acting.current = false;
       setBusy(false);
     }
   };

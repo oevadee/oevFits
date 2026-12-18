@@ -196,3 +196,16 @@ it('remembers everything offered on a day for "Show others", in order, also what
   await deleteGarment('b');
   expect(await names()).toEqual(['a', 'c']);
 });
+
+it('reads a day past a damaged breakdown and a slot it does not know, and never stores text that is not JSON', async () => {
+  const [a = '', b = ''] = await save(DAY, 'a', 'b');
+  await expect(sql(`UPDATE outfits SET breakdown = '{not json' WHERE id = '${a}'`)).rejects.toThrow(/json_valid/);
+  await sql(`UPDATE outfits SET breakdown = '{"warmth":"hot","taste":null}' WHERE id = '${a}'`);
+  await sql(`INSERT INTO outfit_items (outfit_id, slot, garment_id) VALUES ('${b}', 'cape', 'c')`);
+  const day = await storage.getDayOutfits(DAY);
+  expect(day.map(({ id, breakdown }) => [id, breakdown])).toEqual([
+    [a, { warmth: 0, taste: 0, colour: 0, freshness: 0, pattern: 0 }],
+    [b, plan('b').breakdown],
+  ]);
+  expect(day[1]!.items).toEqual(plan('b').items);
+});
