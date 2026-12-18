@@ -35,6 +35,10 @@ export function toBreakdown(value: unknown): ScoreBreakdown {
   };
 }
 
+const SLOT_RANK = new Map<string, number>(OUTFIT_SLOTS.map((slot, index) => [slot, index]));
+const isSlot = (slot: string): slot is OutfitItem['slot'] => SLOT_RANK.has(slot);
+const bySlot = (a: OutfitItem, b: OutfitItem) => SLOT_RANK.get(a.slot)! - SLOT_RANK.get(b.slot)!;
+
 /** Items per outfit, in the order of OUTFIT_SLOTS. `from` follows `FROM outfit_items i`. */
 export async function selectItems(
   db: SqlDb, from: string, params: string[],
@@ -44,15 +48,15 @@ export async function selectItems(
     params,
   );
   const items = new Map<string, OutfitItem[]>();
-  for (const slot of OUTFIT_SLOTS) {
-    for (const row of rows) {
-      if (row.slot !== slot) continue;
-      const item = { slot, garmentId: row.garment_id };
-      const list = items.get(row.outfit_id);
-      if (list) list.push(item);
-      else items.set(row.outfit_id, [item]);
-    }
+  for (const { outfit_id, slot, garment_id } of rows) {
+    // A slot this version does not know, from a newer one, is left out.
+    if (!isSlot(slot)) continue;
+    const item = { slot, garmentId: garment_id };
+    const list = items.get(outfit_id);
+    if (list) list.push(item);
+    else items.set(outfit_id, [item]);
   }
+  for (const list of items.values()) list.sort(bySlot);
   return items;
 }
 

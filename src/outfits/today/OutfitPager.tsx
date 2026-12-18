@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components';
@@ -41,6 +41,13 @@ export function OutfitPager({
   const [nothingNew, setNothingNew] = useState(false);
   /** While another set is on its way, which starts from its first page. */
   const [renewing, setRenewing] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const found = outfits.findIndex(({ id }) => id === shown.id);
   const index = found >= 0 ? found : renewing ? 0 : Math.min(shown.index, outfits.length - 1);
   const outfit = outfits[index]!;
@@ -65,12 +72,22 @@ export function OutfitPager({
   };
   const more = async () => {
     setRenewing(true);
-    const added = await onMore();
+    let added: string[] | null = null;
+    try {
+      added = await onMore();
+    } catch (cause) {
+      // Like an answer of null: the pager must not stay waiting.
+      console.error('Could not bring other outfits', cause);
+    }
+    // The screen may have closed meanwhile.
+    if (!mounted.current) return;
     setRenewing(false);
     setNothingNew(added?.length === 0);
     const first = added?.[0];
     if (first !== undefined) setShown({ id: first, index: 0 });
   };
+  // Pages off screen must hear about the new `index` too, and about locks.
+  const extraData = useMemo(() => [index, locked], [index, locked]);
 
   return (
     <View style={styles.content}>
@@ -81,8 +98,7 @@ export function OutfitPager({
         pagingEnabled
         showsHorizontalScrollIndicator={false}
         data={outfits}
-        // Pages off screen must hear about the new `index` too, and about locks.
-        extraData={[index, locked]}
+        extraData={extraData}
         keyExtractor={({ id }) => id}
         getItemLayout={(_, item) => ({ length: width, offset: width * item, index: item })}
         initialNumToRender={1}
