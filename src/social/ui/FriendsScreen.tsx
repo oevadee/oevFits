@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { Button, EmptyState, Screen, Segmented, Text, TextField } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
@@ -9,6 +9,7 @@ import { nameOf, type FriendEntry, type Person, type Relation } from '../friends
 import {
   acceptRequest, declineRequest, refreshFriends, removeFriend, sendRequest, useFriends, type ActionResult,
 } from '../friends/store';
+import { FeedView } from './FeedView';
 import { PersonRow } from './PersonRow';
 import { UsernameForm } from './UsernameForm';
 import { useSearch } from './useSearch';
@@ -48,11 +49,32 @@ export function FriendsScreen() {
       </Screen>
     );
   }
-  return <FriendsList username={account.username} friends={friends} loading={loading} problem={problem} />;
+  return <Tabs username={account.username} friends={friends} loading={loading} problem={problem} />;
 }
 
-function FriendsList({ username, friends, loading, problem }: {
+type Shown = 'feed' | 'friends';
+
+/** The feed first. Requests waiting for an answer show on the Friends switch. */
+function Tabs(props: Parameters<typeof FriendsList>[0]) {
+  const [view, setView] = useState<Shown>('feed');
+  const waiting = props.friends.filter(({ state }) => state === 'received').length;
+  const switcher = (
+    <Segmented
+      label="Show"
+      options={[
+        { value: 'feed', label: 'Feed' },
+        { value: 'friends', label: waiting > 0 ? `Friends (${waiting})` : 'Friends' },
+      ]}
+      value={view}
+      onChange={setView}
+    />
+  );
+  return view === 'feed' ? <FeedView header={switcher} /> : <FriendsList {...props} header={switcher} />;
+}
+
+function FriendsList({ username, friends, loading, problem, header }: {
   username: string; friends: FriendEntry[]; loading: boolean; problem: ReturnType<typeof useFriends>['problem'];
+  header?: ReactNode;
 }) {
   const { colors } = useTheme();
   const [typed, setTyped] = useState('');
@@ -106,6 +128,7 @@ function FriendsList({ username, friends, loading, problem }: {
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refreshFriends()} tintColor={colors.textMuted} />}
       contentContainerStyle={styles.content}
     >
+      {header}
       <View style={styles.section}>
         <TextField
           accessibilityLabel="Find friends by username"

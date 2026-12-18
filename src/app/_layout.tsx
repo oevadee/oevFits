@@ -82,6 +82,7 @@ function Navigation() {
         <Stack.Screen name="weather" options={{ title: 'Weather' }} />
         <Stack.Screen name="lock" options={{ title: 'Lock in' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="post/[id]" options={{ title: 'Fit check' }} />
       </Stack>
     </NavigationThemeProvider>
   );

@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-
 import { Button, EmptyState, Screen, Text } from '@/components';
 import { OutfitTile } from '@/outfits/today/OutfitTile';
 import { cardDate, cardWeather, ShareButton, useShareOutfit } from '@/share';
+import { ShareWithFriends } from '@/social/ui/ShareWithFriends';
 import { useWornDay } from '@/ratings/storage';
 import { spacing, useTheme } from '@/theme';
 import { describeFeels, describeRain } from '@/weather';
@@ -79,6 +80,7 @@ function Day({ day, title, today }: { day: WornDay; title: string; today: string
         variant={rating ? 'secondary' : 'primary'}
         onPress={() => router.navigate({ pathname: '/rate/[date]', params: { date } })}
       />
+      <ShareWithFriends date={date} garments={garments} weather={weather} />
     </>
   );
 }

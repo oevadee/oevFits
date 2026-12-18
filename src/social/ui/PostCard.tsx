@@ -1,0 +1,105 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { Text } from '@/components';
+import { dateInWords } from '@/ratings/ui/dates';
+import { minTouch, spacing, useTheme } from '@/theme';
+import { useCalendarDate } from '@/weather/date';
+
+import { nameOf } from '../friends/api';
+import type { Post } from '../posts/api';
+import { toggleHeart } from '../posts/feed';
+import { Avatar } from './Avatar';
+import { PostCollage } from './PostCollage';
+import { PROBLEM_WORDS } from './words';
+
+type Props = {
+  post: Post;
+  width: number;
+  /** Opens the post with its comments. Left out on the post's own screen. */
+  onOpen?: () => void;
+  /** Hearts the post. By default through the feed. */
+  onHeart?: () => Promise<string | null>;
+};
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/** A Fit check post: who, when, the outfit, and its hearts and comments. */
+export function PostCard({ post, width, onOpen, onHeart }: Props) {
+  const { colors } = useTheme();
+  const today = useCalendarDate();
+  const [problem, setProblem] = useState<string | null>(null);
+  const who = post.mine ? 'You' : nameOf(post);
+  const when = dateInWords(post.date, today);
+
+  const heart = async () => {
+    setProblem(null);
+    const failed = onHeart ? await onHeart() : await toggleHeart(post).then((result) => (result ? PROBLEM_WORDS[result] : null));
+    if (failed) setProblem(failed);
+  };
+
+  return (
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole={onOpen ? 'button' : undefined}
+        accessibilityLabel={`${who}, ${when}`}
+        disabled={!onOpen}
+        onPress={onOpen}
+        style={styles.header}
+      >
+        <Avatar person={post} size={32} />
+        <View style={styles.grow}>
+          <Text numberOfLines={1} style={styles.name}>{who}</Text>
+          <Text variant="caption" color="textMuted" numberOfLines={1}>
+            {post.weather ? `${when} \u00B7 ${post.weather.text}` : when}
+          </Text>
+        </View>
+      </Pressable>
+      <PostCollage post={post} width={width} title={`${who}, ${when}`} />
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={post.hearted ? 'Remove your heart' : 'Heart this fit'}
+          accessibilityValue={{ text: plural(post.hearts, 'heart', 'hearts') }}
+          onPress={() => void heart()}
+          style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+        >
+          <Image
+            source={post.hearted ? 'sf:heart.fill' : 'sf:heart'}
+            tintColor={post.hearted ? colors.danger : colors.text}
+            style={styles.icon}
+          />
+          {post.hearts > 0 ? <Text>{post.hearts}</Text> : null}
+        </Pressable>
+        {onOpen ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={post.comments > 0 ? `Comments, ${post.comments}` : 'Comment'}
+            onPress={onOpen}
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+          >
+            <Image source="sf:bubble.right" tintColor={colors.text} style={styles.icon} />
+            {post.comments > 0 ? <Text>{post.comments}</Text> : null}
+          </Pressable>
+        ) : null}
+      </View>
+      {problem ? (
+        <Text variant="caption" color="danger" accessibilityRole="alert">
+          {problem}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { gap: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  grow: { flex: 1 },
+  name: { fontWeight: '600' },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: -spacing.sm },
+  action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: minTouch, minWidth: minTouch },
+  pressed: { opacity: 0.6 },
+  icon: { width: 24, height: 22 },
+});

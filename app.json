@@ -34,8 +34,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "oevFits uses your photos to add clothes to your wardrobe.",
-          "cameraPermission": "oevFits uses the camera to photograph your clothes.",
+          "photosPermission": "oevFits uses your photos to add clothes to your wardrobe and photos to the outfits you share.",
+          "cameraPermission": "oevFits uses the camera to photograph your clothes and the outfits you share.",
           "microphonePermission": false
         }
       ],
@@ -50,7 +50,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "oevFits uses the camera to photograph your clothes.",
+          "cameraPermission": "oevFits uses the camera to photograph your clothes and the outfits you share.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
