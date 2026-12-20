@@ -123,7 +123,7 @@ function Working({ label, uri, onCancel }: { label: string; uri: string; onCance
     <Screen scroll style={styles.screen}>
       <Photo uri={uri} dimmed />
       <View style={styles.status}>
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={colors.accentText} />
         <Text>{label}</Text>
       </View>
       <Button label="Cancel" variant="quiet" onPress={onCancel} />

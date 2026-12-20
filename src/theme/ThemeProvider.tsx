@@ -11,28 +11,32 @@ import {
 } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
-import { palettes, type ColorScheme } from './colors';
-import { readPreference, writePreference } from './preference';
-import type { Colors, ThemePreference } from './types';
+import { paletteFor, type ColorScheme } from './colors';
+import { readAccentTheme, readPreference, writeAccentTheme, writePreference } from './preference';
+import type { AccentTheme, Colors, ThemePreference } from './types';
 
 export type Theme = {
   colors: Colors;
   scheme: ColorScheme;
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
+  /** The colour theme: background tint and accent, in both schemes. */
+  accentTheme: AccentTheme;
+  setAccentTheme: (theme: AccentTheme) => void;
 };
 
 const ThemeContext = createContext<Theme | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState(readPreference);
+  const [accentTheme, setAccentThemeState] = useState(readAccentTheme);
 
   // While we force a scheme, this hook reports the forced one and not the iPhone's, so it only
   // counts in 'system' mode. After a reset to 'auto' it may be stale for a moment; the native
   // change event then corrects it.
   const reported = useColorScheme();
   const scheme: ColorScheme = preference === 'system' ? (reported ?? 'dark') : preference;
-  const colors = palettes[scheme];
+  const colors = paletteFor(accentTheme, scheme);
 
   // Keeps alerts, share sheets and keyboards in step. 'auto' removes the override.
   useLayoutEffect(() => {
@@ -50,9 +54,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     writePreference(next);
   }, []);
 
+  const setAccentTheme = useCallback((next: AccentTheme) => {
+    setAccentThemeState(next);
+    writeAccentTheme(next);
+  }, []);
+
   const theme = useMemo(
-    () => ({ colors, scheme, preference, setPreference }),
-    [colors, scheme, preference, setPreference],
+    () => ({ colors, scheme, preference, setPreference, accentTheme, setAccentTheme }),
+    [colors, scheme, preference, setPreference, accentTheme, setAccentTheme],
   );
 
   return <ThemeContext value={theme}>{children}</ThemeContext>;

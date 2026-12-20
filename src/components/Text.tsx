@@ -22,7 +22,7 @@ export function Text({ variant = 'body', color = 'text', style, ...rest }: TextP
       accessibilityRole={variant === 'title' || variant === 'heading' ? 'header' : undefined}
       dynamicTypeRamp={ramps[variant]}
       {...rest}
-      style={[typeScale[variant], { color: colors[color] }, style]}
+      style={[typeScale[variant], { color: color === 'accent' ? colors.accentText : colors[color] }, style]}
     />
   );
 }

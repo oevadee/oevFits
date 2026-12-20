@@ -138,7 +138,7 @@ export function OnboardingScreen() {
                 style={({ pressed }) => [
                   styles.card,
                   { backgroundColor: colors.surface, opacity: pressed ? 0.6 : 1 },
-                  occasions === answer && { borderColor: colors.accent, borderWidth: 2 },
+                  occasions === answer && { borderColor: colors.accentText, borderWidth: 2 },
                 ]}
               >
                 <Text variant="heading">{answer ? 'Yes' : 'No'}</Text>

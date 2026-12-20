@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { Appearance } from 'react-native';
 
-import { palettes } from './colors';
+import { paletteFor } from './colors';
 import { ThemeProvider, useTheme } from './ThemeProvider';
 
 const mockStore = new Map<string, string>();
@@ -26,14 +26,14 @@ beforeEach(() => {
 test('starts dark, even when the iPhone is light', async () => {
   const { result } = await mount();
   expect(result.current.preference).toBe('dark');
-  expect(result.current.colors).toBe(palettes.dark);
+  expect(result.current.colors).toBe(paletteFor('ultraviolet', 'dark'));
   expect(setColorScheme).toHaveBeenLastCalledWith('dark');
 });
 
 test('remembers the choice after a restart', async () => {
   const first = await mount();
   await act(async () => first.result.current.setPreference('light'));
-  expect(first.result.current.colors).toBe(palettes.light);
+  expect(first.result.current.colors).toBe(paletteFor('ultraviolet', 'light'));
   await first.unmount();
 
   const second = await mount();
@@ -52,4 +52,28 @@ test('falls back to dark when the stored value is unknown', async () => {
   mockStore.set('theme.preference', 'sepia');
   const { result } = await mount();
   expect(result.current.preference).toBe('dark');
+});
+
+test('starts on Ultraviolet, the logo colour', async () => {
+  const { result } = await mount();
+  expect(result.current.accentTheme).toBe('ultraviolet');
+});
+
+test('remembers the colour theme after a restart, in both schemes', async () => {
+  const first = await mount();
+  await act(async () => first.result.current.setAccentTheme('hotPink'));
+  expect(first.result.current.colors).toBe(paletteFor('hotPink', 'dark'));
+  await act(async () => first.result.current.setPreference('light'));
+  expect(first.result.current.colors).toBe(paletteFor('hotPink', 'light'));
+  await first.unmount();
+
+  const second = await mount();
+  expect(second.result.current.accentTheme).toBe('hotPink');
+  expect(second.result.current.colors).toBe(paletteFor('hotPink', 'light'));
+});
+
+test('falls back to Ultraviolet when the stored theme is unknown', async () => {
+  mockStore.set('theme.accent', 'toString');
+  const { result } = await mount();
+  expect(result.current.accentTheme).toBe('ultraviolet');
 });

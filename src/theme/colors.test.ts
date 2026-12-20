@@ -1,4 +1,4 @@
-import { palettes } from './colors';
+import { accentThemeIds, paletteFor, palettes } from './colors';
 import type { Colors } from './types';
 
 function luminance(hex: string): number {
@@ -19,8 +19,8 @@ const pairs: [keyof Colors, keyof Colors][] = [
   ['text', 'surface'],
   ['textMuted', 'background'],
   ['textMuted', 'surface'],
-  ['accent', 'background'],
-  ['accent', 'surface'],
+  ['accentText', 'background'],
+  ['accentText', 'surface'],
   ['danger', 'background'],
   ['danger', 'surface'],
   ['onAccent', 'accent'],
@@ -30,7 +30,21 @@ test('contrast helper matches the known black on white ratio', () => {
   expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21);
 });
 
-describe.each(['dark', 'light'] as const)('%s palette', (scheme) => {
+const schemes = ['dark', 'light'] as const;
+const themed = accentThemeIds.flatMap((id) => schemes.map((scheme) => [id, scheme] as const));
+
+describe.each(themed)('%s %s theme', (id, scheme) => {
+  test.each(pairs)('%s on %s is at least 4.5:1', (foreground, background) => {
+    const colors = paletteFor(id, scheme);
+    expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('keeps the neutral garment tile', () => {
+    expect(paletteFor(id, scheme).garmentTile).toBe(palettes[scheme].garmentTile);
+  });
+});
+
+describe.each(schemes)('%s camera palette', (scheme) => {
   test.each(pairs)('%s on %s is at least 4.5:1', (foreground, background) => {
     const colors = palettes[scheme];
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);

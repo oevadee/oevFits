@@ -1,6 +1,7 @@
 import { readKv, writeKv } from '@/db/kv';
 
-import type { ThemePreference } from './types';
+import { accentThemes, DEFAULT_ACCENT_THEME } from './colors';
+import type { AccentTheme, ThemePreference } from './types';
 
 const KEY = 'theme.preference';
 const WHAT = 'the theme preference';
@@ -14,4 +15,16 @@ export function readPreference(): ThemePreference {
 
 export function writePreference(preference: ThemePreference): void {
   writeKv(KEY, preference, WHAT);
+}
+
+const ACCENT_KEY = 'theme.accent';
+const ACCENT_WHAT = 'the colour theme';
+
+export function readAccentTheme(): AccentTheme {
+  const value = readKv(ACCENT_KEY, ACCENT_WHAT);
+  return value !== null && Object.hasOwn(accentThemes, value) ? (value as AccentTheme) : DEFAULT_ACCENT_THEME;
+}
+
+export function writeAccentTheme(theme: AccentTheme): void {
+  writeKv(ACCENT_KEY, theme, ACCENT_WHAT);
 }

@@ -108,7 +108,7 @@ function ReminderRow({ label, about, reminder, blocked, onToggle, onTime }: RowP
             value={at(reminder)}
             onValueChange={(_, date) => onTime(date.getHours(), date.getMinutes())}
             themeVariant={scheme}
-            accentColor={colors.accent}
+            accentColor={colors.accentText}
           />
         </View>
       ) : null}

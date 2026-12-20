@@ -29,7 +29,7 @@ export function EditScreen() {
       />
       <Screen>
         {loading ? (
-          <ActivityIndicator color={colors.accent} accessibilityLabel="Loading" />
+          <ActivityIndicator color={colors.accentText} accessibilityLabel="Loading" />
         ) : (
           <EmptyState
             title={error ? 'This garment could not be loaded' : 'This garment is gone'}

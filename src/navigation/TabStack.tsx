@@ -44,7 +44,7 @@ function SettingsButton() {
       onPress={() => router.push('/settings')}
       style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
     >
-      <Image source="sf:gearshape" tintColor={colors.accent} style={styles.icon} />
+      <Image source="sf:gearshape" tintColor={colors.accentText} style={styles.icon} />
       {attention ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
     </Pressable>
   );

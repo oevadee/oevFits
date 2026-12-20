@@ -22,7 +22,7 @@ export default function TabsLayout() {
   if (needsOnboarding({ sync, chosen, garments })) return <Redirect href="/onboarding" />;
   return (
     // From iOS 26 the system draws the bar itself and ignores the two backgrounds.
-    <NativeTabs tintColor={colors.accent} backgroundColor={colors.background} shadowColor={colors.line}>
+    <NativeTabs tintColor={colors.accentText} backgroundColor={colors.background} shadowColor={colors.line}>
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} />
