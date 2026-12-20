@@ -7,7 +7,7 @@ import TabsLayout from '@/app/(tabs)/_layout';
 import TodayLayout from '@/app/(tabs)/(today)/_layout';
 import WardrobeLayout from '@/app/(tabs)/wardrobe/_layout';
 import Wardrobe from '@/app/(tabs)/wardrobe/index';
-import Account from '@/app/account';
+import Profile from '@/app/profile';
 import Settings from '@/app/settings';
 import SignIn from '@/app/sign-in';
 import Onboarding from '@/app/onboarding';
@@ -55,7 +55,7 @@ const routes = {
   '(tabs)/history/_layout': Empty, '(tabs)/history/index': Empty,
   '(tabs)/wardrobe/_layout': WardrobeLayout, '(tabs)/wardrobe/index': Wardrobe,
   add: Empty, 'edit/[id]': Empty, 'garment/[id]': Empty, 'rate/[date]': Empty, 'day/[date]': Empty, weather: Empty,
-  settings: Settings, account: Account, 'sign-in': SignIn, lock: () => null, welcome: Welcome, onboarding: Onboarding,
+  settings: Settings, profile: Profile, 'sign-in': SignIn, lock: () => null, welcome: Welcome, onboarding: Onboarding,
 };
 
 beforeEach(() => {
@@ -83,21 +83,31 @@ it('starts syncing once, when the app opens', async () => {
   expect(sync.startSync).toHaveBeenCalledTimes(1);
 });
 
-it('signs in from Settings and comes back to it', async () => {
+it('opens Settings from the profile, signs in there and comes back to it', async () => {
   const user = await start();
   // Every tab has the button; the wardrobe comes last and is the one on screen.
-  await user.press((await screen.findAllByRole('button', { name: 'Settings' })).at(-1)!);
+  await user.press((await screen.findAllByRole('button', { name: 'Profile' })).at(-1)!);
+  expect(screen).toHavePathname('/profile');
+  await press(user, 'Settings');
+  expect(screen).toHavePathname('/settings');
   await press(user, 'Sign in');
   expect(screen).toHavePathname('/sign-in');
   await fillIn(user);
   await press(user, 'Sign in');
   expect(screen).toHavePathname('/settings');
   expect(await screen.findByText(OWNER.email)).toBeTruthy();
-  // Signed in, the account page holds the sign-out.
-  expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
-  await user.press(screen.getByRole('button', { name: new RegExp(`^Account, ${OWNER.email.replace(/[.]/g, '\\.')}`) }));
-  expect(screen).toHavePathname('/account');
   expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy();
+});
+
+it('signs in from the profile and comes back to it', async () => {
+  const user = await start();
+  await user.press((await screen.findAllByRole('button', { name: 'Profile' })).at(-1)!);
+  await press(user, 'Sign in');
+  await fillIn(user);
+  await press(user, 'Sign in');
+  expect(screen).toHavePathname('/profile');
+  expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
 });
 
 it('signs in from the empty wardrobe and waits for the clothes there', async () => {
@@ -119,12 +129,12 @@ it('forgets the password when the sign-in is closed', async () => {
   expect((await screen.findByLabelText('Password')).props.value).toBe('');
 });
 
-it('marks the gear only when the cloud needs the owner', async () => {
+it('marks the profile button only when the cloud needs the owner', async () => {
   await start();
   await act(async () => setSync({ email: OWNER.email, problem: 'offline' }));
-  expect(screen.queryByRole('button', { name: 'Settings, cloud sync needs you' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Profile, cloud sync needs you' })).toBeNull();
   await act(async () => setSync({ problem: 'refused' }));
-  expect(screen.getAllByRole('button', { name: 'Settings, cloud sync needs you' }).length).toBeGreaterThan(0);
+  expect(screen.getAllByRole('button', { name: 'Profile, cloud sync needs you' }).length).toBeGreaterThan(0);
 });
 
 it('asks to sign in before anything else, and opens the app after', async () => {
