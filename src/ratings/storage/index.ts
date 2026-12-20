@@ -1,4 +1,4 @@
-export { useUnrated, useWornDay, useWornDays } from './hooks';
+export { useMonthDays, useUnrated, useWornDay, useWornDays } from './hooks';
 export {
   deleteRating,
   getUnrated,

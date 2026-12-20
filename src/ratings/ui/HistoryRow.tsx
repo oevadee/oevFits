@@ -2,14 +2,16 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
-import { spacing } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import type { Garment } from '@/wardrobe/types';
 import { describeFeels } from '@/weather';
 
 import type { WornDay } from '../types';
 import { dateInWords } from './dates';
+import { scoreOf } from './month';
 import { outfitInWords, OutfitPreview } from './OutfitPreview';
-import { ratingParts, spokenRating } from './words';
+import { ScoreRing } from './ScoreRing';
+import { SCALES, spokenRating, warmthLabel } from './words';
 
 type Props = {
   day: WornDay;
@@ -18,7 +20,9 @@ type Props = {
   onOpen: (date: string) => void;
 };
 
+/** One worn day as a card: the outfit, the day, its scores as chips and a ring for the whole. */
 export const HistoryRow = memo(function HistoryRow({ day, garments, today, onOpen }: Props) {
+  const { colors } = useTheme();
   const { date, weather, rating } = day;
   const title = dateInWords(date, today);
   const spoken = [
@@ -27,44 +31,69 @@ export const HistoryRow = memo(function HistoryRow({ day, garments, today, onOpe
     rating ? spokenRating(rating) : 'Not rated',
     outfitInWords(garments),
   ];
+  const chip = { backgroundColor: colors.background };
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={spoken.filter(Boolean).join('. ')}
       accessibilityHint="Opens this day"
       onPress={() => onOpen(date)}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.card, { backgroundColor: colors.surface }, pressed && styles.pressed]}
     >
-      <OutfitPreview garments={garments} width={88} height={104} />
+      <OutfitPreview garments={garments} width={76} height={88} />
       <View style={styles.words}>
-        <Text style={styles.title}>{title}</Text>
-        {weather ? (
-          <Text variant="caption" color="textMuted">
-            {describeFeels(weather)}
-          </Text>
-        ) : null}
+        <Text numberOfLines={1}>
+          <Text style={styles.title}>{title}</Text>
+          {weather ? <Text variant="caption" color="textMuted">{`  ${describeFeels(weather)}`}</Text> : null}
+        </Text>
         {garments.length === 0 ? (
           <Text variant="caption" color="textMuted">
             These clothes were deleted
           </Text>
         ) : null}
-        <Text variant="caption" color={rating ? 'text' : 'textMuted'}>
-          {rating ? ratingParts(rating).join(' \u00B7 ') : 'Not rated'}
-        </Text>
+        <View style={styles.chips}>
+          {rating ? (
+            <>
+              {SCALES.map(({ key, label }) => (
+                <Text key={key} variant="caption" style={[styles.chip, chip]}>
+                  {`${label} ${rating[key]}`}
+                </Text>
+              ))}
+              <Text variant="caption" color="accent" style={[styles.chip, { backgroundColor: colors.accentSoft }]}>
+                {warmthLabel(rating.warmth)}
+              </Text>
+            </>
+          ) : (
+            <Text variant="caption" color="textMuted" style={[styles.chip, chip]}>
+              Not rated
+            </Text>
+          )}
+        </View>
       </View>
+      {rating ? <ScoreRing score={scoreOf(rating)} /> : null}
     </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  row: {
+  card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    gap: spacing.sm + 4,
+    marginHorizontal: spacing.md,
+    padding: spacing.sm,
+    paddingRight: spacing.md - 2,
+    borderRadius: radius.lg,
   },
-  words: { flex: 1, gap: spacing.xs },
-  title: { fontWeight: '600' },
+  words: { flex: 1, gap: spacing.xs + 2 },
+  title: { fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  chip: {
+    fontWeight: '700',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    overflow: 'hidden',
+  },
   pressed: { opacity: 0.6 },
 });

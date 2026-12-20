@@ -1,13 +1,17 @@
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen } from '@/components';
-import { useWornDays } from '@/ratings/storage';
-import { spacing, useTheme } from '@/theme';
+import { Button, EmptyState, Screen, Text } from '@/components';
+import { useMonthDays, useWornDays } from '@/ratings/storage';
+import { radius, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
 
+import type { WornDay } from '../types';
 import { HistoryRow } from './HistoryRow';
+import { MonthCalendar } from './MonthCalendar';
+import { addMonths, monthOf, scoreText, statsOf, streakOf } from './month';
 import { useGarmentsOf } from './useGarmentsOf';
 
 export function HistoryScreen() {
@@ -52,6 +56,8 @@ export function HistoryScreen() {
       windowSize={7}
       onEndReachedThreshold={1}
       onEndReached={loadMore}
+      ListHeaderComponent={<Overview days={days} today={today} onOpen={open} />}
+      ItemSeparatorComponent={Gap}
       ListFooterComponent={
         error ? <Button label="Load earlier days" variant="quiet" onPress={retry} /> : undefined
       }
@@ -61,7 +67,73 @@ export function HistoryScreen() {
   );
 }
 
+const Gap = () => <View style={styles.gap} />;
+
+/** Above the list: the month in numbers, its calendar, then the heading of the list. */
+function Overview({ days, today, onOpen }: { days: readonly WornDay[]; today: string; onOpen: (date: string) => void }) {
+  const [month, setMonth] = useState(() => monthOf(today));
+  const shown = useMonthDays(month);
+  const inMonth = useMemo(() => shown.days.filter(({ date }) => date.startsWith(month)), [shown.days, month]);
+  const stats = statsOf(inMonth);
+  // The streak runs up to today, whatever month is on screen.
+  const streak = streakOf(days, today);
+  const current = month >= monthOf(today);
+  return (
+    <View style={styles.overview}>
+      <View style={styles.stats}>
+        <Stat value={String(stats.worn)} label={current ? 'fits this month' : 'fits that month'} />
+        <Stat value={stats.average === null ? '\u2013' : scoreText(stats.average)} label="average score" spoken={stats.average === null ? 'no average score yet' : undefined} />
+        <Stat value={String(streak)} label={streak === 1 ? 'day streak' : 'days streak'} strong icon={streak > 0 ? 'flame' : undefined} />
+      </View>
+      <MonthCalendar
+        month={month}
+        days={inMonth}
+        today={today}
+        onOpen={onOpen}
+        onMonth={(step) => setMonth((now) => addMonths(now, step))}
+        canGoNext={!current}
+      />
+      <Text variant="heading" style={styles.recent}>
+        Recent
+      </Text>
+    </View>
+  );
+}
+
+function Stat({ value, label, spoken, strong = false, icon }: {
+  value: string; label: string; spoken?: string; strong?: boolean; icon?: string;
+}) {
+  const { colors } = useTheme();
+  const ink = strong ? 'onAccent' : 'text';
+  return (
+    <View
+      accessible
+      accessibilityLabel={spoken ?? `${value} ${label}`}
+      style={[styles.stat, { backgroundColor: strong ? colors.accent : colors.surface }]}
+    >
+      <View style={styles.statTop}>
+        <Text color={ink} style={styles.statValue} maxFontSizeMultiplier={1.4}>
+          {value}
+        </Text>
+        {icon ? <Image source={`sf:${icon}`} tintColor={colors[ink]} style={styles.statIcon} /> : null}
+      </View>
+      <Text variant="caption" color={strong ? 'onAccent' : 'textMuted'} style={styles.statLabel} maxFontSizeMultiplier={1.4}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  list: { paddingVertical: spacing.sm },
+  list: { paddingTop: spacing.sm, paddingBottom: spacing.lg },
+  gap: { height: spacing.sm + 2 },
+  overview: { paddingHorizontal: spacing.md, gap: spacing.sm + 4, paddingBottom: spacing.sm + 2 },
+  stats: { flexDirection: 'row', gap: spacing.sm + 2 },
+  stat: { flex: 1, borderRadius: radius.lg, padding: spacing.sm + 4, gap: spacing.xs, justifyContent: 'space-between' },
+  statTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  statValue: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
+  statIcon: { width: 18, height: 20 },
+  statLabel: { fontWeight: '600' },
+  recent: { fontWeight: '800', marginTop: spacing.sm },
 });
