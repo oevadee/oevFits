@@ -6,7 +6,7 @@ import { minTouch, radius, useTheme } from '@/theme';
 
 import { useUnseen } from '../activity/store';
 
-/** The heart at the top of Friends, left of the gear. A dot when something is new. */
+/** The heart at the top of Friends, left of the profile button. A dot when something is new. */
 export function ActivityButton() {
   const { colors } = useTheme();
   const router = useRouter();

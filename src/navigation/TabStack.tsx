@@ -3,8 +3,11 @@ import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useDisplayName } from '@/profile/name';
+import { useMyAccount } from '@/social/friends/store';
+import { Avatar } from '@/social/ui/Avatar';
 import { useSyncStatus } from '@/sync';
-import { needsOwner } from '@/sync/ui/words';
+import { needsOwner, needsSignIn } from '@/sync/ui/words';
 import { minTouch, radius, useTheme } from '@/theme';
 
 import { useHeaderOptions } from './headerOptions';
@@ -21,10 +24,10 @@ export function TabStack({ title, extra }: { title: string; extra?: () => ReactN
             extra ? (
               <View style={styles.buttons}>
                 {extra()}
-                <SettingsButton />
+                <ProfileButton />
               </View>
             ) : (
-              <SettingsButton />
+              <ProfileButton />
             ),
         }}
       />
@@ -32,19 +35,28 @@ export function TabStack({ title, extra }: { title: string; extra?: () => ReactN
   );
 }
 
-function SettingsButton() {
+/** Opens the profile, where Settings lives. Shows the owner's picture once there is an account. */
+function ProfileButton() {
   const { colors } = useTheme();
   const router = useRouter();
-  const attention = needsOwner(useSyncStatus(), Date.now());
+  const status = useSyncStatus();
+  const signedIn = status.configured && !needsSignIn(status);
+  const account = useMyAccount();
+  const displayName = useDisplayName();
+  const attention = needsOwner(status, Date.now());
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={attention ? 'Settings, cloud sync needs you' : 'Settings'}
+      accessibilityLabel={attention ? 'Profile, cloud sync needs you' : 'Profile'}
       accessibilityState={{ disabled: false }}
-      onPress={() => router.push('/settings')}
+      onPress={() => router.push('/profile')}
       style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}
     >
-      <Image source="sf:gearshape" tintColor={colors.accentText} style={styles.icon} />
+      {signedIn && account ? (
+        <Avatar person={{ ...account, displayName: displayName || account.displayName }} size={28} />
+      ) : (
+        <Image source="sf:person.crop.circle" tintColor={colors.accentText} style={styles.icon} />
+      )}
       {attention ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
     </Pressable>
   );
@@ -59,6 +71,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-  dot: { position: 'absolute', top: 8, right: 8, width: 8, height: 8, borderRadius: radius.full },
+  dot: { position: 'absolute', top: 6, right: 6, width: 8, height: 8, borderRadius: radius.full },
   icon: { width: 24, height: 24 },
 });

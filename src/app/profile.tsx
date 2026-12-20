@@ -1,5 +1,7 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { ActionSheetIOS, StyleSheet, View } from 'react-native';
+import { ActionSheetIOS, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components';
 import { useDisplayName } from '@/profile/name';
@@ -10,28 +12,57 @@ import { Avatar } from '@/social/ui/Avatar';
 import { UsernameForm } from '@/social/ui/UsernameForm';
 import { UsernameSection } from '@/social/ui/UsernameSection';
 import { useSyncStatus } from '@/sync';
-import { SyncSection } from '@/sync/ui/SyncSection';
-import { needsSignIn } from '@/sync/ui/words';
-import { spacing } from '@/theme';
+import { needsOwner, needsSignIn } from '@/sync/ui/words';
+import { minTouch, radius, spacing, useTheme } from '@/theme';
 
-/** The owner's account: profile picture, username, and the cloud sign-in. */
-export default function Account() {
+/** The owner's profile: picture and username, and the way into Settings, where everything else lives. */
+export default function ProfileScreen() {
   const status = useSyncStatus();
-  if (!status.configured || needsSignIn(status)) {
-    return (
-      <Screen scroll style={styles.content}>
-        <SyncSection />
-      </Screen>
-    );
-  }
+  const signedIn = status.configured && !needsSignIn(status);
   return (
     <Screen scroll style={styles.content}>
-      <Profile />
-      <Section title="Username">
-        <UsernameSection />
-      </Section>
-      <SyncSection />
+      {signedIn ? (
+        <>
+          <Profile />
+          <Section title="Username">
+            <UsernameSection />
+          </Section>
+        </>
+      ) : status.configured ? (
+        <SignedOut />
+      ) : null}
+      <SettingsRow />
     </Screen>
+  );
+}
+
+function SignedOut() {
+  const router = useRouter();
+  return (
+    <Section title="Your profile">
+      <Text color="textMuted">Sign in to pick a username and a picture that friends see.</Text>
+      <Button label="Sign in" variant="secondary" onPress={() => router.navigate('/sign-in')} />
+    </Section>
+  );
+}
+
+/** Settings holds everything else: theme, Today, categories, sync, backup. */
+function SettingsRow() {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const attention = needsOwner(useSyncStatus(), Date.now());
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={attention ? 'Settings, cloud sync needs you' : 'Settings'}
+      onPress={() => router.push('/settings')}
+      style={({ pressed }) => [styles.row, { backgroundColor: colors.surface }, pressed && styles.pressed]}
+    >
+      <Image source="sf:gearshape" tintColor={colors.accentText} style={styles.rowIcon} />
+      <Text style={[styles.grow, styles.bold]}>Settings</Text>
+      {attention ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
+      <Image source="sf:chevron.right" tintColor={colors.textMuted} style={styles.chevron} />
+    </Pressable>
   );
 }
 
@@ -119,4 +150,18 @@ const styles = StyleSheet.create({
   profile: { alignItems: 'center', gap: spacing.md },
   names: { alignItems: 'center', gap: spacing.xs },
   buttons: { alignSelf: 'stretch', gap: spacing.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: minTouch,
+    padding: spacing.md,
+    borderRadius: radius.md,
+  },
+  pressed: { opacity: 0.6 },
+  rowIcon: { width: 22, height: 22 },
+  grow: { flex: 1 },
+  bold: { fontWeight: '600' },
+  dot: { width: 8, height: 8, borderRadius: radius.full },
+  chevron: { width: 14, height: 14 },
 });
