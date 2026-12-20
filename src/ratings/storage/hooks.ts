@@ -5,7 +5,7 @@ import { subscribeOutfits } from '@/outfits/storage/store';
 import { subscribe as subscribeGarments } from '@/wardrobe/storage/store';
 
 import type { WornDay } from '../types';
-import { getUnrated, getWornDay, listWornDays, listWornDaysWith, subscribeRatings } from './store';
+import { countWornDays, getUnrated, getWornDay, listWornDays, listWornDaysWith, subscribeRatings } from './store';
 
 /** A worn day changes with its rating, with what was chosen, and when a garment is deleted. */
 function subscribe(listener: () => void): () => void {
@@ -27,6 +27,13 @@ export const useWornDay = (date: string): DayState => useDay(getWornDay, date);
 export const useUnrated = (today: string): DayState => useDay(getUnrated, today);
 
 const NO_DAYS: WornDay[] = [];
+
+/** How many days had an outfit, ever. Null while loading or when it could not be read. */
+export function useWornCount(): number | null {
+  const { data, loading, error } = useLive<number | null>(subscribe, loadCount, '', null);
+  return loading || error ? null : data;
+}
+const loadCount = (): Promise<number | null> => countWornDays();
 
 /** The days a garment was worn, newest first. */
 export function useWearsOf(garmentId: string): { days: WornDay[]; loading: boolean; error: string | null } {

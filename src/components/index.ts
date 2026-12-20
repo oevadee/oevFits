@@ -5,6 +5,7 @@ export { CutoutImage, type CutoutImageProps } from './CutoutImage';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Screen, type ScreenProps } from './Screen';
+export { SettingsCard } from './SettingsCard';
 export { Segmented, type SegmentedProps } from './Segmented';
 export { Text, type TextProps } from './Text';
 export { StepHeader } from './StepHeader';

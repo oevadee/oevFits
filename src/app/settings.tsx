@@ -1,79 +1,51 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Screen, Segmented, Text } from '@/components';
+import { Screen, SettingsCard, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
 import { RemindersSection } from '@/reminders/RemindersSection';
 import { SyncSection } from '@/sync/ui/SyncSection';
 import { TasteSection } from '@/taste/TasteSection';
-import { spacing, useTheme, type ThemePreference } from '@/theme';
-import { AccentThemePicker } from '@/theme/AccentThemePicker';
+import { spacing, useTheme } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
-const themeOptions: readonly { value: ThemePreference; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'Match iPhone' },
-];
-
 export default function Settings() {
-  const { preference, setPreference } = useTheme();
-
   return (
     <Screen scroll style={styles.content}>
-      <Section title="Theme">
-        <Segmented
-          label="Theme"
-          options={themeOptions}
-          value={preference}
-          onChange={setPreference}
-        />
-        <AccentThemePicker />
-      </Section>
-
-      <Section title="Today">
+      <SettingsCard title="Today" icon="sun.max">
         <TodaySettings />
-      </Section>
+      </SettingsCard>
 
-      <Section title="Categories">
+      <SettingsCard title="Categories" icon="square.grid.2x2">
         <CategoriesSection />
-      </Section>
+      </SettingsCard>
 
-      <Section title="Occasions">
+      <SettingsCard title="Occasions" icon="tag">
         <OccasionsSection />
-      </Section>
+      </SettingsCard>
 
-      <Section title="Your taste">
+      <SettingsCard title="Your taste" icon="sparkles">
         <TasteSection />
-      </Section>
+      </SettingsCard>
 
       <SyncSection />
 
-      <Section title="Reminders">
+      <SettingsCard title="Reminders" icon="bell">
         <RemindersSection />
-      </Section>
+      </SettingsCard>
 
-      <Section title="Backup">
+      <SettingsCard title="Backup" icon="externaldrive">
         <BackupSection />
-      </Section>
+      </SettingsCard>
 
-      <Section title="Data check">
+      <SettingsCard title="Data check" icon="checkmark.seal">
         <DataCheck />
-      </Section>
+      </SettingsCard>
     </Screen>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
   );
 }
 
@@ -121,8 +93,7 @@ function Row({ label, value, alert = false }: { label: string; value: string; al
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.xl },
-  section: { gap: spacing.md },
+  content: { gap: spacing.lg },
   rows: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md },
   rowLabel: { flex: 1 },

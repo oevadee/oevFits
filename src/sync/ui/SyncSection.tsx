@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, SettingsCard, Text } from '@/components';
 import { spacing } from '@/theme';
 
 import { deleteAccount, signOut, syncNow, useSyncStatus, type DeleteResult } from '..';
@@ -13,10 +13,9 @@ export function SyncSection() {
   const status = useSyncStatus();
   if (!status.configured) return null;
   return (
-    <View style={styles.section}>
-      <Text variant="heading">Cloud sync</Text>
+    <SettingsCard title="Cloud sync" icon="icloud">
       {needsSignIn(status) ? <SignedOut expired={status.problem === 'signed-out'} /> : <SignedIn />}
-    </View>
+    </SettingsCard>
   );
 }
 
@@ -136,6 +135,5 @@ function useNow() {
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
   status: { gap: spacing.xs },
 });
