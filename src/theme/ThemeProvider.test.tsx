@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
+import * as icons from 'expo-alternate-app-icons';
 import { Appearance } from 'react-native';
 
 import { paletteFor } from './colors';
@@ -76,4 +77,18 @@ test('falls back to Ultraviolet when the stored theme is unknown', async () => {
   mockStore.set('theme.accent', 'toString');
   const { result } = await mount();
   expect(result.current.accentTheme).toBe('ultraviolet');
+});
+
+test('the home screen icon follows the colour theme', async () => {
+  await icons.setAlternateAppIcon(null);
+  jest.mocked(icons.setAlternateAppIcon).mockClear();
+
+  const { result } = await mount();
+  expect(icons.setAlternateAppIcon).not.toHaveBeenCalled();
+
+  await act(async () => result.current.setAccentTheme('hotPink'));
+  expect(icons.getAppIconName()).toBe('HotPink');
+
+  await act(async () => result.current.setAccentTheme('ultraviolet'));
+  expect(icons.getAppIconName()).toBeNull();
 });
