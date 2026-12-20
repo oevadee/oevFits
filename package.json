@@ -9,10 +9,11 @@
     "ios": "node scripts/prune-stale-modules.mjs && expo run:ios --device",
     "ios:release": "node scripts/prune-stale-modules.mjs && expo prebuild --platform ios --clean && expo run:ios --configuration Release --device",
     "prebuild": "node scripts/prune-stale-modules.mjs && expo prebuild --platform ios --clean",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && pnpm --filter oevfits-admin typecheck",
     "test": "jest",
     "prepare": "husky",
-    "postinstall": "node scripts/prune-stale-modules.mjs"
+    "postinstall": "node scripts/prune-stale-modules.mjs",
+    "admin": "pnpm --filter oevfits-admin dev"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",
@@ -76,7 +77,8 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/ios/"
+      "/ios/",
+      "/admin/"
     ]
   }
 }
