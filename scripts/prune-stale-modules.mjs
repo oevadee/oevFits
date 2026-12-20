@@ -3,7 +3,7 @@
 // and pnpm's hoisted linker leaves those folders alone, so an old npm copy
 // can shadow the version in pnpm-lock.yaml. pnpm records every folder it
 // placed in node_modules/.modules.yaml; anything else is a leftover.
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const root = process.cwd();
@@ -37,6 +37,8 @@ function walk(modulesDir) {
   }
 }
 function visit(pkgDir) {
+  // Workspace packages, such as admin/, are links that pnpm makes: leave them be.
+  if (lstatSync(pkgDir).isSymbolicLink()) return;
   if (!statSync(pkgDir).isDirectory()) return;
   const rel = relative(root, pkgDir);
   if (!placed.has(rel)) {

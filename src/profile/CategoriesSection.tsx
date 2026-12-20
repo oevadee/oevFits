@@ -2,6 +2,7 @@ import { Text } from '@/components';
 
 import { toggleCategory } from './categories';
 import { CategoryToggles } from './CategoryToggles';
+import { SuggestCategory } from './requests/SuggestCategory';
 import { useEnabledCategories, useOwnedCounts } from './useCategories';
 
 /** Settings > Categories. */
@@ -16,6 +17,7 @@ export function CategoriesSection() {
         owned={owned}
         onToggle={(category, on) => toggleCategory(category, on, owned.keys())}
       />
+      <SuggestCategory />
     </>
   );
 }
