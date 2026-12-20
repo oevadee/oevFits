@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
+import { syncAppIcon } from './appIcon';
 import { paletteFor, type ColorScheme } from './colors';
 import { readAccentTheme, readPreference, writeAccentTheme, writePreference } from './preference';
 import type { AccentTheme, Colors, ThemePreference } from './types';
@@ -48,6 +49,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       console.warn('Could not set the root background', error);
     });
   }, [colors.background]);
+
+  // The home screen icon follows the colour theme. Also fixes an icon left behind by an older build.
+  useEffect(() => {
+    void syncAppIcon(accentTheme);
+  }, [accentTheme]);
 
   const setPreference = useCallback((next: ThemePreference) => {
     setPreferenceState(next);
