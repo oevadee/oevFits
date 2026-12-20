@@ -44,7 +44,7 @@ function Navigation() {
     return {
       ...base,
       colors: {
-        primary: colors.accent,
+        primary: colors.accentText,
         background: colors.background,
         card: colors.background,
         text: colors.text,

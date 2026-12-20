@@ -152,7 +152,7 @@ function FilterButton({ open, active, onPress }: { open: boolean; active: number
         { backgroundColor: open ? colors.surface : 'transparent', opacity: pressed ? 0.6 : 1 },
       ]}
     >
-      <Image source="sf:line.3.horizontal.decrease" tintColor={colors.accent} style={styles.icon} />
+      <Image source="sf:line.3.horizontal.decrease" tintColor={colors.accentText} style={styles.icon} />
       {active > 0 ? (
         <Text variant="caption" color="accent" maxFontSizeMultiplier={1.5}>
           {active}

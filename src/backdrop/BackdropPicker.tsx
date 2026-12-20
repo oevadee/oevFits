@@ -32,7 +32,7 @@ export function BackdropPicker() {
             onPress={() => setBackdrop(backdrop.id)}
             style={({ pressed }) => [styles.option, pressed && styles.pressed]}
           >
-            <View style={[styles.ring, { borderColor: checked ? colors.accent : 'transparent' }]}>
+            <View style={[styles.ring, { borderColor: checked ? colors.accentText : 'transparent' }]}>
               <View style={styles.sample}>
                 <BackdropView backdrop={backdrop} />
               </View>

@@ -13,7 +13,7 @@ export function useHeaderOptions() {
     headerStyle: { backgroundColor: colors.background },
     headerTransparent: false,
     headerShadowVisible: false,
-    headerTintColor: colors.accent,
+    headerTintColor: colors.accentText,
     headerTitleStyle: { color: colors.text },
     headerBackButtonDisplayMode: 'minimal',
     contentStyle: { backgroundColor: colors.background },

@@ -16,6 +16,7 @@ import { SyncSection } from '@/sync/ui/SyncSection';
 import { needsOwner, needsSignIn } from '@/sync/ui/words';
 import { TasteSection } from '@/taste/TasteSection';
 import { minTouch, radius, spacing, useTheme, type ThemePreference } from '@/theme';
+import { AccentThemePicker } from '@/theme/AccentThemePicker';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
@@ -42,6 +43,7 @@ export default function Settings() {
           value={preference}
           onChange={setPreference}
         />
+        <AccentThemePicker />
       </Section>
 
       <Section title="Today">

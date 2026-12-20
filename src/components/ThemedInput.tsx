@@ -13,7 +13,7 @@ export function ThemedInput({ style, ...props }: ThemedInputProps) {
   return (
     <TextInput
       keyboardAppearance={scheme}
-      selectionColor={colors.accent}
+      selectionColor={colors.accentText}
       placeholderTextColor={colors.textMuted}
       {...props}
       style={[styles.input, { color: colors.text, backgroundColor: colors.surface }, style]}
