@@ -7,6 +7,8 @@ import { Text } from './Text';
 export type ChipProps = {
   label: string;
   selected?: boolean;
+  /** A small number in a badge after the label, such as how many garments it holds. */
+  count?: number;
   /** Leave out for a plain, non-interactive tag. */
   onPress?: () => void;
   disabled?: boolean;
@@ -17,6 +19,7 @@ export type ChipProps = {
 export function Chip({
   label,
   selected = false,
+  count,
   onPress,
   disabled = false,
   accessibilityLabel = label,
@@ -25,9 +28,20 @@ export function Chip({
   const { colors } = useTheme();
   const backgroundColor = selected ? colors.accent : colors.surface;
   const text = (
-    <Text variant="caption" color={selected ? 'onAccent' : 'text'}>
-      {label}
-    </Text>
+    <View style={styles.row}>
+      <Text variant="caption" color={selected ? 'onAccent' : 'text'} style={selected && styles.bold}>
+        {label}
+      </Text>
+      {count === undefined ? null : (
+        <Text
+          variant="caption"
+          color={selected ? 'onAccent' : 'textMuted'}
+          style={[styles.count, { backgroundColor: selected ? colors.background + '26' : colors.line }]}
+        >
+          {count}
+        </Text>
+      )}
+    </View>
   );
 
   if (!onPress) {
@@ -69,4 +83,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
   },
   pressable: { minHeight: minTouch },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2 },
+  bold: { fontWeight: '700' },
+  count: {
+    minWidth: 24, textAlign: 'center', fontWeight: '700', fontSize: 12,
+    paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.full, overflow: 'hidden',
+  },
 });

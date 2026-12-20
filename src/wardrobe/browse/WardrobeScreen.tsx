@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
+import { Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { useLocks } from '@/outfits/lock/store';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
-import { spacing, useTheme } from '@/theme';
+import { minTouch, radius, spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
 import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
@@ -15,6 +17,7 @@ import { activeFilters, NO_FILTER, toParams, toQuery, type WardrobeFilter } from
 import { FilterBar } from './FilterBar';
 import { GarmentCell } from './GarmentCell';
 import { rememberList } from './lastList';
+import { searchGarments } from './search';
 
 const GAP = spacing.sm;
 
@@ -42,7 +45,11 @@ export function WardrobeScreen() {
     // With occasions off there is no way to see or clear that filter.
     return occasionsOn ? shown : { ...shown, occasion: null };
   }, [chosen, categoryGone, occasionsOn]);
-  const { garments, loading, error } = useGarments(toQuery(filter));
+  const { garments: filtered, loading, error } = useGarments(toQuery(filter));
+  const [typed, setTyped] = useState('');
+  const garments = useMemo(() => searchGarments(filtered, typed), [filtered, typed]);
+  const locks = useLocks();
+  const locked = useMemo(() => new Set(locks.map(({ id }) => id)), [locks]);
   const counts = useCategoryCounts({
     seasons: filter.seasons, statuses: filter.statuses, occasion: filter.occasion ?? undefined,
   });
@@ -60,8 +67,10 @@ export function WardrobeScreen() {
     [filter, garments, loading, router],
   );
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<Garment>) => <GarmentCell garment={item} width={cellWidth} onPress={open} />,
-    [cellWidth, open],
+    ({ item }: ListRenderItemInfo<Garment>) => (
+      <GarmentCell garment={item} width={cellWidth} onPress={open} locked={locked.has(item.id)} />
+    ),
+    [cellWidth, open, locked],
   );
   // With more than one column, `index` counts rows.
   const getItemLayout = useCallback(
@@ -83,6 +92,15 @@ export function WardrobeScreen() {
     }
     if (failed) return undefined;
     if (noClothes) return <NoClothes />;
+    if (typed.trim() && filtered.length > 0) {
+      return (
+        <EmptyState
+          title="Nothing found"
+          body={`No clothes match \u201C${typed.trim()}\u201D.`}
+          action={{ label: 'Clear search', onPress: () => setTyped('') }}
+        />
+      );
+    }
     if (unfiltered) {
       return (
         <EmptyState
@@ -98,12 +116,26 @@ export function WardrobeScreen() {
         action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER) }}
       />
     );
-  }, [busy, failed, noClothes, unfiltered, colors.textMuted]);
+  }, [busy, failed, noClothes, unfiltered, colors.textMuted, typed, filtered.length]);
 
   return (
     <Screen padded={false}>
       {everything.total > 0 ? (
-        <FilterBar filter={filter} counts={counts} onChange={changeFilter} />
+        <>
+          <View style={styles.search}>
+            <TextField
+              accessibilityLabel="Search your clothes"
+              placeholder="Search your clothes"
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+              autoCorrect={false}
+              value={typed}
+              onChangeText={setTyped}
+              style={styles.searchField}
+            />
+          </View>
+          <FilterBar filter={filter} counts={counts} onChange={changeFilter} />
+        </>
       ) : null}
       {failed ? (
         <Text color="danger" accessibilityRole="alert" style={styles.error}>
@@ -123,18 +155,45 @@ export function WardrobeScreen() {
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
         ListEmptyComponent={empty}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
       />
-      <View style={styles.footer}>
-        <Button label="Add garment" onPress={add} />
-        {noClothes && sync.configured && needsSignIn(sync) ? (
-          <Button
-            label="Already have a wardrobe? Sign in"
-            variant="quiet"
-            onPress={() => router.navigate('/sign-in')}
-          />
-        ) : null}
-      </View>
+      {noClothes ? (
+        <View style={styles.footer}>
+          <Button label="Add garment" onPress={add} />
+          {sync.configured && needsSignIn(sync) ? (
+            <Button
+              label="Already have a wardrobe? Sign in"
+              variant="quiet"
+              onPress={() => router.navigate('/sign-in')}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <AddButton onPress={add} />
+      )}
     </Screen>
+  );
+}
+
+/** Floats over the grid, so the clothes get the whole screen. */
+function AddButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Add garment"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.fab,
+        { backgroundColor: colors.accent, shadowColor: '#000', opacity: pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Image source="sf:camera" tintColor={colors.onAccent} style={styles.fabIcon} />
+      <Text color="onAccent" style={styles.fabLabel}>
+        Add
+      </Text>
+    </Pressable>
   );
 }
 
@@ -168,7 +227,17 @@ function NoClothes() {
 }
 
 const styles = StyleSheet.create({
-  list: { flexGrow: 1, paddingTop: GAP },
+  // Room at the end, so the last row can scroll out from under the Add button.
+  list: { flexGrow: 1, paddingTop: GAP, paddingBottom: 88 },
+  search: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
+  searchField: { borderRadius: radius.full, paddingHorizontal: spacing.md + 2 },
+  fab: {
+    position: 'absolute', right: spacing.md, bottom: spacing.md, minHeight: 54, minWidth: minTouch,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg - 2,
+    borderRadius: radius.full, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
+  },
+  fabIcon: { width: 22, height: 20 },
+  fabLabel: { fontWeight: '800' },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
   spinner: { flex: 1 },
   getting: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },

@@ -34,6 +34,15 @@ export async function listWornDays({ before, limit = 30 }: { before?: string; li
   return days.map(toWornDay);
 }
 
+/** Every day on which this garment was worn, newest first. */
+export async function listWornDaysWith(garmentId: string): Promise<WornDay[]> {
+  const days = await select(
+    'EXISTS (SELECT 1 FROM outfit_items x WHERE x.outfit_id = o.id AND x.garment_id = ?)',
+    [garmentId],
+  );
+  return days.map(toWornDay);
+}
+
 /** Every day that has a usable rating, newest first. */
 export async function listRatedDays(): Promise<RatedDay[]> {
   return (await select('r.id IS NOT NULL', [])).filter((day): day is RatedDay => day.rating !== null);

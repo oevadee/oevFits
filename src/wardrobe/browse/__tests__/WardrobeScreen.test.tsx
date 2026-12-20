@@ -13,10 +13,6 @@ const mockNavigate = jest.fn();
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('../../storage', () => jest.requireActual('../testing/mockStorage'));
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
-jest.mock('expo-haptics', () => ({
-  ImpactFeedbackStyle: { Light: 'light' },
-  impactAsync: async () => {},
-}));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },
