@@ -5,13 +5,14 @@
   "main": "expo-router/entry",
   "packageManager": "pnpm@11.29.1",
   "scripts": {
-    "start": "expo start --dev-client",
-    "ios": "expo run:ios --device",
-    "ios:release": "expo prebuild --platform ios --clean && expo run:ios --configuration Release --device",
-    "prebuild": "expo prebuild --platform ios --clean",
+    "start": "node scripts/prune-stale-modules.mjs && expo start --dev-client",
+    "ios": "node scripts/prune-stale-modules.mjs && expo run:ios --device",
+    "ios:release": "node scripts/prune-stale-modules.mjs && expo prebuild --platform ios --clean && expo run:ios --configuration Release --device",
+    "prebuild": "node scripts/prune-stale-modules.mjs && expo prebuild --platform ios --clean",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "prepare": "husky"
+    "prepare": "husky",
+    "postinstall": "node scripts/prune-stale-modules.mjs"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",
