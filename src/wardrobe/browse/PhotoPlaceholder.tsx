@@ -23,7 +23,7 @@ export function PhotoPlaceholder({ category, width, tile = true, caption }: Prop
   const height = width / FRAME_RATIO;
   return (
     <View style={{ width, height }}>
-      {tile ? <GarmentTile plain /> : null}
+      {tile ? <GarmentTile /> : null}
       <View style={styles.outline}>
         <GuideOutline category={category} width={width} height={height} color={colors.text} />
       </View>

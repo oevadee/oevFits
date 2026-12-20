@@ -33,7 +33,6 @@ export function GarmentStage({ uri, cutout, category, children }: Props) {
         cutout={cutout}
         category={category}
         width={width}
-        tile="plain"
         behind={
           outlined ? (
             <View style={styles.outline}>

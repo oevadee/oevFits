@@ -39,9 +39,12 @@ describe.each(themed)('%s %s theme', (id, scheme) => {
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
   });
 
-  test('keeps the neutral garment tile', () => {
-    expect(paletteFor(id, scheme).garmentTile).toBe(palettes[scheme].garmentTile);
-  });
+  test.each([['black', '#1A1A1C', 4], ['white', '#F5F3EE', 2.2]] as const)(
+    '%s clothes stand out on the tile',
+    (_, garment, ratio) => {
+      expect(contrast(garment, paletteFor(id, scheme).garmentTile)).toBeGreaterThanOrEqual(ratio);
+    },
+  );
 });
 
 describe.each(schemes)('%s camera palette', (scheme) => {

@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 
 import { Button, Segmented, Text } from '@/components';
 import { useDayWeather } from '@/weather';
-import { BackdropPicker } from '@/backdrop/BackdropPicker';
 import { Attribution } from '@/weather/Attribution';
 
 import { OUTFIT_COUNTS, setOutfitCount, useOutfitCount } from './count';
@@ -27,8 +26,6 @@ export function TodaySettings() {
           if (next) setOutfitCount(next);
         }}
       />
-      <Text color="textMuted">Background behind your clothes</Text>
-      <BackdropPicker />
       <RejectedOutfits />
       <Text color="textMuted">{place ? `Weather for ${place.name}` : 'No place for the weather yet'}</Text>
       <Button

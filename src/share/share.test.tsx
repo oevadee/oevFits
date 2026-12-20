@@ -56,7 +56,7 @@ test('the weather reads as on Today, or not at all', () => {
   expect(cardWeather(null)).toBeNull();
 });
 
-test('the card is ready only once the backdrop and every garment have loaded or failed', async () => {
+test('the card is ready only once every garment has loaded or failed', async () => {
   const onReady = jest.fn();
   await render(<ShareCard garments={outfit} date="Friday, 18 December" weather="Feels like 3°" onReady={onReady} />, {
     wrapper: ThemeProvider,
@@ -64,10 +64,9 @@ test('the card is ready only once the backdrop and every garment have loaded or 
   const hidden = { includeHiddenElements: true };
   expect(screen.getByText('Friday, 18 December', hidden)).toBeTruthy();
   expect(screen.getByText('oevFits', hidden)).toBeTruthy();
-  const [backdrop, ...pieces] = images();
-  // The usual grey tile becomes a scene, and every garment is there.
+  const pieces = images();
+  // Every garment is there, on the theme's tile.
   expect(pieces).toHaveLength(outfit.length);
-  await act(async () => fireEvent(backdrop!, 'load', {}));
   await act(async () => fireEvent(pieces[0]!, 'error', {}));
   // Twice is still once.
   await act(async () => fireEvent(pieces[0]!, 'load', {}));
