@@ -26,6 +26,22 @@ export const useWornDay = (date: string): DayState => useDay(getWornDay, date);
 /** The day to ask about, or null. See `getUnrated`. */
 export const useUnrated = (today: string): DayState => useDay(getUnrated, today);
 
+const NO_DAYS: WornDay[] = [];
+
+/** The worn days of one month ('YYYY-MM'), newest first. */
+export function useMonthDays(month: string): { days: WornDay[]; loading: boolean; error: string | null; retry: () => void } {
+  // The month before stays on screen until the next one is read, so the calendar never flashes empty.
+  const { data, loading, error, retry } = useLive<WornDay[]>(subscribe, loadMonth, month, NO_DAYS);
+  return { days: data, loading, error, retry };
+}
+
+async function loadMonth(month: string): Promise<WornDay[]> {
+  const index = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+  const next = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}-01`;
+  const days = await listWornDays({ before: next, limit: 31 });
+  return days.filter(({ date }) => date.startsWith(month));
+}
+
 const PAGE = 30;
 type Pages = { days: WornDay[]; hasMore: boolean };
 const NO_PAGES: Pages = { days: [], hasMore: false };
