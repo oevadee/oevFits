@@ -34,6 +34,13 @@ export async function listWornDays({ before, limit = 30 }: { before?: string; li
   return days.map(toWornDay);
 }
 
+/** How many days had an outfit chosen, ever. */
+export async function countWornDays(): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM wears WHERE deleted_at IS NULL', []);
+  return row?.n ?? 0;
+}
+
 /** Every day on which this garment was worn, newest first. */
 export async function listWornDaysWith(garmentId: string): Promise<WornDay[]> {
   const days = await select(
