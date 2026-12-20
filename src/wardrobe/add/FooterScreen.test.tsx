@@ -9,7 +9,6 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
 }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: { Light: 'light' }, impactAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },

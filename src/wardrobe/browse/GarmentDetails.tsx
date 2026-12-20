@@ -2,14 +2,19 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Switch, View } from 'react-native';
 
-import { Button, Text } from '@/components';
-import { LockButton } from '@/outfits/lock/LockButton';
-import { minTouch, spacing, useTheme } from '@/theme';
+import { Image } from 'expo-image';
 
-import { displayName } from '../categories';
+import { IconButton, Text } from '@/components';
+import { LockButton, useLockToggle } from '@/outfits/lock/LockButton';
+import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
+import { minTouch, radius, spacing, useTheme } from '@/theme';
+
+import { CATEGORY_INFO, displayName } from '../categories';
+import { SEASON_LABELS } from '../form/labels';
 import { deleteGarment, updateGarment } from '../storage';
 import type { Garment, Status } from '../types';
 import { GarmentInfo } from './GarmentInfo';
+import { GarmentStats } from './GarmentStats';
 
 /** Give it the garment's id as `key`, so a problem or a busy button never carries over. */
 export function GarmentDetails({ garment }: { garment: Garment }) {
@@ -70,50 +75,122 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
     <>
       <View style={styles.head}>
         <Text variant="title">{displayName(garment)}</Text>
-        {archived ? (
-          <Text color="textMuted">Archived. It stays out of your wardrobe until you restore it.</Text>
-        ) : (
-          <View style={styles.laundry}>
-            <Text style={styles.label}>In laundry</Text>
-            <Switch
-              accessibilityRole="switch"
-              accessibilityLabel="In laundry"
-              accessibilityState={{ checked: inLaundry, disabled: busy }}
-              value={inLaundry}
-              disabled={busy}
-              onValueChange={(on) => void setStatus(on ? 'laundry' : 'available', 'switch')}
-              trackColor={{ true: colors.accent, false: colors.line }}
-              ios_backgroundColor={colors.line}
-            />
-          </View>
-        )}
-        {problemAfter('switch')}
+        <Text color="textMuted">
+          {archived ? 'Archived. It stays out of your wardrobe until you restore it.' : CATEGORY_INFO[garment.category].label}
+        </Text>
       </View>
-      <GarmentInfo garment={garment} />
-      <View style={styles.actions}>
-        {problemAfter('button')}
-        {archived ? null : <LockButton garment={garment} />}
-        <Button
-          label="Edit"
-          variant="secondary"
-          disabled={busy}
-          onPress={() => router.navigate({ pathname: '/edit/[id]', params: { id: garment.id } })}
-        />
-        <Button
-          label={archived ? 'Restore' : 'Archive'}
-          variant="secondary"
-          disabled={busy}
-          onPress={() => void setStatus(archived ? 'available' : 'archived', 'button')}
-        />
-        <Button label="Delete" variant="danger" disabled={busy} onPress={confirmRemove} />
+      <Tags garment={garment} />
+      <GarmentStats garmentId={garment.id} />
+      {archived ? null : (
+        <View style={[styles.card, { backgroundColor: colors.surface }]}>
+          <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
+            <Image source="sf:washer" tintColor={colors.accentText} style={styles.badgeIcon} />
+          </View>
+          <View style={styles.grow}>
+            <Text style={styles.label}>In laundry</Text>
+            <Text variant="caption" color="textMuted">
+              Left out of outfits until it is back
+            </Text>
+          </View>
+          <Switch
+            accessibilityRole="switch"
+            accessibilityLabel="In laundry"
+            accessibilityState={{ checked: inLaundry, disabled: busy }}
+            value={inLaundry}
+            disabled={busy}
+            onValueChange={(on) => void setStatus(on ? 'laundry' : 'available', 'switch')}
+            trackColor={{ true: colors.accent, false: colors.line }}
+            ios_backgroundColor={colors.line}
+          />
+        </View>
+      )}
+      {problemAfter('switch')}
+      <Actions
+        garment={garment}
+        archived={archived}
+        busy={busy}
+        onEdit={() => router.navigate({ pathname: '/edit/[id]', params: { id: garment.id } })}
+        onArchive={() => void setStatus(archived ? 'available' : 'archived', 'button')}
+        onDelete={confirmRemove}
+      />
+      {problemAfter('button')}
+      <View style={[styles.details, { backgroundColor: colors.surface }]}>
+        <GarmentInfo garment={garment} />
       </View>
     </>
   );
 }
 
+/** Seasons in the theme colour, occasions as outlines. */
+function Tags({ garment }: { garment: Garment }) {
+  const { colors } = useTheme();
+  const occasionsOn = useOccasionsEnabled();
+  const seasons = garment.seasons.map((season) => SEASON_LABELS[season]);
+  const occasions = occasionsOn ? garment.occasions.map((occasion) => OCCASION_LABELS[occasion]) : [];
+  if (seasons.length + occasions.length === 0) return null;
+  return (
+    <View style={styles.tags} accessible accessibilityLabel={[...seasons, ...occasions].join(', ')}>
+      {seasons.map((label) => (
+        <Text key={label} variant="caption" color="accent" style={[styles.tag, { backgroundColor: colors.accentSoft }]}>
+          {label}
+        </Text>
+      ))}
+      {occasions.map((label) => (
+        <Text key={label} variant="caption" style={[styles.tag, styles.outline, { borderColor: colors.line, backgroundColor: colors.surface }]}>
+          {label}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** Lock in, Edit, Archive and Delete as one row of round buttons, with what locking did below. */
+function Actions({ garment, archived, busy, onEdit, onArchive, onDelete }: {
+  garment: Garment;
+  archived: boolean;
+  busy: boolean;
+  onEdit: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const lock = useLockToggle(garment);
+  return (
+    <View style={styles.actionsBox}>
+      <View style={styles.actions}>
+        {archived ? null : <LockButton locked={lock.locked} onPress={lock.toggle} />}
+        <IconButton icon="pencil" label="Edit" showLabel disabled={busy} onPress={onEdit} />
+        <IconButton
+          icon={archived ? 'arrow.uturn.backward' : 'archivebox'}
+          label={archived ? 'Restore' : 'Archive'}
+          showLabel
+          disabled={busy}
+          onPress={onArchive}
+        />
+        <IconButton icon="trash" label="Delete" showLabel danger disabled={busy} onPress={onDelete} />
+      </View>
+      {!archived && lock.note ? (
+        <Text variant="caption" color="textMuted">
+          {lock.note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   head: { gap: spacing.xs },
-  actions: { gap: spacing.sm },
-  laundry: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
-  label: { flex: 1 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tag: { fontWeight: '700', paddingHorizontal: spacing.sm + 4, paddingVertical: 5, borderRadius: radius.full, overflow: 'hidden' },
+  outline: { borderWidth: StyleSheet.hairlineWidth, fontWeight: '600' },
+  card: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 4, minHeight: minTouch,
+    padding: spacing.sm + 4, borderRadius: radius.lg,
+  },
+  badge: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  badgeIcon: { width: 20, height: 20 },
+  grow: { flex: 1 },
+  label: { fontWeight: '700' },
+  actionsBox: { gap: spacing.sm },
+  actions: { flexDirection: 'row', justifyContent: 'space-around' },
+  details: { padding: spacing.md, borderRadius: radius.lg },
 });

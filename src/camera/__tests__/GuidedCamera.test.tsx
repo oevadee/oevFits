@@ -46,7 +46,6 @@ jest.mock('expo-router', () => ({ useIsFocused: () => mockFocused }));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('garment-cutout', () => ({ isCutoutSupported: () => mockSupported }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: { Medium: 'medium' }, impactAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: {

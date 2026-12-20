@@ -43,12 +43,6 @@ jest.mock('expo-router', () => ({
     return mockAllowLeaving;
   },
 }));
-jest.mock('expo-haptics', () => ({
-  ImpactFeedbackStyle: { Light: 'light' },
-  NotificationFeedbackType: { Success: 'success' },
-  impactAsync: async () => {},
-  notificationAsync: async () => {},
-}));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },

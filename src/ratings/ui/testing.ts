@@ -84,5 +84,6 @@ export const ratingStorage = {
   useWornDay: (date: string) => (useChanges(), { ...state, day: find(date) }),
   useUnrated: (today: string) => (useChanges(), { ...state, day: unrated(today) }),
   useWornDays: () => (useChanges(), { ...state, days: all(), hasMore: false, loadMore: () => {} }),
+  useWearsOf: (id: string) => (useChanges(), { ...state, days: all().filter(({ outfit }) => outfit.items.some(({ garmentId }) => garmentId === id)) }),
   useMonthDays: (month: string) => (useChanges(), { ...state, days: all().filter(({ date }) => date.startsWith(month)) }),
 };

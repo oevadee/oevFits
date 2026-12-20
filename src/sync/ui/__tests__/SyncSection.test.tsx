@@ -10,7 +10,6 @@ import { OWNER, resetSync, setSync, sync } from '../testing';
 const mockNavigate = jest.fn();
 jest.mock('../..', () => jest.requireActual('../testing').sync);
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
-jest.mock('expo-haptics', () => ({}));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },

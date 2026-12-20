@@ -14,9 +14,6 @@ const mockExport = jest.fn();
 const mockShare = jest.fn(async () => {});
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: () => mockPick() }));
 jest.mock('expo-sharing', () => ({ shareAsync: () => mockShare() }));
-jest.mock('expo-haptics', () => ({
-  impactAsync: async () => {}, ImpactFeedbackStyle: { Light: 'light' },
-}));
 jest.mock('@/db/files', () => ({ discardCacheFiles: (uris: string[]) => mockDiscardFiles(uris) }));
 jest.mock('../storage', () => {
   class BackupError extends Error {

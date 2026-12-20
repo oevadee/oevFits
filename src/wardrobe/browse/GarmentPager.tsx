@@ -119,5 +119,5 @@ function Page({ garment: { photo, category }, width }: { garment: Garment; width
 
 const styles = StyleSheet.create({
   // Garments slide in from behind the edge of the panel.
-  panel: { alignSelf: 'center', overflow: 'hidden', borderRadius: radius.md },
+  panel: { alignSelf: 'center', overflow: 'hidden', borderRadius: radius.xl },
 });

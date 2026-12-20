@@ -131,7 +131,8 @@ type CountChipProps = { label: string; count: number; selected: boolean; onPress
 function CountChip({ label, count, selected, onPress }: CountChipProps) {
   return (
     <Chip
-      label={`${label} ${count}`}
+      label={label}
+      count={count}
       accessibilityLabel={`${label}, ${count} ${count === 1 ? 'garment' : 'garments'}`}
       selected={selected}
       onPress={onPress}

@@ -16,10 +16,6 @@ jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
 }));
-jest.mock('expo-haptics', () => ({
-  ImpactFeedbackStyle: { Light: 'light' },
-  impactAsync: async () => {},
-}));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },
