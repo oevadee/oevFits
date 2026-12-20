@@ -12,7 +12,13 @@ jest.mock('@react-native-community/datetimepicker', () => {
   const { View } = jest.requireActual('react-native');
   return { __esModule: true, default: View };
 });
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,

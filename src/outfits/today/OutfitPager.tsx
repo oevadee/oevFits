@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
-import { spacing } from '@/theme';
+import { Button, IconButton, Text } from '@/components';
+import { radius, spacing, useTheme } from '@/theme';
 import type { Garment } from '@/wardrobe/types';
 
 import type { DayOutfit } from '../types';
 import { OutfitTile } from './OutfitTile';
 import { PageDots } from './PageDots';
+import { WhyLine } from './WhyLine';
 
 type Props = {
   /** Never empty. */
@@ -32,6 +33,7 @@ type Props = {
 export function OutfitPager({
   outfits, garmentsOf, sentenceOf, width, tileHeight, busy, onOpen, locked, onLock, onWear, onReject, onMore,
 }: Props) {
+  const { colors } = useTheme();
   const list = useRef<FlatList<DayOutfit>>(null);
   const offset = useRef(0);
   const dragging = useRef(false);
@@ -134,14 +136,25 @@ export function OutfitPager({
           </View>
         )}
       />
-      <PageDots index={index} count={outfits.length} onChange={show} />
+      {/* Over the bottom of the card on screen. It stays put while the cards slide below it. */}
+      {outfits.length > 1 ? (
+        <View pointerEvents="box-none" style={[styles.position, { top: tileHeight - 46, backgroundColor: colors.glass }]}>
+          {/* With many outfits the dots turn into the same words. */}
+          {outfits.length <= 8 ? (
+            <Text variant="caption" style={styles.count} accessibilityElementsHidden importantForAccessibility="no">
+              {`Outfit ${index + 1} of ${outfits.length}`}
+            </Text>
+          ) : null}
+          <PageDots index={index} count={outfits.length} onChange={show} />
+        </View>
+      ) : null}
       <View style={styles.below}>
-        {sentence ? <Text style={styles.sentence}>{sentence}</Text> : null}
-        <Button label="Wear this" disabled={busy} onPress={() => onWear(outfit)} />
-        <View style={styles.row}>
-          <Button
+        {sentence ? <WhyLine style={styles.sentence}>{sentence}</WhyLine> : <View style={styles.sentence} />}
+        <View style={styles.actions}>
+          <IconButton
+            icon="xmark"
             label="Not for me"
-            variant="secondary"
+            showLabel
             disabled={busy}
             accessibilityHint="Never suggests this combination again"
             onPress={() => {
@@ -149,9 +162,23 @@ export function OutfitPager({
               setShown({ id: outfit.id, index });
               onReject(outfit);
             }}
-            style={styles.half}
           />
-          <Button label="Show others" variant="secondary" disabled={busy} onPress={() => void more()} style={styles.half} />
+          <Button
+            label="Wear this"
+            icon="checkmark"
+            large
+            disabled={busy}
+            onPress={() => onWear(outfit)}
+            style={styles.wear}
+          />
+          <IconButton
+            icon="shuffle"
+            label="Show others"
+            caption="Shuffle"
+            showLabel
+            disabled={busy}
+            onPress={() => void more()}
+          />
         </View>
         {nothingNew ? (
           <Text variant="caption" color="textMuted" accessibilityRole="alert">
@@ -168,9 +195,21 @@ export function OutfitPager({
 const styles = StyleSheet.create({
   content: { gap: spacing.sm },
   page: { paddingHorizontal: spacing.md },
-  below: { paddingHorizontal: spacing.md, gap: spacing.sm },
+  below: { paddingHorizontal: spacing.md, gap: spacing.md },
   // Two lines, so the buttons stay put while swiping.
   sentence: { minHeight: 48 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  half: { flexGrow: 1, flexBasis: '45%' },
+  actions: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingTop: spacing.xs },
+  // Level with the round buttons, whose word sits below them.
+  wear: { flex: 1, marginTop: -2 },
+  position: {
+    position: 'absolute',
+    left: spacing.md + 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: 34,
+    paddingHorizontal: spacing.md - 4,
+    borderRadius: radius.full,
+  },
+  count: { fontWeight: '700' },
 });

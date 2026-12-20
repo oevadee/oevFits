@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, useTheme } from '@/theme';
@@ -25,19 +25,25 @@ type Props = {
   locked?: ReadonlySet<string>;
   /** A long press locks a garment in, or unlocks it. */
   onLock?: (garment: Garment) => void;
+  /** Laid over the tile, such as a badge. Touches pass through to the garments around it. */
+  children?: ReactNode;
+  /** Round corners. Off where the tile sits inside its own frame, as in a share card. */
+  rounded?: boolean;
 };
 
 const NOTHING: ReadonlySet<string> = new Set();
 const BADGE = 26;
 
 /** A whole outfit on one tile, over the background that was chosen in Settings. Every garment opens its own page. */
-export function OutfitTile({ garments, width, height, title, onOpen, uriOf, locked = NOTHING, onLock }: Props) {
+export function OutfitTile({
+  garments, width, height, title, onOpen, uriOf, locked = NOTHING, onLock, children, rounded = true,
+}: Props) {
   const { colors } = useTheme();
   const placed = useMemo(() => layOut(garments, { width, height }), [garments, width, height]);
   const touch = touchAreas(placed);
   const summary = `${title}: ${touch.map(({ garment }) => spokenName(garment)).join(', ')}`;
   return (
-    <View style={[styles.tile, { width, height }]}>
+    <View style={[styles.tile, rounded && styles.rounded, { width, height }]}>
       <GarmentTile />
       {placed.map(({ garment, area }) => {
         const source = uriOf
@@ -93,12 +99,18 @@ export function OutfitTile({ garments, width, height, title, onOpen, uriOf, lock
           />
         );
       }) : null}
+      {children ? (
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+          {children}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   tile: { overflow: 'hidden' },
+  rounded: { borderRadius: radius.xl },
   piece: { position: 'absolute' },
   badge: {
     position: 'absolute', width: BADGE, height: BADGE, borderRadius: radius.full,

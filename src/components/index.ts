@@ -1,6 +1,8 @@
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
 export { Chip, type ChipProps } from './Chip';
+export { Confetti } from './Confetti';
 export { CutoutImage, type CutoutImageProps } from './CutoutImage';
+export { IconButton, type IconButtonProps } from './IconButton';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { Screen, type ScreenProps } from './Screen';
 export { Segmented, type SegmentedProps } from './Segmented';

@@ -12,6 +12,10 @@ export type Colors = {
   onAccent: string;
   /** The accent hue as text, icons, tints and outlines on `background` or `surface`. */
   accentText: string;
+  /** The accent at low strength: tinted chips, icon squares, the current tab. #RRGGBBAA. */
+  accentSoft: string;
+  /** The surface, a little see-through: chips and buttons laid over a garment tile. #RRGGBBAA. */
+  glass: string;
   danger: string;
   /** Behind every garment in the wardrobe. Black and white clothes must both stand out on it. */
   garmentTile: string;

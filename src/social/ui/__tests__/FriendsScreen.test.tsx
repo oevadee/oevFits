@@ -11,7 +11,13 @@ import { FriendsScreen } from '../FriendsScreen';
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/wardrobe/storage', () => ({ resolveUri: (path: string) => `file:///documents/${path}` }));
 jest.mock('../../posts/api', () => ({ ...jest.requireActual('../../posts/api'), fetchFeed: async () => [] }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 

@@ -33,7 +33,13 @@ jest.mock('@/outfits/storage', () => ({
   saveDayOutfits: (...args: unknown[]) => mockSave(...args),
   chooseOutfit: (...args: unknown[]) => mockChoose(...(args as [])),
 }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 

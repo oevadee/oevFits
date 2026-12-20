@@ -22,7 +22,13 @@ jest.mock('@/db/files', () => ({
 }));
 jest.mock('../../storage', () => jest.requireActual('../testing/mockStorage'));
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,
   default: { getItemSync: () => null, setItemSync: () => {} },

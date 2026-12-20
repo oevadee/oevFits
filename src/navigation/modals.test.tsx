@@ -41,6 +41,7 @@ jest.mock('@/ratings/storage', () => jest.requireActual('@/ratings/ui/testing').
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
+  selectionAsync: async () => {},
 }));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));

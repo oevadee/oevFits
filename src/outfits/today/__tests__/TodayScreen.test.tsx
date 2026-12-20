@@ -45,7 +45,13 @@ jest.mock('@/share', () => ({
   ...jest.requireActual('@/share'),
   useShareOutfit: () => ({ share: mockShareOutfit, sharing: false, card: null }),
 }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const values = new Map<string, string>();
@@ -151,7 +157,7 @@ test('"Show others" brings a new set from its first page, and wears the one on s
   await stopAt(1);
   expect(position()).toBe('2 of 4');
   await user.press(await button('Wear this'));
-  await screen.findByText('Today\u2019s outfit');
+  await screen.findByText('Wearing today');
   expect(chosen()).toBe(1);
 });
 
@@ -159,7 +165,7 @@ test('the outfit that was put on can be shared as a picture', async () => {
   const user = await open();
   expect(screen.queryByRole('button', { name: 'Share as picture' })).toBeNull();
   await user.press(await button('Wear this'));
-  await screen.findByText('Today\u2019s outfit');
+  await screen.findByText('Wearing today');
   await user.press(await button('Share as picture'));
   expect(mockShareOutfit).toHaveBeenCalledTimes(1);
   const [{ garments, date, weather, title }] = mockShareOutfit.mock.calls[0];
@@ -177,7 +183,7 @@ test('wears the outfit on screen when iOS stopped at another page', async () => 
   await stopAt(3);
   expect(position()).toMatch(/^4 of /);
   await user.press(await button('Wear this'));
-  await screen.findByText('Today\u2019s outfit');
+  await screen.findByText('Wearing today');
   expect(chosen()).toBe(3);
 });
 
@@ -190,7 +196,7 @@ test('stays with the outfit on screen when one before it goes', async () => {
   await change(() => void storage.rejectOutfit(stored()[0]!.id));
   await waitFor(() => expect(position()).toMatch(/^3 of /));
   await user.press(await button('Wear this'));
-  await screen.findByText('Today\u2019s outfit');
+  await screen.findByText('Wearing today');
   expect(stored()[chosen()]!.id).toBe(id);
 });
 
@@ -353,7 +359,7 @@ test('asks too when the rated outfit is out of sight, since one of its garments 
   await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
   expect(chosen()).toBe(-1);
   await act(async () => alert.mock.calls[0]![2]!.find(({ text }) => text === 'Wear this')!.onPress!());
-  await screen.findByText('Today\u2019s outfit');
+  await screen.findByText('Wearing today');
 });
 
 test('changes nothing when the rating cannot be checked', async () => {

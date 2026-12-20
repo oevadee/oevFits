@@ -1,40 +1,58 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
 
-import { Chip, Text } from '@/components';
+import { Chip } from '@/components';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { spacing } from '@/theme';
 import { OCCASIONS, type Occasion } from '@/wardrobe/types';
 
 import { setOccasion } from './occasion';
 
-/** Today's occasion, above the outfits. Only while occasions are on. All is every garment. */
-export function OccasionBar({ date, occasion }: { date: string; occasion: Occasion | null }) {
-  const on = useOccasionsEnabled();
-  if (!on) return null;
+/**
+ * One row above the outfits: the weather pill first, then today's occasion while occasions are on.
+ * All is every garment. The row scrolls sideways when it does not fit.
+ */
+export function OccasionBar({ date, occasion, lead, showOccasions = true }: {
+  date: string;
+  occasion: Occasion | null;
+  /** Shown before the chips, such as the weather. */
+  lead?: ReactNode;
+  showOccasions?: boolean;
+}) {
+  const on = useOccasionsEnabled() && showOccasions;
+  if (!on && !lead) return null;
   return (
-    <View style={styles.bar}>
-      <Text variant="caption" color="textMuted">Occasion</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        <Chip
-          label="All"
-          accessibilityLabel="All occasions"
-          selected={occasion === null}
-          onPress={() => setOccasion(date, null)}
-        />
-        {OCCASIONS.map((item) => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityLabel={on ? 'Weather and occasion' : undefined}
+      style={styles.row}
+      contentContainerStyle={styles.chips}
+    >
+      {lead}
+      {on ? (
+        <>
           <Chip
-            key={item}
-            label={OCCASION_LABELS[item]}
-            selected={occasion === item}
-            onPress={() => setOccasion(date, occasion === item ? null : item)}
+            label="All"
+            accessibilityLabel="All occasions"
+            selected={occasion === null}
+            onPress={() => setOccasion(date, null)}
           />
-        ))}
-      </ScrollView>
-    </View>
+          {OCCASIONS.map((item) => (
+            <Chip
+              key={item}
+              label={OCCASION_LABELS[item]}
+              selected={occasion === item}
+              onPress={() => setOccasion(date, occasion === item ? null : item)}
+            />
+          ))}
+        </>
+      ) : null}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: spacing.md, gap: spacing.xs },
-  chips: { gap: spacing.sm },
+  row: { flexGrow: 0 },
+  chips: { gap: spacing.sm, paddingHorizontal: spacing.md, alignItems: 'center' },
 });

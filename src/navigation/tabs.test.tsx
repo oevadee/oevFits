@@ -44,6 +44,7 @@ jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('expo-notifications', () => jest.requireActual('@/reminders/testing').notifications);
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
+  selectionAsync: async () => {},
 }));
 jest.mock('expo-location', () => ({}));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
@@ -74,7 +75,7 @@ it('opens on Today, and chooses an outfit after saying how it feels outside', as
   expect(await screen.findByText('How does it feel outside?')).toBeTruthy();
   await user.press(screen.getByRole('button', { name: 'Cold, about 4 degrees' }));
   await user.press(await screen.findByRole('button', { name: 'Wear this' }));
-  expect(await screen.findByText('Today\u2019s outfit')).toBeTruthy();
+  expect(await screen.findByText('Wearing today')).toBeTruthy();
   expect(stored().filter(({ outcome }) => outcome === 'chosen')).toHaveLength(1);
   await user.press(screen.getByRole('button', { name: 'Change' }));
   expect(await screen.findByRole('button', { name: 'Wear this' })).toBeTruthy();

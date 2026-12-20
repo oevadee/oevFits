@@ -40,6 +40,7 @@ jest.mock('@react-native-community/datetimepicker', () => 'DateTimePicker');
 jest.mock('expo-sharing', () => ({ shareAsync: async () => {} }));
 jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {}, NotificationFeedbackType: {}, impactAsync: async () => {}, notificationAsync: async () => {},
+  selectionAsync: async () => {},
 }));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));

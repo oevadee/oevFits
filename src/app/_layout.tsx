@@ -72,7 +72,8 @@ function Navigation() {
         {/* These draw their own header. Never toggle headerShown on a modal: it remounts the screen. */}
         <Stack.Screen name="add" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         <Stack.Screen name="edit/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="rate/[date]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        {/* A sheet over Today: the outfit peeks out above it, and pulling it down closes it. */}
+        <Stack.Screen name="rate/[date]" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="sign-in" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
         {/* Before anyone is signed in. No way back, as there is nothing behind it yet. */}
         <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />

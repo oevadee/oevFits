@@ -14,6 +14,16 @@ function contrast(a: string, b: string): number {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
+/** A #RRGGBBAA colour laid over an opaque one, as the screen shows it. */
+function over(top: string, below: string): string {
+  const alpha = parseInt(top.slice(7, 9), 16) / 255;
+  const mix = (start: number) =>
+    Math.round(parseInt(top.slice(start, start + 2), 16) * alpha + parseInt(below.slice(start, start + 2), 16) * (1 - alpha))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${mix(1)}${mix(3)}${mix(5)}`;
+}
+
 const pairs: [keyof Colors, keyof Colors][] = [
   ['text', 'background'],
   ['text', 'surface'],
@@ -37,6 +47,17 @@ describe.each(themed)('%s %s theme', (id, scheme) => {
   test.each(pairs)('%s on %s is at least 4.5:1', (foreground, background) => {
     const colors = paletteFor(id, scheme);
     expect(contrast(colors[foreground], colors[background])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('accent words on a soft chip in a card are at least 4.5:1', () => {
+    const colors = paletteFor(id, scheme);
+    expect(contrast(colors.accentText, over(colors.accentSoft, colors.surface))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('soft and glass have an alpha channel', () => {
+    const colors = paletteFor(id, scheme);
+    expect(colors.accentSoft).toMatch(/^#[0-9A-F]{8}$/i);
+    expect(colors.glass).toMatch(/^#[0-9A-F]{8}$/i);
   });
 
   test.each([['black', '#1A1A1C', 4], ['white', '#F5F3EE', 2.2]] as const)(
