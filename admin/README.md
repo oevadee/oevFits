@@ -21,3 +21,9 @@ insert into public.admins (user_id) values ('<their auth.users id>');
 
 Approving a request only marks it approved and tells the person it is coming in an update. The
 category itself is added to the app in code (`src/wardrobe/types.ts` and `src/wardrobe/categories.ts`).
+
+## Hosting
+
+It is hosted on Vercel (free Hobby plan). `vercel.json` holds the build settings, so the project only
+needs **Root Directory** set to `admin`. Every merge to master redeploys it. The page is public, but
+without an admin account it shows nothing: the database refuses everyone else.
