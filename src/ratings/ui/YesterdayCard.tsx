@@ -1,26 +1,40 @@
-import { StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components';
-import { radius, spacing, useTheme } from '@/theme';
+import { minTouch, radius, spacing, useTheme } from '@/theme';
 
 type Props = { onRate: () => void; onSkip: () => void };
 
-/** One calm row, so the outfits of today stay the main thing. */
+/** One slim banner, so the outfits of today stay the main thing. */
 export function YesterdayCard({ onRate, onSkip }: Props) {
   const { colors } = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
-      <Text style={styles.question}>{'Rate yesterday\u2019s outfit?'}</Text>
-      <View style={styles.buttons}>
-        <Button label="Skip" variant="quiet" accessibilityHint="Does not ask about yesterday again" onPress={onSkip} style={styles.button} />
-        <Button
-          label="Rate"
-          variant="secondary"
-          accessibilityLabel={'Rate yesterday\u2019s outfit'}
-          onPress={onRate}
-          style={[styles.button, { backgroundColor: colors.line }]}
-        />
+      <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
+        <Image source="sf:sparkles" tintColor={colors.accentText} style={styles.icon} />
       </View>
+      <View style={styles.words}>
+        <Text style={styles.question}>{'Rate yesterday\u2019s outfit?'}</Text>
+        <Text variant="caption" color="textMuted">
+          {'Helps tomorrow\u2019s picks'}
+        </Text>
+      </View>
+      <Button
+        label="Rate"
+        accessibilityLabel={'Rate yesterday\u2019s outfit'}
+        onPress={onRate}
+        style={styles.rate}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Skip"
+        accessibilityHint="Does not ask about yesterday again"
+        onPress={onSkip}
+        style={({ pressed }) => [styles.skip, pressed && styles.pressed]}
+      >
+        <Image source="sf:xmark" tintColor={colors.textMuted} style={styles.skipIcon} />
+      </Pressable>
     </View>
   );
 }
@@ -28,18 +42,18 @@ export function YesterdayCard({ onRate, onSkip }: Props) {
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    // With large text the buttons go below the question.
-    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: spacing.sm,
-    borderRadius: radius.md,
-    paddingLeft: spacing.md,
-    paddingRight: spacing.xs,
-    paddingVertical: spacing.xs,
+    gap: spacing.sm,
+    borderRadius: radius.lg,
+    paddingLeft: spacing.sm + 2,
+    paddingVertical: spacing.sm,
   },
-  question: { flexGrow: 1, flexShrink: 1 },
-  // Narrow, so that the question stays on one line on a small phone.
-  button: { paddingHorizontal: spacing.sm },
-  buttons: { flexDirection: 'row', gap: spacing.xs },
+  badge: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 20, height: 20 },
+  words: { flex: 1 },
+  question: { fontWeight: '700' },
+  rate: { borderRadius: radius.full },
+  skip: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  skipIcon: { width: 14, height: 14 },
+  pressed: { opacity: 0.6 },
 });

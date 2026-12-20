@@ -9,7 +9,13 @@ import { OWNER, resetSync, sync } from '../testing';
 const mockBack = jest.fn();
 jest.mock('../..', () => jest.requireActual('../testing').sync);
 jest.mock('expo-router', () => ({ useRouter: () => ({ canGoBack: () => true, back: mockBack }) }));
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 const mockStore = jest.fn();
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,

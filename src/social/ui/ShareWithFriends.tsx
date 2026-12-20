@@ -105,7 +105,9 @@ export function ShareWithFriends({ date, garments, weather }: Props) {
       ) : (
         <Button
           label="Share with friends"
-          variant="secondary"
+          icon="person.2"
+          variant="soft"
+          large
           onPress={start}
           loading={shared.busy}
           accessibilityHint={account === null ? 'Pick a username first, on the Friends tab' : 'Your friends see this outfit in their feed'}

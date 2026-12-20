@@ -6,9 +6,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, confirmDiscard, EmptyState, Segmented, StepHeader, Text, ThemedInput } from '@/components';
+import { Button, confirmDiscard, EmptyState, StepHeader, Text, ThemedInput } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
-import { spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 import type { WornDay } from '../types';
 import { isDate } from './dates';
@@ -16,7 +16,8 @@ import { DaySummary } from './DaySummary';
 import { complete, draftOf, isChanged } from './draft';
 import { ScoreScale } from './ScoreScale';
 import { tellOnce } from './told';
-import { SCALES, WARMTH } from './words';
+import { WarmthTiles } from './WarmthTiles';
+import { SCALES } from './words';
 
 const MAX_NOTE = 500;
 
@@ -144,9 +145,7 @@ function RatingForm({ day }: { day: WornDay }) {
         ))}
         <View style={styles.field}>
           <Text style={styles.label}>Warmth</Text>
-          <Segmented
-            label="Warmth"
-            options={WARMTH}
+          <WarmthTiles
             value={draft.warmth ?? null}
             disabled={waiting}
             onChange={(warmth) => setDraft((current) => ({ ...current, warmth }))}
@@ -197,6 +196,7 @@ function RatingForm({ day }: { day: WornDay }) {
           ) : null}
           <Button
             label="Save"
+            large={!writing}
             style={styles.action}
             onPress={save}
             loading={status === 'saving'}
@@ -216,6 +216,7 @@ function Frame({ left, children }: { left: ReactNode; children: ReactNode }) {
   return (
     // Covers the whole screen, as it compares its own place with that of the keyboard.
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background }]}>
+      <View style={[styles.grabber, { backgroundColor: colors.line }]} />
       <StepHeader title="Rate outfit" left={left} />
       {children}
     </KeyboardAvoidingView>
@@ -232,9 +233,11 @@ function useLeave() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.md },
+  content: { padding: spacing.md, gap: spacing.lg },
+  // A sheet's handle: it can be pulled down to close.
+  grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: radius.full, marginTop: spacing.sm },
   field: { gap: spacing.sm },
-  label: { fontWeight: '600' },
+  label: { fontWeight: '700', fontSize: 17 },
   note: {
     minHeight: 72,
     padding: spacing.md,

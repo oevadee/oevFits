@@ -3,7 +3,10 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+
+import { Button, Confetti, EmptyState, Screen, Text } from '@/components';
 import { OCCASION_LABELS } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
@@ -11,12 +14,13 @@ import { RatedNote } from '@/ratings/ui/RatedNote';
 import { useRatingTime } from '@/ratings/ui/ratingTime';
 import { skipRating, useSkippedDate } from '@/ratings/ui/skipped';
 import { ratingParts, spokenRating } from '@/ratings/ui/words';
-import { cardDate, cardWeather, ShareButton, useShareOutfit } from '@/share';
+import { cardDate, cardWeather, useShareOutfit } from '@/share';
 import { ShareWithFriends } from '@/social/ui/ShareWithFriends';
 import { useTold } from '@/ratings/ui/told';
 import { YesterdayCard } from '@/ratings/ui/YesterdayCard';
-import { spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
+import type { RatingInput } from '@/ratings/types';
 import type { Category, Garment, Occasion } from '@/wardrobe/types';
 import { refreshWeather } from '@/weather';
 import { ManualPicker } from '@/weather/ManualPicker';
@@ -32,11 +36,12 @@ import { OutfitTile } from './OutfitTile';
 import { reason } from './reason';
 import { useToday } from './useToday';
 import { WeatherLine } from './WeatherLine';
+import { WhyLine } from './WhyLine';
 
 /** Header and tab bar. */
 const BARS = 44 + 49;
-/** The weather line, dots, sentence and buttons, at the default text size. */
-const AROUND_TILE = 270;
+/** The weather and occasion row, sentence and buttons, at the default text size. */
+const AROUND_TILE = 250;
 /** The question about yesterday, with the gap below it. */
 const CARD = 60;
 /** One small line, with its gap. */
@@ -107,8 +112,14 @@ export function TodayScreen() {
     }
   };
   const change = () => void replace('Change today\u2019s outfit?', 'Change', today.change);
+  const [burst, setBurst] = useState(0);
   const wear = (outfit: DayOutfit) =>
-    void replace('Wear this one instead?', 'Wear this', () => today.wear(outfit));
+    void replace('Wear this one instead?', 'Wear this', async () => {
+      // Not true when it was not saved, or another change was still running.
+      if ((await today.wear(outfit)) !== true) return;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setBurst((count) => count + 1);
+    });
 
   const tileWidth = width - 2 * spacing.md;
   const lockRoom = locks.length > 0 ? LOCKED_BAR : NOTE + 18;
@@ -126,7 +137,12 @@ export function TodayScreen() {
   const open = (garment: Garment) => router.navigate({ pathname: '/garment/[id]', params: { id: garment.id } });
   const add = (category?: Category) => router.navigate({ pathname: '/add', params: category ? { category } : {} });
 
-  const occasionBar = <OccasionBar date={today.date} occasion={today.occasion} />;
+  // The weather sits in the occasion row, so both fit on one line above the outfits.
+  const showWeather = garments.length > 0 && !!(weather || plan?.chosen || plan?.outfits.length);
+  const weatherPill = showWeather ? (
+    <WeatherLine weather={weather} place={today.place} failed={today.weatherFailed} onPress={openWeather} />
+  ) : null;
+  const occasionBar = <OccasionBar date={today.date} occasion={today.occasion} lead={weatherPill} />;
 
   const content = (): ReactNode => {
     if (today.failed) {
@@ -153,55 +169,63 @@ export function TodayScreen() {
     if (plan.chosen) {
       const { chosen } = plan;
       const sentence = sentenceOf(chosen, 0);
+      const worn = garmentsOf(chosen);
       return (
-        <View style={styles.padded}>
-          <View style={styles.headingRow}>
-            <Text variant="heading">{'Today\u2019s outfit'}</Text>
-            <ShareButton
-              busy={sharing.sharing}
-              disabled={garmentsOf(chosen).length === 0}
-              onPress={() =>
-                sharing.share({
-                  garments: garmentsOf(chosen),
-                  date: cardDate(today.date, today.date),
-                  weather: cardWeather(weather),
-                  title: 'Today\u2019s outfit',
-                })
-              }
+        <>
+          <OccasionBar date={today.date} occasion={today.occasion} lead={weatherPill} showOccasions={false} />
+          <View style={styles.padded}>
+            <OutfitTile garments={worn} width={tileWidth} height={tileHeight} title={'Today\u2019s outfit'} onOpen={open}>
+              <View style={[styles.wearing, { backgroundColor: colors.accent }]}>
+                <Image source="sf:checkmark" tintColor={colors.onAccent} style={styles.wearingIcon} />
+                <Text variant="caption" color="onAccent" style={styles.bold}>
+                  Wearing today
+                </Text>
+              </View>
+            </OutfitTile>
+            {sentence ? <WhyLine>{sentence}</WhyLine> : null}
+            <RateCard
+              rating={rating}
+              open={ratingTime}
+              disabled={today.busy}
+              onRate={() => rate(today.date)}
             />
-          </View>
-          <OutfitTile
-            garments={garmentsOf(chosen)}
-            width={tileWidth}
-            height={tileHeight}
-            title={'Today\u2019s outfit'}
-            onOpen={open}
-          />
-          {sentence ? <Text>{sentence}</Text> : null}
-          {rating ? (
-            <Text variant="caption" color="textMuted" accessibilityLabel={`Your rating: ${spokenRating(rating)}`}>
-              {ratingParts(rating).join(' \u00B7 ')}
-            </Text>
-          ) : null}
-          <View style={styles.row}>
-            {rating || ratingTime ? (
+            <View style={styles.row}>
               <Button
-                label={rating ? 'Edit rating' : 'Rate it'}
-                variant={rating ? 'secondary' : 'primary'}
-                disabled={today.busy}
-                onPress={() => rate(today.date)}
-                style={styles.half}
+                label="Story"
+                icon="square.and.arrow.up"
+                variant="secondary"
+                accessibilityLabel="Share as picture"
+                accessibilityHint="Makes a picture of this outfit for Instagram Stories or Messages"
+                loading={sharing.sharing}
+                disabled={worn.length === 0}
+                onPress={() =>
+                  sharing.share({
+                    garments: worn,
+                    date: cardDate(today.date, today.date),
+                    weather: cardWeather(weather),
+                    title: 'Today\u2019s outfit',
+                  })
+                }
+                style={styles.pill}
               />
-            ) : null}
-            <Button label="Change" variant="secondary" disabled={today.busy} onPress={change} style={styles.half} />
+              <Button
+                label="Change"
+                icon="shuffle"
+                variant="secondary"
+                disabled={today.busy}
+                onPress={change}
+                style={styles.pill}
+              />
+            </View>
+            <ShareWithFriends date={today.date} garments={worn} weather={weather} />
           </View>
-          <ShareWithFriends date={today.date} garments={garmentsOf(chosen)} weather={weather} />
-        </View>
+        </>
       );
     }
     if (plan.outfits.length > 0) {
       return (
         <>
+          {occasionBar}
           {today.outdated ? (
             <View style={styles.padded}>
               <Text color="textMuted">The weather is different from when these were chosen.</Text>
@@ -213,7 +237,6 @@ export function TodayScreen() {
               />
             </View>
           ) : null}
-          {occasionBar}
           <LockedBar locks={locks} byId={byId} weather={weather} onPick={pickLock} />
           {lockNote ? <Note>{lockNote}</Note> : null}
           <OutfitPager
@@ -307,15 +330,53 @@ export function TodayScreen() {
           <RatedNote />
         </View>
       ) : null}
-      {garments.length > 0 && (weather || plan?.chosen || plan?.outfits.length) ? (
-        <View style={styles.weather}>
-          <WeatherLine weather={weather} place={today.place} failed={today.weatherFailed} onPress={openWeather} />
-        </View>
-      ) : null}
       {content()}
     </Screen>
+    <Confetti burst={burst} />
     {sharing.card}
     </>
+  );
+}
+
+/** How the day went: a nudge before the evening, the button once it is time, the scores after. */
+function RateCard({ rating, open, disabled, onRate }: {
+  rating: RatingInput | null;
+  open: boolean;
+  disabled: boolean;
+  onRate: () => void;
+}) {
+  const { colors } = useTheme();
+  const title = rating ? 'Your rating' : 'How did it go?';
+  const body = rating
+    ? ratingParts(rating).join(' \u00B7 ')
+    : open
+      ? 'Tell the app, and tomorrow gets better.'
+      : 'Rate it this evening, once you have worn it.';
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+      <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
+        <Image source={rating ? 'sf:star.fill' : 'sf:bell'} tintColor={colors.accentText} style={styles.badgeIcon} />
+      </View>
+      <View style={styles.grow}>
+        <Text style={styles.bold}>{title}</Text>
+        <Text
+          variant="caption"
+          color="textMuted"
+          accessibilityLabel={rating ? `Your rating: ${spokenRating(rating)}` : undefined}
+        >
+          {body}
+        </Text>
+      </View>
+      {rating || open ? (
+        <Button
+          label={rating ? 'Edit rating' : 'Rate it'}
+          variant={rating ? 'soft' : 'primary'}
+          disabled={disabled}
+          onPress={onRate}
+          style={styles.cardButton}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -413,7 +474,19 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: spacing.md },
   need: { gap: spacing.sm, paddingVertical: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: -spacing.sm },
-  half: { flexGrow: 1, flexBasis: '45%' },
+  pill: { flexGrow: 1, flexBasis: '40%', borderRadius: radius.full, minHeight: 50 },
+  wearing: {
+    position: 'absolute', left: 14, top: 14, height: 34, flexDirection: 'row', alignItems: 'center',
+    gap: spacing.xs, paddingLeft: spacing.sm + 2, paddingRight: spacing.md - 2, borderRadius: radius.full,
+  },
+  wearingIcon: { width: 16, height: 16 },
+  bold: { fontWeight: '700' },
+  card: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md - 2, borderRadius: radius.lg,
+  },
+  badge: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  badgeIcon: { width: 22, height: 22 },
+  grow: { flex: 1, gap: 2 },
+  cardButton: { borderRadius: radius.full },
   fill: { flex: 1 },
 });

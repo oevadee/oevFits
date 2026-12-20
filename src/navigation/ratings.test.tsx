@@ -43,7 +43,13 @@ jest.mock('@/wardrobe/storage', () => {
     useCategoryCounts: emptyCounts,
   };
 });
-jest.mock('expo-haptics', () => ({ ImpactFeedbackStyle: {}, impactAsync: async () => {} }));
+jest.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: {},
+  NotificationFeedbackType: {},
+  impactAsync: async () => {},
+  selectionAsync: async () => {},
+  notificationAsync: async () => {},
+}));
 jest.mock('expo-location', () => ({}));
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: async () => {}, hide: () => {} }));
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));

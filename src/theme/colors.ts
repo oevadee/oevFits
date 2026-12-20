@@ -63,13 +63,21 @@ export const accentThemes: Record<
 export const accentThemeIds = Object.keys(accentThemes) as AccentTheme[];
 export const DEFAULT_ACCENT_THEME: AccentTheme = 'ultraviolet';
 
+/** `accentSoft` and `glass`, made from a theme's own colours. */
+function derived(scheme: ColorScheme, shades: Pick<Colors, 'accent' | 'surface'>): Pick<Colors, 'accentSoft' | 'glass'> {
+  return {
+    accentSoft: `${shades.accent}${scheme === 'light' ? '24' : '2E'}`,
+    glass: `${shades.surface}${scheme === 'light' ? 'E6' : 'D9'}`,
+  };
+}
+
 /** Built once, so a theme's colours keep the same identity between renders. */
 const built = Object.fromEntries(
   accentThemeIds.map((id) => [
     id,
     {
-      dark: { ...shared.dark, ...accentThemes[id].dark },
-      light: { ...shared.light, ...accentThemes[id].light },
+      dark: { ...shared.dark, ...accentThemes[id].dark, ...derived('dark', accentThemes[id].dark) },
+      light: { ...shared.light, ...accentThemes[id].light, ...derived('light', accentThemes[id].light) },
     },
   ]),
 ) as Record<AccentTheme, Record<ColorScheme, Colors>>;
@@ -93,6 +101,8 @@ export const palettes: Record<ColorScheme, Colors> = {
     onAccent: '#0B0B0C',
     accentText: '#B4C1D1',
     garmentTile: '#4A4A4C',
+    accentSoft: '#B4C1D12E',
+    glass: '#19191BD9',
     ...shared.dark,
   },
   light: {
@@ -105,6 +115,8 @@ export const palettes: Record<ColorScheme, Colors> = {
     onAccent: '#FFFFFF',
     accentText: '#3F5268',
     garmentTile: '#C0C0BD',
+    accentSoft: '#3F526824',
+    glass: '#ECECE9E6',
     ...shared.light,
   },
 };

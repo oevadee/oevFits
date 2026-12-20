@@ -1,7 +1,8 @@
+import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
-import { radius, spacing, useTheme } from '@/theme';
+import { minTouch, radius, spacing, useTheme } from '@/theme';
 
 import type { Score } from '../types';
 import { SCORES } from './words';
@@ -14,7 +15,10 @@ type Props = {
   onChange: (value: Score) => void;
 };
 
-/** Five large steps, with words at both ends and for the chosen one. */
+/**
+ * Five bars that rise from 1 to 5 and fill up to the score, with words at both ends and for the
+ * chosen one. Each step gives a light tick.
+ */
 export function ScoreScale({ label, words, value, disabled, onChange }: Props) {
   const { colors } = useTheme();
   return (
@@ -22,13 +26,14 @@ export function ScoreScale({ label, words, value, disabled, onChange }: Props) {
       <View style={styles.row}>
         <Text style={styles.label}>{label}</Text>
         {/* VoiceOver hears it from the step itself. */}
-        <Text color="textMuted" accessibilityElementsHidden style={styles.chosen}>
+        <Text color="accent" accessibilityElementsHidden style={styles.chosen}>
           {value ? words[value] : ''}
         </Text>
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.steps}>
         {SCORES.map((score) => {
           const checked = score === value;
+          const filled = value !== undefined && score <= value;
           return (
             <Pressable
               key={score}
@@ -36,14 +41,21 @@ export function ScoreScale({ label, words, value, disabled, onChange }: Props) {
               accessibilityLabel={`${label} ${score} of 5, ${words[score]}`}
               accessibilityState={{ checked, disabled }}
               disabled={disabled}
-              onPress={() => onChange(score)}
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                onChange(score);
+              }}
               style={({ pressed }) => [
                 styles.step,
-                { backgroundColor: checked ? colors.accent : colors.surface },
+                {
+                  height: BAR + score * RISE,
+                  backgroundColor: filled ? colors.accent : colors.surface,
+                  borderColor: checked ? colors.text : 'transparent',
+                },
                 pressed && !checked && styles.pressed,
               ]}
             >
-              <Text color={checked ? 'onAccent' : 'text'} maxFontSizeMultiplier={2} style={styles.number}>
+              <Text color={filled ? 'onAccent' : 'textMuted'} maxFontSizeMultiplier={2} style={styles.number}>
                 {score}
               </Text>
             </Pressable>
@@ -62,18 +74,24 @@ export function ScoreScale({ label, words, value, disabled, onChange }: Props) {
   );
 }
 
+/** The lowest bar is BAR + RISE high, the highest BAR + 5 RISE. Never below a touch target. */
+const BAR = 40;
+const RISE = 5;
+
 const styles = StyleSheet.create({
   scale: { gap: spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   label: { fontWeight: '600' },
   chosen: { flexShrink: 1, textAlign: 'right' },
-  steps: { flexDirection: 'row', gap: spacing.sm },
+  steps: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, minHeight: BAR + 5 * RISE },
   step: {
     flex: 1,
-    minHeight: 52,
+    minHeight: minTouch,
     borderRadius: radius.md,
+    borderWidth: 2,
     alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: spacing.sm,
   },
   pressed: { opacity: 0.6 },
   number: { fontWeight: '600' },
