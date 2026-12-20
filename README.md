@@ -13,25 +13,26 @@ It works offline; only the forecast and the optional cloud sync need the interne
 ## What you need
 
 - A Mac with Xcode 26.4 or newer
-- Node 24.3 or newer (`nvm use`)
+- Node 26 (`nvm install`, then `nvm use`)
+- pnpm 12 (`npm install -g pnpm`)
 - CocoaPods (`brew install cocoapods`)
 - An iPhone on iOS 17 or newer, with a cable
 
 ## Install on your iPhone
 
-1. Run `npm install`.
+1. Run `pnpm install`.
 2. In Xcode, open **Settings > Accounts** and add your Apple ID. Select it, choose **Manage Certificates**, then **+ > Apple Development**.
 3. Connect the iPhone by cable and trust the Mac. Turn on **Settings > Privacy & Security > Developer Mode** and restart the phone. The switch may only appear after Xcode has seen the phone.
-4. Run `npm run ios:release` and pick your iPhone. This version works without the Mac.
+4. Run `pnpm ios:release` and pick your iPhone. This version works without the Mac.
 5. If iOS blocks the first launch, trust your Apple ID in **Settings > General > VPN & Device Management**.
 
 If Apple says the bundle ID is taken, change `ios.bundleIdentifier` in `app.json` before you add any clothes. Keep it the same from then on.
 
-For development with live reload, run `npm run ios`, then `npm start` next time.
+For development with live reload, run `pnpm ios`, then `pnpm start` next time.
 
 ## The weekly reinstall
 
-On a free Apple account the app stops opening after 7 days. Connect the iPhone and run `npm run ios:release` again to renew it.
+On a free Apple account the app stops opening after 7 days. Connect the iPhone and run `pnpm ios:release` again to renew it.
 
 Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first, and Expo only asks Apple for a new profile when no team is saved in the project.
 
@@ -69,10 +70,10 @@ From your ratings the app learns which garments you like, which ones you like to
 Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, the categories, the occasions switch, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name, a preset (Menswear, Womenswear or Everything), the categories, occasions, the weather, reminders and the first clothes. Every step can be skipped.
 
 1. Create a free project at [supabase.com](https://supabase.com/) and run the files in `supabase/migrations` in its **SQL Editor**, oldest first.
-   Then deploy the function in `supabase/functions/delete-account` (`npx supabase functions deploy delete-account`). **Settings > Cloud sync > Delete account** uses it.
+   Then deploy the function in `supabase/functions/delete-account` (`pnpm dlx supabase functions deploy delete-account`). **Settings > Cloud sync > Delete account** uses it.
 2. Under **Authentication**, turn off new sign-ups. Then go to **Users > Add user**, enter your email and a password, and tick **Auto Confirm User**.
 3. Copy `.env.example` to `.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
-4. Rebuild with `npm run ios:release`. Do this after every change to `.env.local`.
+4. Rebuild with `pnpm ios:release`. Do this after every change to `.env.local`.
 5. In the app, go to **Settings > Cloud sync** and sign in.
 
 A free project pauses after about a week without use. Nothing is lost on the phone: resume the project at supabase.com, then tap **Sync now**.
@@ -84,6 +85,8 @@ Background removal does not run in the iOS simulator. The simulator uses a stand
 ## Check your changes
 
 ```sh
-npm run typecheck
-npm test
+pnpm typecheck
+pnpm test
 ```
+
+Git hooks run these for you. Each commit runs the type check and the tests for the files you changed, and checks the message follows [Conventional Commits](https://www.conventionalcommits.org) (`feat: add rain filter`, `fix(camera): keep rotation`). Each push runs the type check and every test.
