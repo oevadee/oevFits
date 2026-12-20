@@ -14,7 +14,7 @@ It works offline; only the forecast and the optional cloud sync need the interne
 
 - A Mac with Xcode 26.4 or newer
 - Node 26 (`nvm install`, then `nvm use`)
-- pnpm 12 (`npm install -g pnpm`)
+- pnpm 11 (`npm install -g pnpm@11`)
 - CocoaPods (`brew install cocoapods`)
 - An iPhone on iOS 17 or newer, with a cable
 

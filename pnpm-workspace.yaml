@@ -1,6 +1,3 @@
 nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': true
-permissions:
-  expo-sqlite:
-    skills: false
