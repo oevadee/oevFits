@@ -2,10 +2,8 @@ import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, type ComponentRef, type Ref } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
 
-import { useBackdrop, type Backdrop } from '@/backdrop/backdrop';
-import { SCENES } from '@/backdrop/scenes';
 import { layOut } from '@/outfits/today/layout';
-import { radius, type as typeScale } from '@/theme';
+import { radius, type as typeScale, useTheme } from '@/theme';
 import { resolveUri } from '@/wardrobe/storage';
 import type { Garment } from '@/wardrobe/types';
 
@@ -14,14 +12,11 @@ export const CARD = { width: 360, height: 640 } as const;
 export const CARD_PX = { width: 1080, height: 1920 } as const;
 
 /**
- * The picture looks the same whichever theme the phone is in, so its colours are its own and not
- * the theme's. White text on a dark veil reads on every backdrop.
+ * The clothes lie on the colour theme's tile, as in the app. White text on a dark veil reads on
+ * every theme's tile.
  */
 const INK = '#FFFFFF';
 const VEIL = 'rgba(0, 0, 0, 0.32)';
-const PLAIN = '#4A4A4C';
-/** The usual tile is a flat grey, so a story gets a scene in its place. */
-const STORY_DEFAULT: Backdrop = { id: 'room', label: 'Room', scene: 'room' };
 
 const TOP = 112;
 const BOTTOM = 96;
@@ -37,10 +32,9 @@ type Props = {
   ref?: Ref<ComponentRef<typeof View>>;
 };
 
-/** The outfit as a story: the collage on the chosen backdrop, the day, its weather and a small mark. */
+/** The outfit as a story: the collage on the theme's tile, the day, its weather and a small mark. */
 export function ShareCard({ garments, date, weather, onReady, ref }: Props) {
-  const chosen = useBackdrop();
-  const backdrop = chosen.scene || chosen.color ? chosen : STORY_DEFAULT;
+  const { colors } = useTheme();
   const placed = useMemo(
     () => layOut(garments, { width: CARD.width, height: CARD.height - TOP - BOTTOM }),
     [garments],
@@ -51,9 +45,9 @@ export function ShareCard({ garments, date, weather, onReady, ref }: Props) {
   const ready = useRef(onReady);
   ready.current = onReady;
   useEffect(() => {
-    waiting.current = new Set([...(backdrop.scene ? ['backdrop'] : []), ...placed.map(({ garment }) => garment.id)]);
+    waiting.current = new Set(placed.map(({ garment }) => garment.id));
     if (waiting.current.size === 0) ready.current();
-  }, [placed, backdrop.scene]);
+  }, [placed]);
   const done = (key: string) => () => {
     if (!waiting.current.delete(key)) return;
     if (waiting.current.size === 0) ready.current();
@@ -65,18 +59,8 @@ export function ShareCard({ garments, date, weather, onReady, ref }: Props) {
       collapsable={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={[styles.card, { backgroundColor: backdrop.color ?? PLAIN }]}
+      style={[styles.card, { backgroundColor: colors.garmentTile }]}
     >
-      {backdrop.scene ? (
-        <Image
-          source={SCENES[backdrop.scene]}
-          contentFit="cover"
-          contentPosition="bottom"
-          onLoad={done('backdrop')}
-          onError={done('backdrop')}
-          style={StyleSheet.absoluteFill}
-        />
-      ) : null}
       <View style={styles.top}>
         <View style={styles.label}>
           <Text allowFontScaling={false} style={styles.date}>

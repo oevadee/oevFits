@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { palettes, ThemeProvider } from '@/theme';
+import { paletteFor, ThemeProvider } from '@/theme';
 
 import { CATEGORY_INFO } from '../../categories';
 import { FramedGarment } from '../../FramedGarment';
@@ -48,7 +48,7 @@ test('draws the image exactly at its place in the frame', async () => {
 });
 
 test('lies on a tile, unless the pager already shows one', async () => {
-  const onTile = (style: Record<string, unknown>) => style.backgroundColor === palettes.dark.garmentTile;
+  const onTile = (style: Record<string, unknown>) => style.backgroundColor === paletteFor('ultraviolet', 'dark').garmentTile;
   expect((await styles()).some(onTile)).toBe(true);
   expect((await styles(false)).some(onTile)).toBe(false);
 });
