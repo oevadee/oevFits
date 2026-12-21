@@ -316,10 +316,10 @@ textarea { resize: vertical; }
 .piece-actions .button { justify-content: center; }
 .button.danger { color: var(--danger); }
 .button.destructive { background: var(--danger); }
-.confirm { width: min(420px, calc(100vw - 32px)); color: var(--text); padding: 24px; }
-.confirm[open] { display: flex; flex-direction: column; gap: 14px; }
-.confirm .toolbar { justify-content: flex-end; }
-.confirm::backdrop { background: rgb(0 0 0 / 0.6); }
+.confirm-dialog { width: min(420px, calc(100vw - 32px)); color: var(--text); padding: 24px; }
+.confirm-dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+.confirm-dialog .toolbar { justify-content: flex-end; }
+.confirm-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0; text-align: right; }
