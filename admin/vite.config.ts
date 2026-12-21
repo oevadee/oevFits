@@ -14,9 +14,9 @@ function packageDir(name: string): string {
   return dir;
 }
 
-// The cutout test page runs MediaPipe, which fetches its WebAssembly at run time from a folder we name.
-// It comes from our own origin (/vendor/...) rather than a CDN, and is only downloaded when someone uses
-// that page. (ONNX Runtime's wasm needs nothing here: Vite bundles it as an asset.)
+// The add-a-piece page runs MediaPipe, which fetches its WebAssembly at run time from a folder we name.
+// It comes from our own origin (/vendor/...) rather than a CDN, and is only downloaded when someone
+// adds a piece.
 const VENDOR: Record<string, string> = {
   'mediapipe/vision_wasm_internal.js': join(packageDir('@mediapipe/tasks-vision'), 'wasm/vision_wasm_internal.js'),
   'mediapipe/vision_wasm_internal.wasm': join(packageDir('@mediapipe/tasks-vision'), 'wasm/vision_wasm_internal.wasm'),

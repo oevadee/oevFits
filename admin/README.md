@@ -22,7 +22,7 @@ It opens http://localhost:5174. (`pnpm admin` still works and starts the same si
 On Today you can pick what you wear (Wear this, Not for me, Undo) from the suggestions your phone
 planned. The site writes the same `outfits` and `wears` rows as the phone (`src/cloud/wear.ts`, after
 `src/outfits/storage/store.ts`), each with a newer version, and the phone pulls them like a change
-from another phone. Adding pieces and rating still happen in the iPhone app. The site imports
+from another phone. Pieces can be added on the web too (Wardrobe → Add a piece: MediaPipe cut-out in the browser, same files and rows as the phone). Rating still happens in the iPhone app. The site imports
 plain TypeScript from the app's `src/` through the `@/` alias (category names, types); nothing from
 React Native.
 
