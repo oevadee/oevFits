@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { planWith, weatherChanged, type DayPlan } from '@/outfits/today/plan';
+import type { Category, Occasion } from '@/wardrobe/types';
 import type { DayWeather } from '@/weather/types';
 
 import { dayOf } from '../cloud/closet';
-import { supabase } from '../supabase';
 import { cloudStore, loadSnapshot } from './cloudStore';
-
-/** How many outfits a day, as set on the phone: 3, 4 or 5, and 4 by default (src/outfits/today/count.ts). */
-async function outfitCount(): Promise<number> {
-  const { data } = await supabase.from('profiles').select('outfit_count').is('deleted_at', null).maybeSingle();
-  const count = Number((data as { outfit_count?: unknown } | null)?.outfit_count);
-  return [3, 4, 5].includes(count) ? count : 4;
-}
+import { loadProfile, lockIn, readOccasion, saveLocks, writeOccasion, type Lock } from './profile';
 
 export type PlanState = {
   plan: DayPlan | null;
@@ -22,6 +16,14 @@ export type PlanState = {
   outdated: boolean;
   showOthers: () => void;
   startAgain: () => void;
+  /** Locked in: every outfit wears these. Shared with the phone. */
+  locks: Lock[];
+  lock: (garment: { id: string; category: Category }) => void;
+  unlock: (id: string) => void;
+  /** Only when the account uses occasions. */
+  occasionsOn: boolean;
+  occasion: Occasion | null;
+  setOccasion: (occasion: Occasion | null) => void;
 };
 
 /**
@@ -30,11 +32,16 @@ export type PlanState = {
  * reloads what the page shows.
  */
 export function usePlan(weather: DayWeather | null, onSaved: () => void): PlanState {
+  const date = dayOf(new Date());
   const [plan, setPlan] = useState<DayPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [locks, setLocks] = useState<Lock[]>([]);
+  const [occasionsOn, setOccasionsOn] = useState(false);
+  const [occasion, setOccasionState] = useState(() => readOccasion(date));
   const running = useRef(false);
-  const date = dayOf(new Date());
+  /** Set by a lock change, so that the plan uses it and not what the cloud had a moment ago. */
+  const pendingLocks = useRef<Lock[] | null>(null);
 
   const run = useCallback(async (mode: 'fill' | 'others' | 'restart') => {
     if (!weather || running.current) return;
@@ -42,8 +49,17 @@ export function usePlan(weather: DayWeather | null, onSaved: () => void): PlanSt
     setBusy(true);
     setFailed(false);
     try {
-      const [snapshot, count] = await Promise.all([loadSnapshot(), outfitCount()]);
-      const next = await planWith(cloudStore(snapshot), { date, garments: snapshot.garments, weather, count, mode });
+      const [snapshot, profile] = await Promise.all([loadSnapshot(), loadProfile()]);
+      const locked = pendingLocks.current ?? profile.locks;
+      pendingLocks.current = null;
+      setLocks(locked);
+      setOccasionsOn(profile.occasionsOn);
+      const next = await planWith(cloudStore(snapshot), {
+        date, garments: snapshot.garments, weather, count: profile.count, mode,
+        locked: locked.map(({ id }) => id),
+        // With occasions off, tags change nothing.
+        occasion: profile.occasionsOn ? occasion : null,
+      });
       setPlan(next);
       if (next.addedIds.length > 0 || mode !== 'fill') onSaved();
     } catch (error) {
@@ -53,13 +69,22 @@ export function usePlan(weather: DayWeather | null, onSaved: () => void): PlanSt
       running.current = false;
       setBusy(false);
     }
-  }, [weather, date, onSaved]);
+  }, [weather, date, occasion, onSaved]);
 
-  // Fills up today once the weather is known, like the phone does when it opens.
-  const weatherKey = weather ? `${weather.date}:${weather.feelsDay}:${weather.wet}` : '';
+  // Fills up today once the weather is known, and again when what it depends on changes, like the phone.
+  const key = weather ? `${weather.date}:${weather.feelsDay}:${weather.wet}:${occasion}` : '';
   useEffect(() => {
-    if (weatherKey) void run('fill');
-  }, [weatherKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (key) void run('fill');
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const changeLocks = (next: Lock[]) => {
+    setLocks(next);
+    pendingLocks.current = next;
+    saveLocks(next).then(() => run('fill'), () => {
+      pendingLocks.current = null;
+      setFailed(true);
+    });
+  };
 
   const today = plan?.date === date ? plan : null;
   return {
@@ -69,5 +94,14 @@ export function usePlan(weather: DayWeather | null, onSaved: () => void): PlanSt
     outdated: today?.basis != null && weather !== null && weatherChanged(today.basis, weather),
     showOthers: () => void run('others'),
     startAgain: () => void run('restart'),
+    locks,
+    lock: (garment) => changeLocks(lockIn(locks, garment)),
+    unlock: (id) => changeLocks(locks.filter((lock) => lock.id !== id)),
+    occasionsOn,
+    occasion,
+    setOccasion: (next) => {
+      writeOccasion(date, next);
+      setOccasionState(next);
+    },
   };
 }
