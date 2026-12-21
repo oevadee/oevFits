@@ -5,18 +5,12 @@ import { makeMain, toggled, type Edits } from '@/wardrobe/form/details';
 import { colorName, LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '@/wardrobe/form/labels';
 import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@/wardrobe/types';
 
-import { supabase } from '../supabase';
+import { loadProfile } from '../plan/profile';
 import { useLoad } from '../useLoad';
 
 const OCCASION_LABELS: Record<Occasion, string> = {
   everyday: 'Everyday', work: 'Work', sport: 'Sport', 'going-out': 'Going out', formal: 'Formal',
 };
-
-/** Off unless switched on in Settings. Then nothing about occasions shows, as on the phone. */
-async function fetchOccasionsEnabled(): Promise<boolean> {
-  const { data } = await supabase.from('profiles').select('occasions_enabled').is('deleted_at', null).maybeSingle();
-  return (data as { occasions_enabled?: unknown } | null)?.occasions_enabled === true;
-}
 
 type Props = {
   value: GarmentDetails;
@@ -28,7 +22,9 @@ type Props = {
 
 /** The phone's form (src/wardrobe/form/GarmentForm.tsx), for adding and editing. Nothing in it is required. */
 export function PieceForm({ value, onChange, onResetColors, disabled = false }: Props) {
-  const { data: occasionsOn = false } = useLoad(fetchOccasionsEnabled);
+  // Off unless switched on in Settings. Then nothing about occasions shows, as on the phone.
+  const { data: profile } = useLoad(loadProfile);
+  const occasionsOn = profile?.occasionsOn === true;
   return (
     <fieldset className="piece-form" disabled={disabled}>
       <label>Name (optional)
