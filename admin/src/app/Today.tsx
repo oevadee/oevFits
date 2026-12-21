@@ -13,6 +13,7 @@ import { Avatar } from '../ui/Avatar';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
+import { ShareWithFriends } from '../social/ShareWithFriends';
 import { usePlan } from '../plan/usePlan';
 import { useWeather } from '../weather/useWeather';
 import { WeatherCard } from '../weather/WeatherCard';
@@ -199,6 +200,7 @@ export function Today() {
                     <Icon name="right" size={22} />
                   </button>
                 </div>
+                {isChosen && <ShareWithFriends date={today} weather={weather.weather} />}
                 <p className="keys small muted"><span><kbd>←</kbd> not for me</span><span><kbd>Space</kbd> wear this</span><span><kbd>→</kbd> next fit</span></p>
                 {failed && <p className="error small">That didn't save. Check your connection and try again.</p>}
                 {!chosen && (
@@ -299,11 +301,11 @@ export function Today() {
             {shared === undefined && <p className="small muted">Loading…</p>}
             {shared?.length === 0 && <p className="small muted">No fit checks from friends yet.</p>}
             {shared?.map((post) => (
-              <div key={post.id} className="person">
+              <Link key={post.id} href={`/friends/${post.id}`} className="person">
                 <Avatar person={post} size={32} />
                 <span className="grow">{nameOf(post)}</span>
                 <span className="small muted">{post.date === today ? 'Today' : longDate(post.date)}</span>
-              </div>
+              </Link>
             ))}
           </section>
         </aside>
