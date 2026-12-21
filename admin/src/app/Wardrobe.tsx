@@ -6,6 +6,7 @@ import { CATEGORIES, type Category, type Status } from '@/wardrobe/types';
 import { dayOf as today } from '../cloud/closet';
 import { useCloset } from '../closet';
 import { GarmentImage } from '../ui/GarmentImage';
+import { Link } from '../router';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
 import { shortAgo, shortDate, stars, statsOf } from './days';
@@ -17,7 +18,7 @@ const SHOW: { status: Status; label: string }[] = [
 ];
 const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
 
-export function Wardrobe() {
+export function Wardrobe({ canAdd = false }: { canAdd?: boolean }) {
   const { closet } = useCloset();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | 'all'>('all');
@@ -75,6 +76,7 @@ export function Wardrobe() {
           <input ref={search} type="search" placeholder="Search, try “black” or “jacket”" value={query} onChange={(event) => setQuery(event.target.value)} />
           <kbd>/</kbd>
         </label>
+        {canAdd && <Link href="/wardrobe/add" className="button">Add a piece</Link>}
       </header>
 
       {garments.length === 0 ? (
