@@ -101,13 +101,14 @@ export function Today() {
   }), [act, current, count]);
   const step = useCallback((by: number) => count > 1 && setIndex((value) => (Math.min(value, count - 1) + by + count) % count), [count]);
 
-  // ← not for me, Space wear this, → next. Not while typing.
+  // ← previous, → next, Space wear this, X not for me. Not while typing.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'ArrowRight') step(1);
-      else if (event.key === 'ArrowLeft') void reject();
+      else if (event.key === 'ArrowLeft') step(-1);
+      else if (event.key === 'x' || event.key === 'X') void reject();
       else if (event.key === ' ' && target.tagName !== 'BUTTON' && target.tagName !== 'A') {
         event.preventDefault();
         void wear();
@@ -186,8 +187,8 @@ export function Today() {
                 <p className="small muted">{pieces.filter((g) => !!g).map((g) => displayName(g!)).join(' · ')}</p>
                 {planning.plan?.why[current.id] && <p className="small">{planning.plan.why[current.id]}</p>}
                 <div className="actions">
-                  <button className="round big-round" aria-label="Not for me" title="Not for me (←)" onClick={() => void reject()} disabled={busy}>
-                    <Icon name="close" size={22} />
+                  <button className="round big-round" aria-label="Previous fit" title="Previous fit (←)" onClick={() => step(-1)} disabled={count < 2}>
+                    <Icon name="left" size={22} />
                   </button>
                   {isChosen ? (
                     <button className="button big-button wearing" onClick={() => void act(() => undoChoice(today))} disabled={busy}>
@@ -203,10 +204,15 @@ export function Today() {
                   </button>
                 </div>
                 {isChosen && <ShareWithFriends date={today} weather={weather.weather} />}
-                <p className="keys small muted"><span><kbd>←</kbd> not for me</span><span><kbd>Space</kbd> wear this</span><span><kbd>→</kbd> next fit</span></p>
+                <p className="keys small muted"><span><kbd>←</kbd> previous</span><span><kbd>Space</kbd> wear this</span><span><kbd>→</kbd> next</span><span><kbd>X</kbd> not for me</span></p>
                 {failed && <p className="error small">That didn't save. Check your connection and try again.</p>}
                 {!chosen && (
                   <div className="actions-row">
+                    {!isChosen && (
+                      <button className="button ghost small-button" onClick={() => void reject()} disabled={busy} title="Not for me (X)">
+                        <Icon name="close" size={14} />Not for me
+                      </button>
+                    )}
                     <button className="button ghost small-button" onClick={planning.showOthers} disabled={busy || planning.busy || !weather.weather}>
                       {planning.busy ? 'Making outfits…' : 'Show others'}
                     </button>
