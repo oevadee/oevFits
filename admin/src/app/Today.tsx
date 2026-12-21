@@ -56,7 +56,10 @@ export function Today() {
     if (!closet) return [];
     const shown = planned && new Set([planned.chosen, ...planned.outfits].flatMap((outfit) => (outfit ? [outfit.id] : [])));
     return [...closet.outfits.values()]
-      .filter((outfit) => outfit.date === today && outfit.outcome !== 'rejected' && (!shown || shown.has(outfit.id) || outfit.outcome === 'chosen'))
+      .filter((outfit) => outfit.date === today && outfit.outcome !== 'rejected')
+      // As on the phone: what is chosen stays; others only while every piece is available.
+      .filter((outfit) => outfit.outcome === 'chosen' || (shown ? shown.has(outfit.id)
+        : outfit.items.every(({ garmentId }) => closet.garments.get(garmentId)?.status === 'available')))
       .sort((a, b) => a.position - b.position);
   }, [closet, today, planned]);
   const week = useMemo(() => Array.from({ length: 7 }, (_, i) => {
