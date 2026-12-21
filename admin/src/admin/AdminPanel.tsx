@@ -1,3 +1,4 @@
+import { CutoutTest } from '../lab/CutoutTest';
 import { Link } from '../router';
 import { Icon } from '../ui/icons';
 import { Overview } from './Overview';
@@ -8,6 +9,7 @@ const TABS = [
   { href: '/admin', label: 'Overview' },
   { href: '/admin/users', label: 'Users' },
   { href: '/admin/requests', label: 'Category requests' },
+  { href: '/admin/cutout-test', label: 'Cutout test' },
 ] as const;
 
 /** Only reached by accounts in public.admins: the app sends everyone else back to Today. */
@@ -31,6 +33,7 @@ export function AdminPanel({ path }: { path: string }) {
       {tab === '/admin' && <Overview />}
       {tab === '/admin/users' && <Users />}
       {tab === '/admin/requests' && <Requests />}
+      {tab === '/admin/cutout-test' && <CutoutTest />}
     </div>
   );
 }
