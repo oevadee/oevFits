@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  type Activity, answerRequest, FEED_PAGE, fetchActivity, fetchFeed, fetchFriends, type Friend, markActivitySeen, nameOf, requestFriend,
+  type Activity, answerRequest, FEED_PAGE, fetchActivity, fetchFeed, fetchFriends, type Friend, markActivitySeen, nameOf, type Person, removeFriend, requestFriend,
   searchAccounts, type SearchHit, sentenceOf,
 } from '../cloud/social';
 import { Link } from '../router';
 import { PostCard } from '../social/PostCard';
 import { Avatar } from '../ui/Avatar';
+import { Confirm } from '../ui/Confirm';
 import { Icon } from '../ui/icons';
 import { ago } from '../format';
 
@@ -43,12 +44,24 @@ export function Friends() {
     }
   };
 
-  const answer = async (item: Activity, accept: boolean) => {
-    await answerRequest(item.actor.userId, accept).catch(() => undefined);
+  /** Whose row is being changed, and whether the last change failed. */
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  // Goes up when a friendship changes outside the search, so that its results ask again.
+  const [version, setVersion] = useState(0);
+  const change = async (person: Person, action: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(person.userId);
+    setFailed(false);
+    await action().catch(() => setFailed(true));
+    setBusy(null);
+    setVersion((value) => value + 1);
+    setEnded(false);
     activity.reload();
     friends.reload();
     feed.reload();
   };
+  const answer = (person: Person, accept: boolean) => change(person, () => answerRequest(person.userId, accept));
   const accepted = (friends.data ?? []).filter((friend: Friend) => friend.state === 'friend');
 
   return (
@@ -92,8 +105,8 @@ export function Friends() {
                   <span className="small muted">{ago(item.at)}</span>
                   {item.kind === 'request' && (
                     <div className="request-actions">
-                      <button className="button small-button" onClick={() => void answer(item, true)}>Accept</button>
-                      <button className="button ghost small-button" onClick={() => void answer(item, false)}>Decline</button>
+                      <button className="button small-button" onClick={() => void answer(item.actor, true)} disabled={busy !== null}>Accept</button>
+                      <button className="button ghost small-button" onClick={() => void answer(item.actor, false)} disabled={busy !== null}>Decline</button>
                     </div>
                   )}
                 </div>
@@ -102,13 +115,32 @@ export function Friends() {
           </section>
           <section className="card stack-s">
             <h2 className="title-s">Your friends</h2>
-            <FindFriends onChange={friends.reload} />
+            <FindFriends onChange={friends.reload} version={version} />
+            {failed && <p className="small error" role="alert">That did not work. Try again.</p>}
             {friends.data?.length === 0 && <p className="small muted">No friends yet. Search for their username above.</p>}
             {friends.data?.map((friend) => (
-              <div key={friend.userId} className="person">
+              <div key={friend.userId} className="person friend">
                 <Avatar person={friend} size={32} />
-                <span className="grow">{nameOf(friend)}</span>
-                <span className="small muted">{friend.state === 'friend' ? `@${friend.username}` : friend.state === 'sent' ? 'Request sent' : 'Wants to be friends'}</span>
+                <span className="grow">
+                  {nameOf(friend)}{' '}
+                  <span className="small muted">
+                    {friend.state === 'friend' ? `@${friend.username}` : friend.state === 'sent' ? 'Request sent' : 'Wants to be friends'}
+                  </span>
+                </span>
+                {friend.state === 'friend' && (
+                  <Confirm label="Remove" question={`Remove ${nameOf(friend)}? You stop seeing each other’s fit checks. They are not told.`} yes="Remove"
+                    disabled={busy !== null} onConfirm={() => void change(friend, () => removeFriend(friend.userId))} />
+                )}
+                {friend.state === 'sent' && (
+                  <button className="link small" aria-label={`Cancel the request to ${nameOf(friend)}`} disabled={busy !== null}
+                    onClick={() => void change(friend, () => removeFriend(friend.userId))}>Cancel</button>
+                )}
+                {friend.state === 'received' && (
+                  <>
+                    <button className="button small-button" disabled={busy !== null} onClick={() => void answer(friend, true)}>Accept</button>
+                    <button className="button ghost small-button" disabled={busy !== null} onClick={() => void answer(friend, false)}>Decline</button>
+                  </>
+                )}
               </div>
             ))}
           </section>
@@ -119,7 +151,7 @@ export function Friends() {
 }
 
 /** Search by username (from 3 letters, like the app) and send a request or accept one. */
-function FindFriends({ onChange }: { onChange: () => void }) {
+function FindFriends({ onChange, version }: { onChange: () => void; version: number }) {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -136,7 +168,7 @@ function FindFriends({ onChange }: { onChange: () => void }) {
       searchAccounts(typed).then((found) => live && setHits(found), () => live && setFailed(true));
     }, 250);
     return () => { live = false; clearTimeout(timer); };
-  }, [query]);
+  }, [query, version]);
 
   const add = async (hit: SearchHit) => {
     setBusy(hit.userId);
