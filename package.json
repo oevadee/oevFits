@@ -13,7 +13,8 @@
     "test": "jest",
     "prepare": "husky",
     "postinstall": "node scripts/prune-stale-modules.mjs",
-    "admin": "pnpm --filter oevfits-admin dev"
+    "admin": "pnpm --filter oevfits-admin dev",
+    "web": "pnpm --filter oevfits-admin dev"
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",

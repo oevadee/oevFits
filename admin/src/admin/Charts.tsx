@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { categoryName, formatWeek } from './format';
+import { categoryName, formatWeek } from '../format';
 import type { CategoryUse, Week } from './api';
 
 /** One series of weekly counts as columns, with a tooltip on hover and a table to switch to. */

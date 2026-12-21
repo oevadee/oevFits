@@ -1,4 +1,4 @@
-import { supabase } from './supabase';
+import { supabase } from '../supabase';
 
 export type Week = { week: string; count: number };
 export type CategoryUse = { category: string; garments: number; users: number };

@@ -20,7 +20,7 @@ export function SignIn() {
   return (
     <div className="center">
       <form className="card narrow" onSubmit={submit}>
-        <h1>oevFits admin</h1>
+        <h1>oevFits</h1>
         <p className="muted">Sign in with your oevFits account.</p>
         <label>
           Email
