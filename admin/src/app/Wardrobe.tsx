@@ -18,7 +18,7 @@ const SHOW: { status: Status; label: string }[] = [
 ];
 const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
 
-export function Wardrobe({ canAdd = false }: { canAdd?: boolean }) {
+export function Wardrobe() {
   const { closet } = useCloset();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | 'all'>('all');
@@ -76,13 +76,14 @@ export function Wardrobe({ canAdd = false }: { canAdd?: boolean }) {
           <input ref={search} type="search" placeholder="Search, try “black” or “jacket”" value={query} onChange={(event) => setQuery(event.target.value)} />
           <kbd>/</kbd>
         </label>
-        {canAdd && <Link href="/wardrobe/add" className="button">Add a piece</Link>}
+        <Link href="/wardrobe/add" className="button">Add a piece</Link>
       </header>
 
       {garments.length === 0 ? (
         <div className="card empty">
           <h2>Your wardrobe is empty</h2>
-          <p className="muted">Add pieces with the iPhone app. They show up here once your phone has synced.</p>
+          <p className="muted">Add your first piece here, or with the iPhone app.</p>
+          <Link href="/wardrobe/add" className="button">Add a piece</Link>
         </div>
       ) : (
         <div className="row">

@@ -6,7 +6,7 @@ import { CATEGORIES, OCCASIONS, SEASONS, type Category, type GarmentDetails, typ
 
 import { useCloset } from '../closet';
 import { addPiece } from '../cloud/addPiece';
-import { cutout as previewOf, loadSegmenter, mediapipeMask, type Mask } from '../lab/models';
+import { cutout as previewOf, loadSegmenter, mediapipeMask, type Mask } from './cutout';
 import { Link, navigate } from '../router';
 import { Icon } from '../ui/icons';
 import { loadPhoto, makePhotoFiles, type PhotoFiles } from './photoFiles';
