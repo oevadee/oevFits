@@ -265,3 +265,14 @@ button.next-fit { font: inherit; color: inherit; cursor: pointer; position: rela
 .lab-result .muted { color: #F4EEFF; }
 .lab-meta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .lab-meta .link { color: #fff; text-decoration: underline; }
+
+/* Add a piece */
+.add-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.add-steps li { font-size: 13px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.add-steps li.on { border-color: var(--accent); color: var(--text); }
+.add-steps li.done { color: var(--text); }
+.add-categories { display: flex; flex-wrap: wrap; gap: 8px; }
+.add-drop.on { border-color: var(--accent); border-style: dashed; }
+.add-webcam { width: 100%; max-height: 480px; border-radius: 12px; background: #000; }
+.add-loaded img { max-width: 100%; max-height: 480px; object-fit: contain; border-radius: 12px; align-self: flex-start; }
+a.button { display: inline-flex; align-items: center; text-decoration: none; }

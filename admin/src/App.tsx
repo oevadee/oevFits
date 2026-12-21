@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { AddPiece } from './add/AddPiece';
 import { AdminPanel } from './admin/AdminPanel';
 import { isAdmin } from './admin/api';
 import { Friends } from './app/Friends';
@@ -36,7 +37,9 @@ export function App() {
 
   const page = pageOf(path);
   // Only an admin may stay on /admin. The database refuses everyone else anyway.
-  const refused = page === 'admin' && admin === false;
+  // Adding pieces on the web is admin-only until its cut-out step lands.
+  const adding = path === '/wardrobe/add';
+  const refused = (page === 'admin' || adding) && admin === false;
   useEffect(() => {
     if (page === null || refused) navigate('/', true);
   }, [page, refused]);
@@ -44,13 +47,13 @@ export function App() {
   if (session === undefined) return <div className="center muted">Loading…</div>;
   if (!session || !userId) return <SignIn />;
   if (page === null || refused) return null;
-  if (page === 'admin' && admin === undefined) return <div className="center muted">Checking access…</div>;
+  if ((page === 'admin' || adding) && admin === undefined) return <div className="center muted">Checking access…</div>;
 
   return (
     <ClosetProvider userId={userId}>
       <Shell page={page} admin={admin === true} email={session.user.email ?? ''}>
         {page === 'today' && <Today />}
-        {page === 'wardrobe' && <Wardrobe />}
+        {page === 'wardrobe' && (adding ? <AddPiece /> : <Wardrobe canAdd={admin === true} />)}
         {page === 'friends' && <Friends />}
         {page === 'history' && <History />}
         {page === 'admin' && <AdminPanel path={path} />}
