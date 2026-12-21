@@ -4,6 +4,7 @@ import { displayName } from '@/wardrobe/categories';
 
 import { type Closet, dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { useCloset } from '../closet';
+import { ShareWithFriends } from '../social/ShareWithFriends';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
@@ -143,6 +144,7 @@ export function History() {
                   <button className="link small" onClick={() => setRating(true)}>{selected.rating ? 'Change rating' : 'Rate this day'}</button>
                 </>
               )}
+              <ShareWithFriends key={selected.date} date={selected.date} />
             </section>
           ) : null}
           <div className="stats2">
