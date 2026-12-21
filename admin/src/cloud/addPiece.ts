@@ -20,7 +20,7 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-export async function savePiece(userId: string, details: GarmentDetails, files: PhotoFiles): Promise<SavedPiece> {
+export async function addPiece(userId: string, details: GarmentDetails, files: PhotoFiles): Promise<SavedPiece> {
   const now = Date.now();
   const garmentId = createId(now);
   const photoId = createId(now);
