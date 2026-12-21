@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import type { SuggestProblem } from '@/outfits/types';
 import { displayName } from '@/wardrobe/categories';
 
 import { dayOf as isoDay, scoreOf } from '../cloud/closet';
@@ -11,15 +12,28 @@ import { Avatar } from '../ui/Avatar';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
+import { usePlan } from '../plan/usePlan';
 import { useWeather } from '../weather/useWeather';
 import { WeatherCard } from '../weather/WeatherCard';
 import { dayOf, longDate, sortItems, stars } from './days';
+
+const NEED_WORDS: Partial<Record<string, string>> = { base: 'a top', bottom: 'a bottom', shoes: 'shoes' };
+const listOf = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+
+/** As on the phone's Today. */
+function problemText(problem: SuggestProblem, shown: number): string {
+  if (problem.kind === 'rejected') return 'You said "Not for me" to the other outfits.';
+  if (problem.kind === 'missing') return 'Some pieces are missing for a full outfit.';
+  if (shown === 0) return 'You have seen every combination that fits the weather. More clothes give more to choose from.';
+  return `${shown === 1 ? 'Only one outfit fits' : `Only ${shown} outfits fit`} today. More clothes give more to choose from.`;
+}
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 
 export function Today() {
   const { closet, reload } = useCloset();
   const weather = useWeather();
+  const planning = usePlan(weather.weather, reload);
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -109,6 +123,7 @@ export function Today() {
                   {pieces.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} large />)}
                 </div>
                 <p className="small muted">{pieces.filter((g) => !!g).map((g) => displayName(g!)).join(' · ')}</p>
+                {planning.plan?.why[current.id] && <p className="small">{planning.plan.why[current.id]}</p>}
                 <div className="actions">
                   <button className="round big-round" aria-label="Not for me" title="Not for me (←)" onClick={() => void reject()} disabled={busy}>
                     <Icon name="close" size={22} />
@@ -128,12 +143,43 @@ export function Today() {
                 </div>
                 <p className="keys small muted"><span><kbd>←</kbd> not for me</span><span><kbd>Space</kbd> wear this</span><span><kbd>→</kbd> next fit</span></p>
                 {failed && <p className="error small">That didn't save. Check your connection and try again.</p>}
+                {!chosen && (
+                  <div className="actions-row">
+                    <button className="button ghost small-button" onClick={planning.showOthers} disabled={busy || planning.busy || !weather.weather}>
+                      {planning.busy ? 'Making outfits…' : 'Show others'}
+                    </button>
+                    {planning.outdated && (
+                      <>
+                        <span className="small muted">The weather changed since these were made.</span>
+                        <button className="link small" onClick={planning.startAgain} disabled={planning.busy}>New outfits</button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {planning.failed && <p className="error small">Couldn't make new outfits. Check your connection and try again.</p>}
+                {planning.plan?.problem && !chosen && <p className="small muted">{problemText(planning.plan.problem, count)}</p>}
                 <p className="small muted">Your phone picks it up the next time it syncs.</p>
               </>
             ) : (
               <div className="empty">
-                <h2>{chosen ? 'Nothing else for today' : 'Nothing planned yet'}</h2>
-                <p className="muted">Open the iPhone app to get today's suggestions. They show up here once it has synced.</p>
+                {chosen ? (
+                  <h2>Nothing else for today</h2>
+                ) : planning.busy || (weather.weather && !planning.plan && !planning.failed) ? (
+                  <><h2>Making today's outfits…</h2><p className="muted">Picking from your wardrobe for today's weather.</p></>
+                ) : !weather.weather ? (
+                  <><h2>What's the weather?</h2><p className="muted">Pick where you are in the Weather card, so outfits suit the day.</p></>
+                ) : planning.plan?.problem?.kind === 'missing' ? (
+                  <>
+                    <h2>Almost an outfit</h2>
+                    <p className="muted">Add {listOf(planning.plan.problem.needs.map((need) => NEED_WORDS[need] ?? need))} that you can wear today.</p>
+                    <Link href="/wardrobe/add" className="button">Add a piece</Link>
+                  </>
+                ) : planning.failed ? (
+                  <><h2>Couldn't make outfits</h2><p className="muted">Check your connection and try again.</p>
+                    <button className="button" onClick={planning.showOthers}>Try again</button></>
+                ) : (
+                  <><h2>Nothing new for today</h2><p className="muted">{planning.plan?.problem ? problemText(planning.plan.problem, 0) : 'You have seen every combination that fits the weather.'}</p></>
+                )}
               </div>
             )}
           </div>
