@@ -136,10 +136,10 @@ export function Friends() {
                     onClick={() => void change(friend, () => removeFriend(friend.userId))}>Cancel</button>
                 )}
                 {friend.state === 'received' && (
-                  <>
+                  <div className="request-actions">
                     <button className="button small-button" disabled={busy !== null} onClick={() => void answer(friend, true)}>Accept</button>
                     <button className="button ghost small-button" disabled={busy !== null} onClick={() => void answer(friend, false)}>Decline</button>
-                  </>
+                  </div>
                 )}
               </div>
             ))}
