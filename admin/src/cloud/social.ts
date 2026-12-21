@@ -75,6 +75,23 @@ export async function fetchFriends(): Promise<Friend[]> {
   }));
 }
 
+export type Relation = 'friend' | 'sent' | 'received' | 'none';
+export type SearchHit = Person & { relation: Relation };
+const RELATIONS: Relation[] = ['friend', 'sent', 'received', 'none'];
+
+/** Accounts by username, like the app's friend search (starts at 3 letters). Never wardrobes. */
+export async function searchAccounts(query: string): Promise<SearchHit[]> {
+  return ((await call<Row[]>('search_accounts', { p_query: query })) ?? []).map((row) => ({
+    ...personOf(row), relation: RELATIONS.find((item) => item === row.relation) ?? 'none',
+  }));
+}
+
+/** Accepts at once when the other side asked already. */
+export const requestFriend = async (userId: string): Promise<'sent' | 'friend' | 'unknown'> => {
+  const result = await call<string>('request_friend', { p_user: userId });
+  return result === 'sent' || result === 'friend' ? result : 'unknown';
+};
+
 export async function fetchActivity(): Promise<Activity[]> {
   const rows = (await call<Row[]>('my_activity', { p_limit: 40 })) ?? [];
   return rows.map((row) => ({
