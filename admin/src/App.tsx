@@ -15,6 +15,8 @@ import { useSession } from './session';
 import { ProfilePage } from './settings/ProfilePage';
 import { Shell } from './Shell';
 import { SignIn } from './SignIn';
+import { PostPage } from './social/PostPage';
+import { StealPage } from './social/StealPage';
 import { supabase } from './supabase';
 
 export type Page = 'today' | 'wardrobe' | 'friends' | 'history' | 'profile' | 'admin';
@@ -49,6 +51,9 @@ export function App() {
   const page = pageOf(path);
   // Only an admin may stay on /admin. The database refuses everyone else anyway.
   const adding = path === '/wardrobe/add';
+  // /friends/<post> is one fit check, /friends/<post>/steal its closest match from your own clothes.
+  const [, , postId, postView] = page === 'friends' ? path.split('/') : [];
+  const stealing = postView === 'steal';
   const refused = page === 'admin' && admin === false;
   useEffect(() => {
     if (page === null || refused) navigate('/', true);
@@ -66,7 +71,7 @@ export function App() {
       <Shell page={page} admin={admin === true} email={session.user.email ?? ''}>
         {page === 'today' && <Today />}
         {page === 'wardrobe' && (adding ? <AddPiece /> : <Wardrobe />)}
-        {page === 'friends' && <Friends />}
+        {page === 'friends' && (postId ? (stealing ? <StealPage key={postId} id={postId} /> : <PostPage key={postId} id={postId} />) : <Friends />)}
         {page === 'history' && <History />}
         {page === 'profile' && <ProfilePage />}
         {page === 'admin' && <AdminPanel path={path} />}

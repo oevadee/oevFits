@@ -51,7 +51,7 @@ export function Shell({ page, admin, email, children }: { page: Page; admin: boo
           </>
         )}
         <div className="grow" />
-        <p className="sidebar-note small muted"><Icon name="phone" size={16} />Rate outfits and share fit checks in the iPhone app. Everything syncs both ways.</p>
+        <p className="sidebar-note small muted"><Icon name="phone" size={16} />Rate outfits in the iPhone app. Everything syncs both ways.</p>
         <div className="me">
           <Link href="/profile" className="me-link" aria-label="Profile and settings" aria-current={page === 'profile' ? 'page' : undefined}>
             <Avatar person={{ userId, username: account?.username ?? email, displayName, avatarPath: account?.avatarPath ?? null }} />

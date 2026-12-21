@@ -1,4 +1,4 @@
-import { CATEGORIES, type Category, type Slot } from '@/wardrobe/types';
+import { CATEGORIES, PATTERNS, type Category, type GarmentColor, type Level, type Pattern, type Slot } from '@/wardrobe/types';
 
 import { supabase } from '../supabase';
 
@@ -8,12 +8,16 @@ import { supabase } from '../supabase';
  * their owner's rows.
  */
 export type Person = { userId: string; username: string; displayName: string; avatarPath: string | null };
-export type PostItem = { slot: Slot; category: Category; path: string; width: number; height: number };
+/** One piece of a shared outfit: a copy of its cutout, and what Steal the look needs to match it. Nothing names it. */
+export type PostItem = {
+  slot: Slot; category: Category; colors: GarmentColor[]; pattern: Pattern; warmth: Level; path: string; width: number; height: number;
+};
+export type PostWeather = { feelsDay: number; text: string };
 export type Post = Person & {
   id: string;
   date: string;
   items: PostItem[];
-  weather: { feelsDay: number; text: string } | null;
+  weather: PostWeather | null;
   photoPath: string | null;
   createdAt: string;
   hearts: number;
@@ -48,7 +52,20 @@ function toPost(row: Row): Post {
   const items = (Array.isArray(row.items) ? (row.items as Row[]) : []).flatMap((item): PostItem[] => {
     const category = text(item.category) as Category;
     if (!CATEGORIES.includes(category) || !text(item.path)) return [];
-    return [{ slot: text(item.slot) as Slot, category, path: text(item.path), width: count(item.width) || 1, height: count(item.height) || 1 }];
+    const pattern = text(item.pattern) as Pattern;
+    const warmth = Math.round(count(item.warmth));
+    return [{
+      slot: text(item.slot) as Slot,
+      category,
+      colors: Array.isArray(item.colors)
+        ? item.colors.filter((color): color is GarmentColor => typeof color?.hex === 'string' && typeof color?.share === 'number')
+        : [],
+      pattern: PATTERNS.includes(pattern) ? pattern : 'solid',
+      warmth: (warmth >= 1 && warmth <= 5 ? warmth : 3) as Level,
+      path: text(item.path),
+      width: count(item.width) || 1,
+      height: count(item.height) || 1,
+    }];
   });
   return {
     ...personOf(row),
@@ -65,9 +82,43 @@ function toPost(row: Row): Post {
   };
 }
 
+export const FEED_PAGE = 30;
+
+/** Newest first. `before` is the createdAt of the last post already shown. */
 export async function fetchFeed(before: string | null = null): Promise<Post[]> {
-  return ((await call<Row[]>('feed', { p_before: before, p_limit: 30 })) ?? []).map(toPost);
+  return ((await call<Row[]>('feed', { p_before: before, p_limit: FEED_PAGE })) ?? []).map(toPost);
 }
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Null when it is gone, or the caller may not see it. */
+export async function fetchPost(id: string): Promise<Post | null> {
+  if (!UUID.test(id)) return null;
+  const rows = await call<Row[]>('feed', { p_post: id, p_limit: 1 });
+  return rows?.[0] ? toPost(rows[0]) : null;
+}
+
+export type SharedDay = { postId: string; photoPath: string | null };
+
+/** What the caller shared for a day, or null. */
+export async function fetchSharedDay(date: string): Promise<SharedDay | null> {
+  const rows = (await call<{ date: string; post_id: string; photo_path: string | null }[]>('my_shared_days')) ?? [];
+  const row = rows.find((day) => day.date === date);
+  return row ? { postId: row.post_id, photoPath: row.photo_path ?? null } : null;
+}
+
+/** Resolves to the post's id, and the files the old version of the day used and this one does not. */
+export async function sharePost(post: {
+  date: string; items: PostItem[]; weather: PostWeather | null; photoPath: string | null;
+}): Promise<{ id: string; stale: string[] }> {
+  const result = await call<{ id: string; stale: string[] }>('share_post', {
+    p_date: post.date, p_items: post.items, p_weather: post.weather, p_photo_path: post.photoPath,
+  });
+  return { id: result.id, stale: Array.isArray(result.stale) ? result.stale : [] };
+}
+
+/** Resolves to the files the post used. */
+export const unsharePost = async (date: string) => (await call<string[]>('unshare_post', { p_date: date })) ?? [];
 
 export async function fetchFriends(): Promise<Friend[]> {
   return ((await call<Row[]>('my_friends')) ?? []).map((row) => ({
