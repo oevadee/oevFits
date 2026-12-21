@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
-import { CATEGORY_INFO, defaultDetails } from '@/wardrobe/categories';
-import { LEVELS, SEASON_LABELS, WARMTH_LABELS } from '@/wardrobe/form/labels';
-import { OCCASIONS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@/wardrobe/types';
+import { CATEGORY_INFO } from '@/wardrobe/categories';
+import { draftDetails, newDetails, withoutEdit, type Edits } from '@/wardrobe/form/details';
+import { type Category } from '@/wardrobe/types';
 
 import { useCloset } from '../closet';
 import { addPiece } from '../cloud/addPiece';
-import { useEnabledCategories, useProfile } from '../profile';
+import { useEnabledCategories } from '../profile';
 import { cutout as previewOf, loadSegmenter, mediapipeMask, type Mask } from './cutout';
+import { PieceForm } from '../pieces/PieceForm';
 import { Link, navigate } from '../router';
 import { Icon } from '../ui/icons';
 import { loadPhoto, makePhotoFiles, type PhotoFiles } from './photoFiles';
@@ -22,10 +23,6 @@ type Step =
   | { name: 'photo'; category: Category }
   | { name: 'cutout'; category: Category; photo: HTMLCanvasElement; preview: string }
   | { name: 'details'; category: Category; photo: HTMLCanvasElement; preview: string; files: PhotoFiles; image: string };
-
-const OCCASION_LABELS: Record<Occasion, string> = {
-  everyday: 'Everyday', work: 'Work', sport: 'Sport', 'going-out': 'Going out', formal: 'Formal',
-};
 
 export function AddPiece() {
   const [step, setStep] = useState<Step>({ name: 'category' });
@@ -92,7 +89,7 @@ function CategoryStep({ onPick }: { onPick: (category: Category) => void }) {
 const hasWebcam = () =>
   typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && !matchMedia('(pointer: coarse)').matches;
 
-function PhotoStep({ category, onBack, onPhoto }: { category: Category; onBack: () => void; onPhoto: (photo: HTMLCanvasElement) => void }) {
+export function PhotoStep({ category, backLabel = 'Change category', onBack, onPhoto }: { category: Category; backLabel?: string; onBack: () => void; onPhoto: (photo: HTMLCanvasElement) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [webcam, setWebcam] = useState(false);
@@ -120,7 +117,7 @@ function PhotoStep({ category, onBack, onPhoto }: { category: Category; onBack: 
     >
       <div className="card-head">
         <h2 className="title-s">Photo of your {CATEGORY_INFO[category].label.toLowerCase()}</h2>
-        <button className="link" onClick={onBack}>Change category</button>
+        <button className="link" onClick={onBack}>{backLabel}</button>
       </div>
       <p className="muted">{CATEGORY_INFO[category].tip} A plain background works best.</p>
       {webcam ? (
@@ -190,7 +187,7 @@ function Webcam({ onShot, onClose, onError }: { onShot: (blob: Blob) => void; on
 type Point = { x: number; y: number };
 
 /** Tap the garment, like on the phone. More taps add parts; Remove mode takes parts away. */
-function CutoutStep({ photo, preview, onRetake, onDone }: {
+export function CutoutStep({ photo, preview, onRetake, onDone }: {
   photo: HTMLCanvasElement; preview: string; onRetake: () => void; onDone: (files: PhotoFiles, image: string) => void;
 }) {
   const [on, setOn] = useState<Point[]>([]);
@@ -284,25 +281,19 @@ function CutoutStep({ photo, preview, onRetake, onDone }: {
   );
 }
 
-function toggle<T>(list: T[], item: T): T[] {
-  return list.includes(item) ? list.filter((value) => value !== item) : [...list, item];
-}
-
 function DetailsStep({ category, files, image, onBack, onSaved }: {
   category: Category; files: PhotoFiles; image: string; onBack: () => void; onSaved: (another: boolean) => void;
 }) {
   const { userId, reload } = useCloset();
-  const { profile } = useProfile();
-  const [details, setDetails] = useState<GarmentDetails>(() => ({ ...defaultDetails(category), colors: files.colors }));
+  const [edits, setEdits] = useState<Edits>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (change: Partial<GarmentDetails>) => setDetails((value) => ({ ...value, ...change }));
 
   const save = async (another: boolean) => {
     setSaving(true);
     setError(null);
     try {
-      await addPiece(userId, details, files);
+      await addPiece(userId, newDetails(edits.category ?? category, files.colors, edits), files);
       reload();
       onSaved(another);
     } catch {
@@ -315,48 +306,12 @@ function DetailsStep({ category, files, image, onBack, onSaved }: {
     <div className="card add-details">
       <div className="lab-result add-details-image"><img src={image} alt="Cut-out" /></div>
       <div className="stack-s">
-        <label>Name (optional)
-          <input value={details.name} placeholder={CATEGORY_INFO[category].label} maxLength={60} onChange={(event) => set({ name: event.target.value })} />
-        </label>
-        <div className="stack-s">
-          <span className="label">Seasons</span>
-          <div className="add-categories">
-            {SEASONS.map((season) => (
-              <button key={season} className={details.seasons.includes(season) ? 'seg active' : 'seg'} onClick={() => set({ seasons: SEASONS.filter((item) => toggle(details.seasons, season).includes(item)) })}>{SEASON_LABELS[season]}</button>
-            ))}
-          </div>
-        </div>
-        <div className="stack-s">
-          <span className="label">Warmth</span>
-          <div className="add-categories">
-            {LEVELS.map((level) => (
-              <button key={level} className={details.warmth === level ? 'seg active' : 'seg'} onClick={() => set({ warmth: level })}>{WARMTH_LABELS[level]}</button>
-            ))}
-          </div>
-        </div>
-        {profile?.occasions_enabled && <div className="stack-s">
-          <span className="label">Occasions</span>
-          <div className="add-categories">
-            {OCCASIONS.map((occasion) => (
-              <button key={occasion} className={details.occasions.includes(occasion) ? 'seg active' : 'seg'} onClick={() => set({ occasions: OCCASIONS.filter((item) => toggle(details.occasions, occasion).includes(item)) })}>{OCCASION_LABELS[occasion]}</button>
-            ))}
-          </div>
-        </div>}
-        {details.colors.length > 0 && (
-          <div className="stack-s">
-            <span className="label">Colours</span>
-            <div className="add-categories">
-              {details.colors.map((color) => (
-                <button key={color.hex} className="seg add-color" title="Remove this colour" onClick={() => set({ colors: details.colors.filter((item) => item !== color) })}>
-                  <span style={{ background: color.hex }} />{Math.round(color.share * 100)}% ×
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <label>Note (optional)
-          <textarea value={details.note} rows={2} maxLength={300} onChange={(event) => set({ note: event.target.value })} />
-        </label>
+        <PieceForm
+          value={draftDetails(edits.category ?? category, files.colors, edits)}
+          onChange={(change) => setEdits((current) => ({ ...current, ...change }))}
+          onResetColors={edits.colors ? () => setEdits((current) => withoutEdit(current, 'colors')) : undefined}
+          disabled={saving}
+        />
         {error && <p className="error small">{error}</p>}
         <div className="toolbar">
           <button className="button" disabled={saving} onClick={() => void save(false)}>{saving ? 'Saving…' : 'Save'}</button>

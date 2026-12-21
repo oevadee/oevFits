@@ -36,6 +36,9 @@ occasions and your taste. The account's settings live in its one `profiles` row,
 change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`, the app's `src/theme/colors.ts` as CSS
 variables) stays in the browser. Reminders, backup and the app icon are phone-only.
 
+Pieces are edited, put in the laundry, archived and deleted on the web as well (`src/pieces` and
+`src/cloud/editPiece.ts`, after `src/wardrobe/storage/store.ts`). Only the changed fields are written.
+
 To make someone else an admin, add their user id in the Supabase SQL editor:
 
 ```sql

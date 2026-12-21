@@ -1,4 +1,7 @@
-import { CATEGORIES, type Category, type GarmentColor, type Occasion, type Season, type Slot, type Status } from '@/wardrobe/types';
+import {
+  CATEGORIES, PATTERNS,
+  type Category, type GarmentColor, type Level, type Occasion, type Pattern, type Season, type Slot, type Status,
+} from '@/wardrobe/types';
 
 import { supabase } from '../supabase';
 
@@ -8,8 +11,10 @@ export type Garment = {
   name: string;
   category: Category;
   seasons: Season[];
-  warmth: number;
+  warmth: Level;
+  pattern: Pattern;
   colors: GarmentColor[];
+  rainOk: boolean;
   occasions: Occasion[];
   status: Status;
   note: string;
@@ -62,7 +67,7 @@ export function dayOf(date: Date): string {
 export async function fetchCloset(): Promise<Closet> {
   const yesterday = dayOf(new Date(Date.now() - 86_400_000));
   const [garmentRows, photoRows, outfitRows, wearRows, ratingRows] = await Promise.all([
-    all('garments', 'id, name, category, seasons, warmth, colors, occasions, status, note, created_at'),
+    all('garments', 'id, name, category, seasons, warmth, pattern, colors, rain_ok, occasions, status, note, created_at'),
     all('garment_photos', 'id, garment_id, cutout_path, thumbnail_path, created_at'),
     // Chosen outfits for History, and the suggestions of the last two days for Today.
     all('outfits', 'id, date, position, outcome, items', (query) => query.or(`outcome.eq.chosen,date.gte.${yesterday}`)),
@@ -87,8 +92,10 @@ export async function fetchCloset(): Promise<Closet> {
       name: text(row.name),
       category,
       seasons: list<Season>(row.seasons),
-      warmth: Number(row.warmth) || 3,
+      warmth: (Number(row.warmth) || 3) as Level,
+      pattern: PATTERNS.find((pattern) => pattern === row.pattern) ?? 'solid',
       colors: list<GarmentColor>(row.colors),
+      rainOk: row.rain_ok === true,
       occasions: list<Occasion>(row.occasions),
       status: text(row.status) as Status,
       note: text(row.note),

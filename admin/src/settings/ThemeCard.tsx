@@ -22,11 +22,11 @@ export function ThemeCard() {
             onClick={() => setTheme({ preference: value })}>{label}</button>
         ))}
       </div>
-      <div className="swatches" role="group" aria-label="Colour">
+      <div className="theme-swatches" role="group" aria-label="Colour">
         {accentThemeIds.map((id) => {
           const shades = accentThemes[id][scheme];
           return (
-            <button key={id} className={id === accent ? 'swatch on' : 'swatch'} aria-label={accentThemes[id].name} aria-pressed={id === accent}
+            <button key={id} className={id === accent ? 'theme-swatch on' : 'theme-swatch'} aria-label={accentThemes[id].name} aria-pressed={id === accent}
               title={accentThemes[id].name} onClick={() => setTheme({ accent: id })}>
               <span style={{ background: shades.accent, color: shades.onAccent }}>{id === accent && <Icon name="check" size={18} />}</span>
             </button>
