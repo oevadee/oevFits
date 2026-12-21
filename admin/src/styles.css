@@ -282,3 +282,11 @@ textarea { resize: vertical; }
 .add-details-image { min-height: 280px; }
 .add-color { display: inline-flex; align-items: center; gap: 6px; }
 .add-color span { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--line); }
+
+/* Weather */
+.weather-line { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }
+.places { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.place { font: inherit; text-align: left; padding: 9px 12px; background: transparent; color: var(--text); border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.place:last-child { border-bottom: 0; }
+.place:hover { background: var(--accent-soft); }
+.actions-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

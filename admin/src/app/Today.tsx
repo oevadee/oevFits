@@ -11,12 +11,15 @@ import { Avatar } from '../ui/Avatar';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
+import { useWeather } from '../weather/useWeather';
+import { WeatherCard } from '../weather/WeatherCard';
 import { dayOf, longDate, sortItems, stars } from './days';
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 
 export function Today() {
   const { closet, reload } = useCloset();
+  const weather = useWeather();
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -151,6 +154,8 @@ export function Today() {
         </section>
 
         <aside className="side">
+          <WeatherCard state={weather} />
+
           <section className="card stack-s">
             <h2 className="title-s">Yesterday</h2>
             {before ? (
