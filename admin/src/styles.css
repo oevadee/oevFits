@@ -233,6 +233,10 @@ kbd { font: inherit; font-size: 12px; padding: 1px 7px; border-radius: 6px; bord
 .request-actions { display: flex; gap: 8px; margin-top: 6px; }
 .person { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 
+.person.friend { flex-wrap: wrap; }
+.person.friend > .request-actions { margin-top: 0; }
+.person.friend > .confirm, .person.friend > .request-actions { flex: 1 1 100%; }
+.person.friend > .link.small { flex: none; }
 .plain-link:hover, a.person:hover .grow { color: var(--accent-text); }
 a.post-head:hover strong { color: var(--accent-text); }
 .comment .grow { overflow-wrap: anywhere; }

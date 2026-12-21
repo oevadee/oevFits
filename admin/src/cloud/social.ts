@@ -143,6 +143,9 @@ export const requestFriend = async (userId: string): Promise<'sent' | 'friend' |
   return result === 'sent' || result === 'friend' ? result : 'unknown';
 };
 
+/** Ends a friendship, or takes back a request. The other side is not told. */
+export const removeFriend = (userId: string) => call<void>('remove_friend', { p_user: userId });
+
 export async function fetchActivity(): Promise<Activity[]> {
   const rows = (await call<Row[]>('my_activity', { p_limit: 40 })) ?? [];
   return rows.map((row) => ({
