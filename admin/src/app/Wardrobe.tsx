@@ -6,6 +6,9 @@ import { CATEGORIES, type Category, type Status } from '@/wardrobe/types';
 import { dayOf as today } from '../cloud/closet';
 import { useCloset } from '../closet';
 import { GarmentImage } from '../ui/GarmentImage';
+import { EditPiece } from '../pieces/EditPiece';
+import { PieceActions } from '../pieces/PieceActions';
+import { PieceFacts } from '../pieces/PieceFacts';
 import { Link } from '../router';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
@@ -18,7 +21,8 @@ const SHOW: { status: Status; label: string }[] = [
 ];
 const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
 
-export function Wardrobe() {
+/** Editing is part of this page, so that the filters and the selected piece are still there afterwards. */
+export function Wardrobe({ editingId }: { editingId: string | null }) {
   const { closet } = useCloset();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | 'all'>('all');
@@ -57,6 +61,7 @@ export function Wardrobe() {
       .sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || b.createdAt - a.createdAt);
   }, [ofStatus, category, query]);
 
+  if (editingId) return <EditPiece id={editingId} />;
   if (!closet) return <Loading />;
   const laundry = garments.filter((garment) => garment.status === 'laundry').length;
   const current = (selected && closet.garments.get(selected)) || shown[0];
@@ -137,6 +142,9 @@ export function Wardrobe() {
                 <div className="stat"><strong>{stats.lastWorn ? shortAgo(stats.lastWorn, now) : 'Never'}</strong><span>Last worn</span></div>
                 <div className="stat"><strong>{stats.rating === null ? '-' : stars(stats.rating)}</strong><span>Avg rating</span></div>
               </div>
+              {/* Stays selected when it moves to another list, so that a slip can be put right. */}
+              <PieceActions key={current.id} garment={current} onChanged={(isThere) => setSelected(isThere ? current.id : null)} />
+              <PieceFacts garment={current} />
               {current.note && <p className="note">{current.note}</p>}
               {stats.partners.length > 0 && (
                 <div className="stack-s">
@@ -150,7 +158,6 @@ export function Wardrobe() {
                   </div>
                 </div>
               )}
-              <p className="muted small">Edit pieces in the iPhone app.</p>
             </aside>
           )}
         </div>

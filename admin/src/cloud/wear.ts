@@ -8,10 +8,11 @@ import { supabase } from '../supabase';
  * Every row keeps one version, the larger of its updated_at and deleted_at: a change must be newer than
  * the row, or the cloud keeps the old one.
  */
-type Versioned = { id: string; updated_at: number; deleted_at: number | null };
+export type Versioned = { id: string; updated_at: number; deleted_at: number | null };
 
 const versionOf = (row: Versioned) => Math.max(row.updated_at, row.deleted_at ?? 0);
-const next = (row: Versioned, now: number) => Math.max(now, versionOf(row) + 1);
+/** The version of a change to this row. */
+export const next = (row: Versioned, now: number) => Math.max(now, versionOf(row) + 1);
 
 /** Same shape as the phone's ids: time plus randomness. */
 export function createId(now: number): string {

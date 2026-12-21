@@ -49,6 +49,7 @@ export function App() {
   const page = pageOf(path);
   // Only an admin may stay on /admin. The database refuses everyone else anyway.
   const adding = path === '/wardrobe/add';
+  const editingId = /^\/wardrobe\/edit\/([^/]+)$/.exec(path)?.[1] ?? null;
   // /friends/<post> is one fit check, /friends/<post>/steal its closest match from your own clothes.
   const [, , postId, postView] = page === 'friends' ? path.split('/') : [];
   const stealing = postView === 'steal';
@@ -68,7 +69,7 @@ export function App() {
     <ClosetProvider userId={userId}>
       <Shell page={page} admin={admin === true} email={session.user.email ?? ''}>
         {page === 'today' && <Today />}
-        {page === 'wardrobe' && (adding ? <AddPiece /> : <Wardrobe />)}
+        {page === 'wardrobe' && (adding ? <AddPiece /> : <Wardrobe editingId={editingId} />)}
         {page === 'friends' && (postId ? (stealing ? <StealPage key={postId} id={postId} /> : <PostPage key={postId} id={postId} />) : <Friends />)}
         {page === 'history' && <History />}
         {page === 'admin' && <AdminPanel path={path} />}
