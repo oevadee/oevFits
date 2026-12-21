@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { AddPiece } from './add/AddPiece';
 import { AdminPanel } from './admin/AdminPanel';
+import { ChooseUsername } from './ChooseUsername';
 import { isAdmin } from './admin/api';
 import { Friends } from './app/Friends';
 import { History } from './app/History';
@@ -12,6 +13,7 @@ import { navigate, usePath } from './router';
 import { useSession } from './session';
 import { Shell } from './Shell';
 import { SignIn } from './SignIn';
+import { supabase } from './supabase';
 
 export type Page = 'today' | 'wardrobe' | 'friends' | 'history' | 'admin';
 
@@ -27,12 +29,19 @@ export function App() {
   const session = useSession();
   const path = usePath();
   const [admin, setAdmin] = useState<boolean | undefined>(undefined);
+  // Undefined while checking. An account without a username picks one first, like in the app.
+  const [named, setNamed] = useState<boolean | undefined>(undefined);
 
   const userId = session?.user.id;
   useEffect(() => {
     setAdmin(undefined);
     if (!userId) return;
     isAdmin().then(setAdmin, () => setAdmin(false));
+    setNamed(undefined);
+    supabase.rpc('my_account').then(
+      ({ data, error }) => setNamed(error ? true : Array.isArray(data) && data.length > 0),
+      () => setNamed(true),
+    );
   }, [userId]);
 
   const page = pageOf(path);
@@ -45,6 +54,8 @@ export function App() {
 
   if (session === undefined) return <div className="center muted">Loading…</div>;
   if (!session || !userId) return <SignIn />;
+  if (named === undefined) return <div className="center muted">Loading…</div>;
+  if (!named) return <ChooseUsername onDone={() => setNamed(true)} />;
   if (page === null || refused) return null;
   if (page === 'admin' && admin === undefined) return <div className="center muted">Checking access…</div>;
 
