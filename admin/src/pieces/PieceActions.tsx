@@ -69,7 +69,7 @@ export function PieceActions({ garment, onChanged }: { garment: Garment; onChang
         <button className="button ghost small-button danger" disabled={busy} onClick={() => dialog.current?.showModal()}>Delete</button>
       </div>
       {error && <p className="error small" role="alert">{error}</p>}
-      <dialog ref={dialog} className="card confirm" aria-labelledby="delete-title">
+      <dialog ref={dialog} className="card confirm-dialog" aria-labelledby="delete-title">
         <h2 id="delete-title" className="title-s">Delete {displayName(garment)}?</h2>
         <p className="muted">Its photos and details are removed for good, on your phone too. Archive it instead to keep them.</p>
         <div className="toolbar">
