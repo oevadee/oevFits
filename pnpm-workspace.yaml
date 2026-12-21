@@ -4,3 +4,4 @@ packages:
 nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': true
+  protobufjs: false
