@@ -12,7 +12,7 @@ const versionOf = (row: Versioned) => Math.max(row.updated_at, row.deleted_at ??
 const next = (row: Versioned, now: number) => Math.max(now, versionOf(row) + 1);
 
 /** Same shape as the phone's ids: time plus randomness. */
-function createId(now: number): string {
+export function createId(now: number): string {
   const random = Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36));
   return `${now.toString(36)}-${random.join('')}`;
 }
