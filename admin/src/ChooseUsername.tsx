@@ -32,7 +32,7 @@ export function ChooseUsername({ onDone }: { onDone: () => void }) {
     <div className="center">
       <form className="card narrow" onSubmit={submit}>
         <h1>Pick a username</h1>
-        <p className="muted">Friends find you by it. You can change it later in the iPhone app.</p>
+        <p className="muted">Friends find you by it. You can change it later in your profile.</p>
         <label>
           Username
           <input

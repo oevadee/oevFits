@@ -30,6 +30,12 @@ your own clothes. The site imports
 plain TypeScript from the app's `src/` through the `@/` alias (category names, types); nothing from
 React Native.
 
+Profile and settings (`/profile`, from the name at the bottom of the sidebar) holds the phone's Profile and
+Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
+occasions and your taste. The account's settings live in its one `profiles` row, which the phone syncs too:
+change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`, the app's `src/theme/colors.ts` as CSS
+variables) stays in the browser. Reminders, backup and the app icon are phone-only.
+
 Pieces are edited, put in the laundry, archived and deleted on the web as well (`src/pieces` and
 `src/cloud/editPiece.ts`, after `src/wardrobe/storage/store.ts`). Only the changed fields are written.
 

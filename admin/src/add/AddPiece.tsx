@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import { draftDetails, newDetails, withoutEdit, type Edits } from '@/wardrobe/form/details';
-import { CATEGORIES, type Category } from '@/wardrobe/types';
+import { type Category } from '@/wardrobe/types';
 
 import { useCloset } from '../closet';
 import { addPiece } from '../cloud/addPiece';
+import { useEnabledCategories } from '../profile';
 import { cutout as previewOf, loadSegmenter, mediapipeMask, type Mask } from './cutout';
 import { PieceForm } from '../pieces/PieceForm';
 import { Link, navigate } from '../router';
@@ -70,14 +71,16 @@ export function AddPiece() {
 }
 
 function CategoryStep({ onPick }: { onPick: (category: Category) => void }) {
+  const categories = useEnabledCategories();
   return (
     <div className="card stack-s">
       <h2 className="title-s">What are you adding?</h2>
       <div className="add-categories">
-        {CATEGORIES.map((category) => (
+        {categories.map((category) => (
           <button key={category} className="seg" onClick={() => onPick(category)}>{CATEGORY_INFO[category].label}</button>
         ))}
       </div>
+      <p className="muted small">Missing one? <Link href="/profile" className="link">Switch on more categories</Link></p>
     </div>
   );
 }

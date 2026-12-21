@@ -5,8 +5,7 @@ import { makeMain, toggled, type Edits } from '@/wardrobe/form/details';
 import { colorName, LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '@/wardrobe/form/labels';
 import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@/wardrobe/types';
 
-import { loadProfile } from '../plan/profile';
-import { useLoad } from '../useLoad';
+import { useEnabledCategories, useProfile } from '../profile';
 
 const OCCASION_LABELS: Record<Occasion, string> = {
   everyday: 'Everyday', work: 'Work', sport: 'Sport', 'going-out': 'Going out', formal: 'Formal',
@@ -23,8 +22,11 @@ type Props = {
 /** The phone's form (src/wardrobe/form/GarmentForm.tsx), for adding and editing. Nothing in it is required. */
 export function PieceForm({ value, onChange, onResetColors, disabled = false }: Props) {
   // Off unless switched on in Settings. Then nothing about occasions shows, as on the phone.
-  const { data: profile } = useLoad(loadProfile);
-  const occasionsOn = profile?.occasionsOn === true;
+  const { profile } = useProfile();
+  const occasionsOn = profile?.occasions_enabled === true;
+  const enabled = useEnabledCategories();
+  // The piece's own category stays on offer, also when it is switched off.
+  const categories = CATEGORIES.filter((category) => category === value.category || enabled.includes(category));
   return (
     <fieldset className="piece-form" disabled={disabled}>
       <label>Name (optional)
@@ -32,7 +34,7 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
       </label>
       <label>Category
         <select value={value.category} onChange={(event) => onChange({ category: event.target.value as Category })}>
-          {CATEGORIES.map((category) => <option key={category} value={category}>{CATEGORY_INFO[category].label}</option>)}
+          {categories.map((category) => <option key={category} value={category}>{CATEGORY_INFO[category].label}</option>)}
         </select>
       </label>
       <Field title="Colours">

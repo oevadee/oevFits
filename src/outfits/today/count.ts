@@ -1,11 +1,9 @@
 import { createKvStore } from '@/db/kv';
 import { markProfileChanged } from '@/profile/changes';
 
-/** How many outfits to suggest per day. */
-export const OUTFIT_COUNTS = [3, 4, 5] as const;
-export type OutfitCount = (typeof OUTFIT_COUNTS)[number];
+import { DEFAULT_OUTFIT_COUNT, OUTFIT_COUNTS, type OutfitCount } from './counts';
 
-export const DEFAULT_OUTFIT_COUNT: OutfitCount = 4;
+export * from './counts';
 
 const store = createKvStore<OutfitCount>('today.count', {
   parse: (saved) => {
@@ -24,6 +22,5 @@ export function setOutfitCount(count: OutfitCount, { fromCloud = false } = {}): 
 }
 
 export const getOutfitCount = store.get;
-export const isOutfitCount = (value: unknown): value is OutfitCount => OUTFIT_COUNTS.some((count) => count === value);
 
 export const useOutfitCount = store.useValue;

@@ -5,32 +5,15 @@ import { Button, Text, TextField } from '@/components';
 import { problemOf } from '@/social/problems';
 import { useSyncStatus, type CloudCallProblem } from '@/sync';
 import { spacing } from '@/theme';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { CATEGORIES } from '@/wardrobe/types';
 
-import { fetchMyRequests, NAME_MAX, NAME_MIN, requestCategory, type CategoryRequest, type RequestStatus } from './api';
+import { fetchMyRequests, requestCategory } from './api';
+import { existingCategory, NAME_MAX, NAME_MIN, RESULT_WORDS, STATUS_WORDS, type CategoryRequest } from './rules';
 
 const PROBLEMS: Record<CloudCallProblem, string> = {
   offline: 'No connection. Try again when you are online.',
   'signed-out': 'Sign in again to send a suggestion.',
   unavailable: 'That didn’t send. Try again in a moment.',
 };
-
-const STATUS_WORDS: Record<RequestStatus, string> = {
-  pending: 'Waiting',
-  approved: 'Coming in an update',
-  denied: 'Not this time',
-};
-
-/** The app's own category with that name, so nobody asks for one they already have. */
-function existing(name: string): string | null {
-  const wanted = name.trim().toLowerCase();
-  const match = CATEGORIES.find((category) => {
-    const info = CATEGORY_INFO[category];
-    return [info.label, info.plural, category].some((value) => value.toLowerCase() === wanted);
-  });
-  return match ? CATEGORY_INFO[match].label : null;
-}
 
 /** Settings > Categories: ask for a kind of clothes the app doesn't have yet, and see what came of it. */
 export function SuggestCategory() {
@@ -53,7 +36,7 @@ export function SuggestCategory() {
   }
 
   const name = typed.trim();
-  const already = existing(name);
+  const already = existingCategory(name);
   const tooShort = name.length < NAME_MIN;
 
   const submit = async () => {
@@ -69,7 +52,7 @@ export function SuggestCategory() {
         load();
       } else {
         setMessage({
-          text: result === 'too-many' ? 'You have five waiting already. Wait for an answer first.' : 'Use 2 to 30 letters.',
+          text: RESULT_WORDS[result],
           problem: true,
         });
       }
