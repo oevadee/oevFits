@@ -4,7 +4,7 @@ import { CATEGORY_INFO } from '@/wardrobe/categories';
 
 import { useSignedUrls } from '../cloud/images';
 import {
-  type Activity, addComment, answerRequest, type Comment, COMMENT_MAX, fetchActivity, fetchComments, fetchFeed, fetchFriends,
+  type Activity, addComment, answerRequest, requestFriend, searchAccounts, type SearchHit, type Comment, COMMENT_MAX, fetchActivity, fetchComments, fetchFeed, fetchFriends,
   type Friend, markActivitySeen, nameOf, type Post, sentenceOf, setHeart,
 } from '../cloud/social';
 import { Avatar } from '../ui/Avatar';
@@ -162,7 +162,8 @@ export function Friends() {
           </section>
           <section className="card stack-s">
             <h2 className="title-s">Your friends</h2>
-            {friends.data?.length === 0 && <p className="small muted">Add friends by username in the iPhone app.</p>}
+            <FindFriends onChange={friends.reload} />
+            {friends.data?.length === 0 && <p className="small muted">No friends yet. Search for their username above.</p>}
             {friends.data?.map((friend) => (
               <div key={friend.userId} className="person">
                 <Avatar person={friend} size={32} />
@@ -173,6 +174,63 @@ export function Friends() {
           </section>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** Search by username (from 3 letters, like the app) and send a request or accept one. */
+function FindFriends({ onChange }: { onChange: () => void }) {
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const typed = query.trim().replace(/^@+/, '');
+    if (typed.length < 3) {
+      setHits(null);
+      return;
+    }
+    let live = true;
+    const timer = setTimeout(() => {
+      searchAccounts(typed).then((found) => live && setHits(found), () => live && setFailed(true));
+    }, 250);
+    return () => { live = false; clearTimeout(timer); };
+  }, [query]);
+
+  const add = async (hit: SearchHit) => {
+    setBusy(hit.userId);
+    setFailed(false);
+    try {
+      const result = hit.relation === 'received' ? (await answerRequest(hit.userId, true), 'friend' as const) : await requestFriend(hit.userId);
+      if (result === 'unknown') throw new Error('unknown');
+      setHits((list) => list?.map((item) => (item.userId === hit.userId ? { ...item, relation: result } : item)) ?? null);
+      onChange();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <div className="stack-s">
+      <input type="search" placeholder="Find friends by username" value={query} onChange={(event) => { setQuery(event.target.value); setFailed(false); }} />
+      {hits?.length === 0 && <p className="small muted">Nobody with that username.</p>}
+      {hits?.map((hit) => (
+        <div key={hit.userId} className="person">
+          <Avatar person={hit} size={32} />
+          <span className="grow">{nameOf(hit)} <span className="small muted">@{hit.username}</span></span>
+          {hit.relation === 'friend' && <span className="small muted">Friends</span>}
+          {hit.relation === 'sent' && <span className="small muted">Request sent</span>}
+          {(hit.relation === 'none' || hit.relation === 'received') && (
+            <button className="button small-button" disabled={busy === hit.userId} onClick={() => void add(hit)}>
+              {hit.relation === 'received' ? 'Accept' : 'Add'}
+            </button>
+          )}
+        </div>
+      ))}
+      {failed && <p className="small error">That did not work. Try again.</p>}
     </div>
   );
 }
