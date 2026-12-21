@@ -18,6 +18,7 @@ import { usePlan } from '../plan/usePlan';
 import { useWeather } from '../weather/useWeather';
 import { WeatherCard } from '../weather/WeatherCard';
 import { dayOf, longDate, sortItems, stars } from './days';
+import { RateForm } from './RateForm';
 
 /** As in src/profile/occasions.ts. */
 const OCCASION_LABELS: Record<Occasion, string> = {
@@ -44,6 +45,7 @@ export function Today() {
   const [index, setIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [rating, setRating] = useState(false);
   const [shared, setShared] = useState<Post[] | undefined>(undefined);
   useEffect(() => {
     fetchFeed().then((posts) => setShared(posts.filter((post) => !post.mine).slice(0, 4)), () => setShared([]));
@@ -92,7 +94,7 @@ export function Today() {
     setBusy(false);
   }, [busy, reload]);
 
-  const wear = useCallback(() => current && current.outcome !== 'chosen' && act(() => chooseOutfit(current.id)), [act, current]);
+  const wear = useCallback(() => current && current.outcome !== 'chosen' && act(() => chooseOutfit(current.id, weather.weather)), [act, current, weather.weather]);
   const reject = useCallback(() => current && act(async () => {
     await rejectOutfit(current.id);
     setIndex((value) => Math.max(0, Math.min(value, count - 2)));
@@ -276,7 +278,14 @@ export function Today() {
             {before ? (
               <>
                 <div className="outfit-strip">{before.garments.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} />)}</div>
-                <p className="small muted">{before.rating ? `Rated ${stars(scoreOf(before.rating))}` : 'Not rated yet. Rate it in the iPhone app.'}</p>
+                {rating ? (
+                  <RateForm day={before} onDone={(changed) => { setRating(false); if (changed) reload(); }} />
+                ) : (
+                  <div className="actions-row">
+                    <span className="small muted">{before.rating ? `Rated ${stars(scoreOf(before.rating))}` : 'Not rated yet.'}</span>
+                    <button className="link small" onClick={() => setRating(true)}>{before.rating ? 'Change' : 'Rate it'}</button>
+                  </div>
+                )}
               </>
             ) : <p className="small muted">No outfit logged.</p>}
           </section>

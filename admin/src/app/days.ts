@@ -7,7 +7,7 @@ const SLOT_ORDER: Slot[] = ['head', 'outer', 'mid', 'base', 'dress', 'bottom', '
 export const sortItems = <T extends { slot: Slot }>(items: T[]): T[] =>
   [...items].sort((a, b) => SLOT_ORDER.indexOf(a.slot) - SLOT_ORDER.indexOf(b.slot));
 
-export type Day = { date: string; garments: (Garment | undefined)[]; rating: Rating | undefined };
+export type Day = { date: string; wearId: string; garments: (Garment | undefined)[]; rating: Rating | undefined };
 
 /** What was worn on a day, or undefined. */
 export function dayOf(closet: Closet, date: string): Day | undefined {
@@ -16,6 +16,7 @@ export function dayOf(closet: Closet, date: string): Day | undefined {
   if (!wear || !outfit) return undefined;
   return {
     date,
+    wearId: wear.id,
     garments: sortItems(outfit.items).map((item) => closet.garments.get(item.garmentId)),
     rating: closet.ratings.get(wear.id),
   };
