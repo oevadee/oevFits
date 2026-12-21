@@ -1,3 +1,5 @@
+import type { DayWeather } from '@/weather/types';
+
 import { supabase } from '../supabase';
 
 /**
@@ -48,14 +50,16 @@ async function clearWear(date: string, now: number): Promise<boolean> {
 }
 
 /** Wears this outfit on its day, instead of any other. */
-export async function chooseOutfit(id: string): Promise<void> {
+export async function chooseOutfit(id: string, weather: DayWeather | null = null): Promise<void> {
   const now = Date.now();
   const outfit = await readOutfit(id);
   if (!outfit || outfit.deleted_at !== null || outfit.outcome === 'rejected') throw new Error('gone');
   await clearWear(outfit.date, now);
   await setOutcome((await readOutfit(id)) ?? outfit, 'chosen', now);
   const { error } = await supabase.from('wears').insert({
-    id: createId(now), created_at: now, updated_at: now, date: outfit.date, outfit_id: id, weather: null,
+    id: createId(now), created_at: now, updated_at: now, date: outfit.date, outfit_id: id,
+    // What it was worn in, so ratings can learn how warm it felt. Only for the day's own weather.
+    weather: weather?.date === outfit.date ? weather : null,
   });
   check(error);
 }
