@@ -1,10 +1,12 @@
 import { type ReactNode, useEffect, useState } from 'react';
 
 import type { Page } from './App';
+import { useCloset } from './closet';
 import { activityUnseen } from './cloud/social';
+import { useProfile } from './profile';
 import { Link } from './router';
 import { signOut } from './session';
-import { supabase } from './supabase';
+import { Avatar } from './ui/Avatar';
 import { Icon, type IconName } from './ui/icons';
 
 const NAV: { page: Page; href: string; label: string; icon: IconName }[] = [
@@ -14,21 +16,12 @@ const NAV: { page: Page; href: string; label: string; icon: IconName }[] = [
   { page: 'history', href: '/history', label: 'History', icon: 'history' },
 ];
 
-function useAccountName(fallback: string): string {
-  const [name, setName] = useState(fallback);
-  useEffect(() => {
-    void supabase.rpc('my_account').then(({ data }) => {
-      const row = Array.isArray(data) ? (data[0] as { display_name?: string; username?: string } | undefined) : undefined;
-      const next = row?.display_name?.trim() || (row?.username ? `@${row.username}` : '');
-      if (next) setName(next);
-    });
-  }, []);
-  return name;
-}
-
 /** The sidebar in place of the phone's tab bar. Admin shows only for admins. */
 export function Shell({ page, admin, email, children }: { page: Page; admin: boolean; email: string; children: ReactNode }) {
-  const name = useAccountName(email);
+  const { userId } = useCloset();
+  const { account, profile } = useProfile();
+  const displayName = (profile ? profile.display_name : account?.displayName) ?? '';
+  const name = displayName || (account ? `@${account.username}` : email);
   const [unseen, setUnseen] = useState(0);
   useEffect(() => {
     if (page === 'friends') return setUnseen(0);
@@ -60,10 +53,13 @@ export function Shell({ page, admin, email, children }: { page: Page; admin: boo
         <div className="grow" />
         <p className="sidebar-note small muted"><Icon name="phone" size={16} />Rate outfits and share fit checks in the iPhone app. Everything syncs both ways.</p>
         <div className="me">
-          <span className="avatar" style={{ width: 36, height: 36, background: '#886CC3' }} aria-hidden="true">{name.replace('@', '').charAt(0).toUpperCase()}</span>
+          <Link href="/profile" className="me-link" aria-label="Profile and settings" aria-current={page === 'profile' ? 'page' : undefined}>
+            <Avatar person={{ userId, username: account?.username ?? email, displayName, avatarPath: account?.avatarPath ?? null }} />
+          </Link>
           <div className="me-text">
-            <span className="me-name">{name}</span>
-            <button className="link small" onClick={signOut}>Sign out</button>
+            <Link href="/profile" className="me-name">{name}</Link>
+            <span className="small me-links"><Link href="/profile" className="link">Settings</Link>
+            <button className="link" onClick={signOut}>Sign out</button></span>
           </div>
         </div>
       </nav>

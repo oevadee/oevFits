@@ -160,7 +160,7 @@ export function History() {
       <section className="card stack-s" aria-label="The last year">
         <div className="card-head">
           <h2 className="title-s">The last 12 months</h2>
-          <span className="small muted">Brighter = better rated · {yearCount} fits logged</span>
+          <span className="small muted">Stronger colour = better rated · {yearCount} fits logged</span>
         </div>
         <div className="scroll-x">
           <div className="heatmap">

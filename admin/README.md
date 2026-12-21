@@ -26,6 +26,12 @@ from another phone. Pieces can be added on the web too (Wardrobe → Add a piece
 plain TypeScript from the app's `src/` through the `@/` alias (category names, types); nothing from
 React Native.
 
+Profile and settings (`/profile`, from the name at the bottom of the sidebar) holds the phone's Profile and
+Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
+occasions and your taste. The account's settings live in its one `profiles` row, which the phone syncs too:
+change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`, the app's `src/theme/colors.ts` as CSS
+variables) stays in the browser. Reminders, backup and the app icon are phone-only.
+
 To make someone else an admin, add their user id in the Supabase SQL editor:
 
 ```sql

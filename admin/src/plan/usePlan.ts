@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { DEFAULT_OUTFIT_COUNT, isOutfitCount } from '@/outfits/today/counts';
 import { planWith, weatherChanged, type DayPlan } from '@/outfits/today/plan';
 import type { DayWeather } from '@/weather/types';
 
@@ -7,11 +8,11 @@ import { dayOf } from '../cloud/closet';
 import { supabase } from '../supabase';
 import { cloudStore, loadSnapshot } from './cloudStore';
 
-/** How many outfits a day, as set on the phone: 3, 4 or 5, and 4 by default (src/outfits/today/count.ts). */
+/** How many outfits a day, as set on the phone or on the profile page. */
 async function outfitCount(): Promise<number> {
   const { data } = await supabase.from('profiles').select('outfit_count').is('deleted_at', null).maybeSingle();
-  const count = Number((data as { outfit_count?: unknown } | null)?.outfit_count);
-  return [3, 4, 5].includes(count) ? count : 4;
+  const count = (data as { outfit_count?: unknown } | null)?.outfit_count;
+  return isOutfitCount(count) ? count : DEFAULT_OUTFIT_COUNT;
 }
 
 export type PlanState = {

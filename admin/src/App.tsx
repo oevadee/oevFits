@@ -9,19 +9,21 @@ import { History } from './app/History';
 import { Today } from './app/Today';
 import { Wardrobe } from './app/Wardrobe';
 import { ClosetProvider } from './closet';
+import { ProfileProvider } from './profile';
 import { navigate, usePath } from './router';
 import { useSession } from './session';
+import { ProfilePage } from './settings/ProfilePage';
 import { Shell } from './Shell';
 import { SignIn } from './SignIn';
 import { supabase } from './supabase';
 
-export type Page = 'today' | 'wardrobe' | 'friends' | 'history' | 'admin';
+export type Page = 'today' | 'wardrobe' | 'friends' | 'history' | 'profile' | 'admin';
 
 /** Every path the site knows. Anything else goes to Today. */
 function pageOf(path: string): Page | null {
   if (path === '/' || path === '') return 'today';
   const first = path.split('/')[1];
-  if (first === 'wardrobe' || first === 'friends' || first === 'history' || first === 'admin') return first;
+  if (first === 'wardrobe' || first === 'friends' || first === 'history' || first === 'profile' || first === 'admin') return first;
   return null;
 }
 
@@ -60,14 +62,15 @@ export function App() {
   if (page === 'admin' && admin === undefined) return <div className="center muted">Checking access…</div>;
 
   return (
-    <ClosetProvider userId={userId}>
+    <ClosetProvider userId={userId}><ProfileProvider>
       <Shell page={page} admin={admin === true} email={session.user.email ?? ''}>
         {page === 'today' && <Today />}
         {page === 'wardrobe' && (adding ? <AddPiece /> : <Wardrobe />)}
         {page === 'friends' && <Friends />}
         {page === 'history' && <History />}
+        {page === 'profile' && <ProfilePage />}
         {page === 'admin' && <AdminPanel path={path} />}
       </Shell>
-    </ClosetProvider>
+    </ProfileProvider></ClosetProvider>
   );
 }

@@ -5,7 +5,7 @@ import { learn } from '@/ratings/learn/learn';
 import type { RatedDay } from '@/ratings/storage/store';
 import type { Score, WarmthFelt } from '@/ratings/types';
 import { ratingValue } from '@/ratings/learn/learn';
-import { examplesOf } from '@/taste/examples';
+import { examplesOf, type History } from '@/taste/examples';
 import { train } from '@/taste/model';
 import { toDetails } from '@/wardrobe/storage/rows';
 import type { Garment } from '@/wardrobe/types';
@@ -123,6 +123,24 @@ function toWeather(value: unknown): DayWeather | null {
   return day && typeof day.feelsDay === 'number' && typeof day.date === 'string' ? (day as DayWeather) : null;
 }
 
+/** Everything ever offered, for the taste model: the phone's loadHistory (src/taste/load.ts). */
+export function historyOf(snapshot: Snapshot): History {
+  const wears = new Map(snapshot.wears.map((wear) => [wear.id, wear]));
+  const ratings = new Map<string, number>();
+  for (const rating of snapshot.ratings) {
+    const wear = wears.get(rating.wearId);
+    if (wear) ratings.set(wear.outfitId, ratingValue(rating));
+  }
+  const offers = snapshot.outfits
+    .filter((row) => row.deletedAt === null || row.outcome === 'shown')
+    .sort((a, b) => (a.date === b.date ? a.position - b.position : a.date < b.date ? -1 : 1))
+    .map((row) => ({
+      id: row.id, date: row.date, outcome: row.outcome, score: row.score, taste: toBreakdown(row.breakdown).taste,
+      garmentIds: row.items.map(({ garmentId }) => garmentId),
+    }));
+  return { offers, ratings, garments: new Map(snapshot.garments.map((garment) => [garment.id, garment])) };
+}
+
 const BASIS_KEY = 'oevfits-web.basis';
 
 export function cloudStore(snapshot: Snapshot): PlanStore {
@@ -225,18 +243,6 @@ export function cloudStore(snapshot: Snapshot): PlanStore {
       return basis;
     },
     loadLearned: async () => learn(ratedDays(), snapshot.garments),
-    loadTasteModel: async () => {
-      const wears = new Map(snapshot.wears.map((wear) => [wear.id, wear]));
-      const ratings = new Map<string, number>();
-      for (const rating of snapshot.ratings) {
-        const wear = wears.get(rating.wearId);
-        if (wear) ratings.set(wear.outfitId, ratingValue(rating));
-      }
-      const offers = snapshot.outfits
-        .filter((row) => row.deletedAt === null || row.outcome === 'shown')
-        .sort((a, b) => (a.date === b.date ? a.position - b.position : a.date < b.date ? -1 : 1))
-        .map((row) => ({ id: row.id, date: row.date, outcome: row.outcome, score: row.score, taste: toBreakdown(row.breakdown).taste, garmentIds: ids(row) }));
-      return train(examplesOf({ offers, ratings, garments: new Map(snapshot.garments.map((garment) => [garment.id, garment])) }));
-    },
+    loadTasteModel: async () => train(examplesOf(historyOf(snapshot))),
   };
 }

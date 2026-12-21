@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { CATEGORY_INFO, defaultDetails } from '@/wardrobe/categories';
 import { LEVELS, SEASON_LABELS, WARMTH_LABELS } from '@/wardrobe/form/labels';
-import { CATEGORIES, OCCASIONS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@/wardrobe/types';
+import { OCCASIONS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@/wardrobe/types';
 
 import { useCloset } from '../closet';
 import { addPiece } from '../cloud/addPiece';
+import { useEnabledCategories, useProfile } from '../profile';
 import { cutout as previewOf, loadSegmenter, mediapipeMask, type Mask } from './cutout';
 import { Link, navigate } from '../router';
 import { Icon } from '../ui/icons';
@@ -73,14 +74,16 @@ export function AddPiece() {
 }
 
 function CategoryStep({ onPick }: { onPick: (category: Category) => void }) {
+  const categories = useEnabledCategories();
   return (
     <div className="card stack-s">
       <h2 className="title-s">What are you adding?</h2>
       <div className="add-categories">
-        {CATEGORIES.map((category) => (
+        {categories.map((category) => (
           <button key={category} className="seg" onClick={() => onPick(category)}>{CATEGORY_INFO[category].label}</button>
         ))}
       </div>
+      <p className="muted small">Missing one? <Link href="/profile" className="link">Switch on more categories</Link></p>
     </div>
   );
 }
@@ -289,6 +292,7 @@ function DetailsStep({ category, files, image, onBack, onSaved }: {
   category: Category; files: PhotoFiles; image: string; onBack: () => void; onSaved: (another: boolean) => void;
 }) {
   const { userId, reload } = useCloset();
+  const { profile } = useProfile();
   const [details, setDetails] = useState<GarmentDetails>(() => ({ ...defaultDetails(category), colors: files.colors }));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -330,14 +334,14 @@ function DetailsStep({ category, files, image, onBack, onSaved }: {
             ))}
           </div>
         </div>
-        <div className="stack-s">
+        {profile?.occasions_enabled && <div className="stack-s">
           <span className="label">Occasions</span>
           <div className="add-categories">
             {OCCASIONS.map((occasion) => (
               <button key={occasion} className={details.occasions.includes(occasion) ? 'seg active' : 'seg'} onClick={() => set({ occasions: OCCASIONS.filter((item) => toggle(details.occasions, occasion).includes(item)) })}>{OCCASION_LABELS[occasion]}</button>
             ))}
           </div>
-        </div>
+        </div>}
         {details.colors.length > 0 && (
           <div className="stack-s">
             <span className="label">Colours</span>
