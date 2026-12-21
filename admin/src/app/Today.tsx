@@ -130,7 +130,6 @@ export function Today() {
           <span className="eyebrow">{longDate(today)}</span>
           <h1>{chosen ? 'Wearing today' : "Today's fit"}</h1>
         </div>
-        {count > 1 && <span className="eyebrow">Fit {Math.min(index, count - 1) + 1} of {count}</span>}
       </header>
 
       <div className="row">
@@ -186,8 +185,9 @@ export function Today() {
                 </div>
                 <p className="small muted">{pieces.filter((g) => !!g).map((g) => displayName(g!)).join(' · ')}</p>
                 {planning.plan?.why[current.id] && <p className="small">{planning.plan.why[current.id]}</p>}
+                {count > 1 && <p className="outfit-count" aria-live="polite">Outfit {Math.min(index, count - 1) + 1} of {count}</p>}
                 <div className="actions">
-                  <button className="round big-round" aria-label="Previous fit" title="Previous fit (←)" onClick={() => step(-1)} disabled={count < 2}>
+                  <button className="round big-round" aria-label="Previous outfit" title="Previous outfit (←)" onClick={() => step(-1)} disabled={count < 2}>
                     <Icon name="left" size={22} />
                   </button>
                   {isChosen ? (
@@ -199,7 +199,7 @@ export function Today() {
                       <Icon name="check" size={20} />{busy ? 'Saving…' : chosen ? 'Wear this instead' : 'Wear this'}
                     </button>
                   )}
-                  <button className="round big-round" aria-label="Next fit" title="Next fit (→)" onClick={() => step(1)} disabled={count < 2}>
+                  <button className="round big-round" aria-label="Next outfit" title="Next outfit (→)" onClick={() => step(1)} disabled={count < 2}>
                     <Icon name="right" size={22} />
                   </button>
                 </div>
