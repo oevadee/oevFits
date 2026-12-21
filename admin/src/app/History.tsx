@@ -9,6 +9,7 @@ import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
 import { Loading } from '../ui/Loading';
 import { dayOf, longDate, stars } from './days';
+import { RateForm } from './RateForm';
 
 const MONTH = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -42,7 +43,8 @@ function yearCells(closet: Closet): { date: string; level: number }[] {
 }
 
 export function History() {
-  const { closet } = useCloset();
+  const { closet, reload } = useCloset();
+  const [rating, setRating] = useState(false);
   const [offset, setOffset] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const today = isoDay(new Date());
@@ -105,7 +107,7 @@ export function History() {
               const score = day?.rating ? scoreOf(day.rating) : null;
               return (
                 <button key={date} className={`cal-day${future ? ' future' : ''}${date === today ? ' today' : ''}${day ? ' worn' : ''}${picked === date ? ' picked' : ''}`}
-                  disabled={!day} onClick={() => setPicked(date)} aria-label={day ? `${longDate(date)}, worn` : longDate(date)}>
+                  disabled={!day} onClick={() => { setPicked(date); setRating(false); }} aria-label={day ? `${longDate(date)}, worn` : longDate(date)}>
                   <span className="cal-num">{Number(date.slice(8))}</span>
                   {day && (
                     <>
@@ -132,9 +134,16 @@ export function History() {
                 {selected.garments.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} />)}
               </div>
               <p className="small muted">{selected.garments.filter((g) => !!g).map((g) => displayName(g!)).join(', ')}</p>
-              {selected.rating ? (
-                <p className="small">Rated {stars(scoreOf(selected.rating))} · {WARMTH[selected.rating.warmth]}{selected.rating.note && ` · “${selected.rating.note}”`}</p>
-              ) : <p className="small muted">Not rated</p>}
+              {rating ? (
+                <RateForm key={selected.wearId} day={selected} onDone={(changed) => { setRating(false); if (changed) reload(); }} />
+              ) : (
+                <>
+                  {selected.rating ? (
+                    <p className="small">Rated {stars(scoreOf(selected.rating))} · {WARMTH[selected.rating.warmth]}{selected.rating.note && ` · “${selected.rating.note}”`}</p>
+                  ) : <p className="small muted">Not rated</p>}
+                  <button className="link small" onClick={() => setRating(true)}>{selected.rating ? 'Change rating' : 'Rate this day'}</button>
+                </>
+              )}
               <ShareWithFriends key={selected.date} date={selected.date} />
             </section>
           ) : null}

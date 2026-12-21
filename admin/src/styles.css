@@ -303,6 +303,14 @@ textarea { resize: vertical; }
 .place:hover { background: var(--accent-soft); }
 .actions-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
+/* Rating */
+.rate-scale { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.rate-scale legend { padding: 0; margin-bottom: 6px; }
+.rate-scores { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.rate-score { font: inherit; font-weight: 700; padding: 8px 0; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+.rate-score.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.link.danger { color: var(--danger); }
+
 /* Lock in */
 .piece-wrap { position: relative; min-width: 0; }
 .lock-toggle { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 999px; border: 0; display: grid; place-items: center; background: var(--surface); color: var(--text); cursor: pointer; opacity: 0; transition: opacity 0.15s; }
