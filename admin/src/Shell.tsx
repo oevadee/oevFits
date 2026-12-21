@@ -58,7 +58,7 @@ export function Shell({ page, admin, email, children }: { page: Page; admin: boo
           </>
         )}
         <div className="grow" />
-        <p className="sidebar-note small muted"><Icon name="phone" size={16} />Add pieces and wear outfits in the iPhone app. They show up here.</p>
+        <p className="sidebar-note small muted"><Icon name="phone" size={16} />Add pieces and rate outfits in the iPhone app. Everything syncs both ways.</p>
         <div className="me">
           <span className="avatar" style={{ width: 36, height: 36, background: '#886CC3' }} aria-hidden="true">{name.replace('@', '').charAt(0).toUpperCase()}</span>
           <div className="me-text">

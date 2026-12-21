@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { displayName } from '@/wardrobe/categories';
 
 import { dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { fetchFeed, nameOf, type Post } from '../cloud/social';
+import { chooseOutfit, rejectOutfit, undoChoice } from '../cloud/wear';
 import { useCloset } from '../closet';
 import { Link } from '../router';
 import { Avatar } from '../ui/Avatar';
@@ -15,7 +16,10 @@ import { dayOf, longDate, sortItems, stars } from './days';
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 
 export function Today() {
-  const { closet } = useCloset();
+  const { closet, reload } = useCloset();
+  const [index, setIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [shared, setShared] = useState<Post[] | undefined>(undefined);
   useEffect(() => {
     fetchFeed().then((posts) => setShared(posts.filter((post) => !post.mine).slice(0, 4)), () => setShared([]));
@@ -32,51 +36,114 @@ export function Today() {
     return { date: isoDay(day), label: WEEKDAY.format(day) };
   }), []);
 
+  const count = suggestions.length;
+  const chosenId = suggestions.find((outfit) => outfit.outcome === 'chosen')?.id;
+  // Open on what is worn today, once it is known.
+  useEffect(() => {
+    if (chosenId) setIndex(suggestions.findIndex((outfit) => outfit.id === chosenId));
+  }, [chosenId]);
+  const current = count ? suggestions[Math.min(index, count - 1)] : undefined;
+  const chosen = suggestions.find((outfit) => outfit.outcome === 'chosen');
+
+  /** One change at a time; the page reloads from the cloud after it, like the phone after a sync. */
+  const act = useCallback(async (change: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await change();
+    } catch {
+      setFailed(true);
+    }
+    reload();
+    setBusy(false);
+  }, [busy, reload]);
+
+  const wear = useCallback(() => current && current.outcome !== 'chosen' && act(() => chooseOutfit(current.id)), [act, current]);
+  const reject = useCallback(() => current && act(async () => {
+    await rejectOutfit(current.id);
+    setIndex((value) => Math.max(0, Math.min(value, count - 2)));
+  }), [act, current, count]);
+  const step = useCallback((by: number) => count > 1 && setIndex((value) => (Math.min(value, count - 1) + by + count) % count), [count]);
+
+  // ← not for me, Space wear this, → next. Not while typing.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'ArrowRight') step(1);
+      else if (event.key === 'ArrowLeft') void reject();
+      else if (event.key === ' ' && target.tagName !== 'BUTTON' && target.tagName !== 'A') {
+        event.preventDefault();
+        void wear();
+      } else return;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step, reject, wear]);
+
   if (!closet) return <Loading />;
-  const worn = dayOf(closet, today);
   const before = dayOf(closet, yesterday);
-  const [first, ...others] = suggestions;
-  const main = worn?.garments ?? (first ? sortItems(first.items).map((item) => closet.garments.get(item.garmentId)) : undefined);
+  const pieces = current ? sortItems(current.items).map((item) => closet.garments.get(item.garmentId)) : undefined;
+  const isChosen = current?.outcome === 'chosen';
 
   return (
     <div className="page">
       <header className="page-head">
         <div>
           <span className="eyebrow">{longDate(today)}</span>
-          <h1>{worn ? 'Wearing today' : "Today's fit"}</h1>
+          <h1>{chosen ? 'Wearing today' : "Today's fit"}</h1>
         </div>
+        {count > 1 && <span className="eyebrow">Fit {Math.min(index, count - 1) + 1} of {count}</span>}
       </header>
 
       <div className="row">
         <section className="main-col" aria-label="Today's outfit">
           <div className="card hero">
-            {main ? (
+            {current && pieces ? (
               <>
                 <div className="hero-pieces">
-                  {main.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} large />)}
+                  {pieces.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} large />)}
                 </div>
-                <p className="small muted">{main.filter((g) => !!g).map((g) => displayName(g!)).join(' · ')}</p>
-                {worn ? (
-                  <p className="status-line"><Icon name="today" size={18} />You picked this one. Rate it tomorrow on your phone.</p>
-                ) : (
-                  <p className="status-line"><Icon name="phone" size={18} />Your phone's pick for today. Choose it with Wear this in the iPhone app.</p>
-                )}
+                <p className="small muted">{pieces.filter((g) => !!g).map((g) => displayName(g!)).join(' · ')}</p>
+                <div className="actions">
+                  <button className="round big-round" aria-label="Not for me" title="Not for me (←)" onClick={() => void reject()} disabled={busy}>
+                    <Icon name="close" size={22} />
+                  </button>
+                  {isChosen ? (
+                    <button className="button big-button wearing" onClick={() => void act(() => undoChoice(today))} disabled={busy}>
+                      <Icon name="check" size={20} />Wearing this · Undo
+                    </button>
+                  ) : (
+                    <button className="button big-button" onClick={() => void wear()} disabled={busy}>
+                      <Icon name="check" size={20} />{busy ? 'Saving…' : chosen ? 'Wear this instead' : 'Wear this'}
+                    </button>
+                  )}
+                  <button className="round big-round" aria-label="Next fit" title="Next fit (→)" onClick={() => step(1)} disabled={count < 2}>
+                    <Icon name="right" size={22} />
+                  </button>
+                </div>
+                <p className="keys small muted"><span><kbd>←</kbd> not for me</span><span><kbd>Space</kbd> wear this</span><span><kbd>→</kbd> next fit</span></p>
+                {failed && <p className="error small">That didn't save. Check your connection and try again.</p>}
+                <p className="small muted">Your phone picks it up the next time it syncs.</p>
               </>
             ) : (
               <div className="empty">
-                <h2>Nothing planned yet</h2>
+                <h2>{chosen ? 'Nothing else for today' : 'Nothing planned yet'}</h2>
                 <p className="muted">Open the iPhone app to get today's suggestions. They show up here once it has synced.</p>
               </div>
             )}
           </div>
-          {!worn && others.length > 0 && (
+          {count > 1 && (
             <div className="stack-s">
-              <h2 className="title-s">Also suggested</h2>
+              <h2 className="title-s">All of today's fits</h2>
               <div className="next-fits">
-                {others.slice(0, 3).map((outfit) => (
-                  <div key={outfit.id} className="card next-fit">
+                {suggestions.map((outfit, i) => (
+                  <button key={outfit.id} className={`card next-fit${current?.id === outfit.id ? ' selected' : ''}`} onClick={() => setIndex(i)}
+                    aria-label={`Fit ${i + 1}${outfit.outcome === 'chosen' ? ', wearing' : ''}`} aria-pressed={current?.id === outfit.id}>
                     {sortItems(outfit.items).slice(0, 4).map((item) => <GarmentImage key={item.garmentId} garment={closet.garments.get(item.garmentId)} />)}
-                  </div>
+                    {outfit.outcome === 'chosen' && <span className="badge corner">Wearing</span>}
+                  </button>
                 ))}
               </div>
             </div>
