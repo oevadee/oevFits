@@ -1,0 +1,157 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { CATEGORY_INFO, displayName } from '@/wardrobe/categories';
+import { CATEGORIES, type Category, type Status } from '@/wardrobe/types';
+
+import { dayOf as today } from '../cloud/closet';
+import { useCloset } from '../closet';
+import { GarmentImage } from '../ui/GarmentImage';
+import { Icon } from '../ui/icons';
+import { Loading } from '../ui/Loading';
+import { shortAgo, shortDate, stars, statsOf } from './days';
+
+const SHOW: { status: Status; label: string }[] = [
+  { status: 'available', label: 'Ready to wear' },
+  { status: 'laundry', label: 'In laundry' },
+  { status: 'archived', label: 'Archived' },
+];
+const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
+
+export function Wardrobe() {
+  const { closet } = useCloset();
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<Category | 'all'>('all');
+  const [status, setStatus] = useState<Status>('available');
+  const [selected, setSelected] = useState<string | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+
+  // "/" jumps to the search box, as on most sites.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key === '/' && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+        event.preventDefault();
+        search.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const garments = useMemo(() => (closet ? [...closet.garments.values()] : []), [closet]);
+  const ofStatus = useMemo(() => garments.filter((garment) => garment.status === status), [garments, status]);
+  const counts = useMemo(() => {
+    const result = new Map<Category, number>();
+    for (const garment of ofStatus) result.set(garment.category, (result.get(garment.category) ?? 0) + 1);
+    return result;
+  }, [ofStatus]);
+  const shown = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return ofStatus
+      .filter((garment) => category === 'all' || garment.category === category)
+      .filter((garment) => {
+        const haystack = `${displayName(garment)} ${CATEGORY_INFO[garment.category].label} ${garment.note}`.toLowerCase();
+        return words.every((word) => haystack.includes(word));
+      })
+      .sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category) || b.createdAt - a.createdAt);
+  }, [ofStatus, category, query]);
+
+  if (!closet) return <Loading />;
+  const laundry = garments.filter((garment) => garment.status === 'laundry').length;
+  const current = (selected && closet.garments.get(selected)) || shown[0];
+  const stats = current ? statsOf(closet, current.id) : null;
+  const now = today(new Date());
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <span className="eyebrow">{garments.filter((g) => g.status !== 'archived').length} pieces{laundry ? ` · ${laundry} in the laundry` : ''}</span>
+          <h1>Wardrobe</h1>
+        </div>
+        <label className="searchbox">
+          <Icon name="search" size={18} />
+          <span className="sr-only">Search wardrobe</span>
+          <input ref={search} type="search" placeholder="Search, try “black” or “jacket”" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <kbd>/</kbd>
+        </label>
+      </header>
+
+      {garments.length === 0 ? (
+        <div className="card empty">
+          <h2>Your wardrobe is empty</h2>
+          <p className="muted">Add pieces with the iPhone app. They show up here once your phone has synced.</p>
+        </div>
+      ) : (
+        <div className="row">
+          <aside className="filters" aria-label="Filters">
+            <h2 className="label">Show</h2>
+            <div className="chips">
+              {SHOW.map((item) => (
+                <button key={item.status} className={status === item.status ? 'chip active' : 'chip'} aria-pressed={status === item.status}
+                  onClick={() => { setStatus(item.status); setCategory('all'); }}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <h2 className="label">Category</h2>
+            <div className="catlist">
+              <button className={category === 'all' ? 'cat active' : 'cat'} onClick={() => setCategory('all')}>
+                <span>All</span><span className="muted">{ofStatus.length}</span>
+              </button>
+              {CATEGORIES.filter((id) => counts.has(id)).map((id) => (
+                <button key={id} className={category === id ? 'cat active' : 'cat'} onClick={() => setCategory(id)}>
+                  <span>{CATEGORY_INFO[id].plural}</span><span className="muted">{counts.get(id)}</span>
+                </button>
+              ))}
+            </div>
+          </aside>
+
+          <section className="grid-pieces" aria-label="Pieces">
+            {shown.length === 0 && <p className="muted">Nothing matches.</p>}
+            {shown.map((garment) => (
+              <button key={garment.id} className={garment.id === current?.id ? 'piece selected' : 'piece'} onClick={() => setSelected(garment.id)}
+                aria-pressed={garment.id === current?.id}>
+                <GarmentImage garment={garment} />
+                <span className="piece-name">{displayName(garment)}</span>
+              </button>
+            ))}
+          </section>
+
+          {current && stats && (
+            <aside className="card detail" aria-label="Selected piece">
+              <GarmentImage garment={current} large className="detail-image" />
+              <div>
+                <h2 className="title">{displayName(current)}</h2>
+                <p className="muted small">
+                  {CATEGORY_INFO[current.category].label}
+                  {current.seasons.length > 0 && ` · ${current.seasons.map((season) => SEASON_NAMES[season]).join(', ')}`}
+                  {current.createdAt > 0 && ` · Added ${shortDate(today(new Date(current.createdAt)))}`}
+                </p>
+              </div>
+              <div className="stats3">
+                <div className="stat"><strong>{stats.worn}×</strong><span>Worn</span></div>
+                <div className="stat"><strong>{stats.lastWorn ? shortAgo(stats.lastWorn, now) : 'Never'}</strong><span>Last worn</span></div>
+                <div className="stat"><strong>{stats.rating === null ? '-' : stars(stats.rating)}</strong><span>Avg rating</span></div>
+              </div>
+              {current.note && <p className="note">{current.note}</p>}
+              {stats.partners.length > 0 && (
+                <div className="stack-s">
+                  <h3 className="label">Worn most with</h3>
+                  <div className="partners">
+                    {stats.partners.map((garment) => (
+                      <button key={garment.id} className="partner" onClick={() => setSelected(garment.id)} aria-label={displayName(garment)}>
+                        <GarmentImage garment={garment} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <p className="muted small">Edit pieces in the iPhone app.</p>
+            </aside>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

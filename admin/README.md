@@ -1,17 +1,27 @@
-# oevFits admin
+# oevFits on the web
 
-A web page for the oevFits admin: every account, totals across everyone, and the category requests
-people send from Settings > Categories. It never sees anyone's clothes, outfits, photos or posts. The
-database functions it calls (`admin_*` in `supabase/migrations/20261220130000_admin_panel.sql`) return
-counts and account details only, and only to accounts listed in `public.admins`.
+The desktop site for oevFits, on the same Vercel address for everyone. Sign in with your oevFits
+account and you get Today, Wardrobe, Friends and History, read from what your iPhone synced to
+Supabase. Accounts listed in `public.admins` also get **Admin** in the sidebar (`/admin`): every
+account, totals across everyone, and the category requests people send from Settings > Categories.
+Anyone else who opens `/admin` is sent back to Today, and the database refuses the admin calls anyway.
+
+Privacy is the same as in the app: row level security gives each person only their own wardrobe and
+days, and Friends shows only fit checks that people chose to share. The admin functions
+(`admin_*` in `supabase/migrations/20261220130000_admin_panel.sql`) return counts and account
+details only, never clothes, outfits, photos or posts.
 
 Run it from the repo root:
 
 ```sh
-pnpm install && pnpm admin
+pnpm install && pnpm web
 ```
 
-It opens http://localhost:5174. Sign in with your oevFits email and password.
+It opens http://localhost:5174. (`pnpm admin` still works and starts the same site.)
+
+Adding pieces, wearing outfits and rating still happen in the iPhone app for now. The site imports
+plain TypeScript from the app's `src/` through the `@/` alias (category names, types); nothing from
+React Native.
 
 To make someone else an admin, add their user id in the Supabase SQL editor:
 
@@ -19,11 +29,11 @@ To make someone else an admin, add their user id in the Supabase SQL editor:
 insert into public.admins (user_id) values ('<their auth.users id>');
 ```
 
-Approving a request only marks it approved and tells the person it is coming in an update. The
-category itself is added to the app in code (`src/wardrobe/types.ts` and `src/wardrobe/categories.ts`).
+Approving a category request only marks it approved and tells the person it is coming in an update.
+The category itself is added to the app in code (`src/wardrobe/types.ts` and `src/wardrobe/categories.ts`).
 
 ## Hosting
 
-It is hosted on Vercel (free Hobby plan). `vercel.json` holds the build settings, so the project only
-needs **Root Directory** set to `admin`. Every merge to master redeploys it. The page is public, but
-without an admin account it shows nothing: the database refuses everyone else.
+Hosted on Vercel (free Hobby plan). `vercel.json` holds the build settings and sends every path to
+`index.html`, so `/wardrobe` or `/admin` work when opened directly. The Vercel project only needs
+**Root Directory** set to `admin`. Every merge to master redeploys it.

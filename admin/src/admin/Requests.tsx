@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { decideRequest, fetchRequests, type CategoryRequest, type RequestStatus } from '../api';
+import { decideRequest, fetchRequests, type CategoryRequest, type RequestStatus } from './api';
 import { ago } from '../format';
 import { useLoad } from '../useLoad';
 

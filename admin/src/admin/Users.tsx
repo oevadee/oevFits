@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { fetchUsers, type User } from '../api';
+import { fetchUsers, type User } from './api';
 import { ago, formatDate } from '../format';
 import { useLoad } from '../useLoad';
 
