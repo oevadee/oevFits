@@ -32,6 +32,4 @@ export function writeBasis(basis: Basis): Basis {
   return basis;
 }
 
-/** Different enough that other clothes make sense. */
-export const weatherChanged = (basis: Basis, weather: DayWeather): boolean =>
-  basis.date === weather.date && (Math.abs(basis.feelsDay - weather.feelsDay) >= 5 || basis.wet !== weather.wet);
+export { weatherChanged } from './plan';
