@@ -35,7 +35,7 @@ export function TodayCard({ history }: { history: History }) {
   return (
     <section className="card stack-s">
       <h2 className="title-s">Today</h2>
-      <p className="muted small">Outfits to choose from each day. A lower number starts with the next set of outfits.</p>
+      <p className="muted small">Outfits to choose from each day.</p>
       <div className="segmented" role="group" aria-label="Outfits to choose from each day">
         {OUTFIT_COUNTS.map((option) => (
           <button key={option} className={option === count ? 'chip active' : 'chip'} aria-pressed={option === count} onClick={() => {
