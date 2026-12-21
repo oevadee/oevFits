@@ -385,3 +385,4 @@ textarea { resize: vertical; }
 @media (hover: none) { .lock-toggle { opacity: 1; } }
 .locked-label { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
 .chip svg { vertical-align: -1px; }
+.outfit-count { text-align: center; font-weight: 600; margin: 4px 0 0; color: var(--muted); }
