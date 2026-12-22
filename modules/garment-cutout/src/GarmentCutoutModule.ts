@@ -14,6 +14,7 @@ declare class GarmentCutoutModule extends NativeModule<{}> {
   isCutoutSupported(): boolean;
   analyze(uri: string): Promise<AnalyzeResult>;
   render(sessionId: string, options: Required<RenderOptions>): Promise<RenderResult>;
+  relight(uri: string, options: { strength: number; thumbnailSize: number }): Promise<RenderResult>;
   instanceAt(sessionId: string, x: number, y: number): Promise<number | null | undefined>;
   inspectAlpha(uri: string): Promise<AlphaReport>;
   extractColors(uri: string, maxColors: number): Promise<ExtractedColor[]>;

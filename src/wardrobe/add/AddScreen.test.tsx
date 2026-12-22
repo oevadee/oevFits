@@ -4,11 +4,11 @@ import { Alert } from 'react-native';
 import { ThemeProvider } from '@/theme';
 
 import { defaultDetails } from '../categories';
-import { analysis, rendered } from '../photo/testFixtures';
+import { analysis, relit, rendered } from '../photo/testFixtures';
 import { AddScreen } from './AddScreen';
 
 const mockNative = {
-  analyze: jest.fn(), render: jest.fn(), instanceAt: jest.fn(), release: jest.fn(), extractColors: jest.fn(),
+  analyze: jest.fn(), render: jest.fn(), relight: jest.fn(), instanceAt: jest.fn(), release: jest.fn(), extractColors: jest.fn(),
 };
 const mockAddGarment = jest.fn();
 const mockPickPhoto = jest.fn();
@@ -20,6 +20,7 @@ let mockParams: { category?: string } = {};
 jest.mock('garment-cutout', () => ({
   analyze: (...args: unknown[]) => mockNative.analyze(...args),
   render: (...args: unknown[]) => mockNative.render(...args),
+  relight: (...args: unknown[]) => mockNative.relight(...args),
   instanceAt: (...args: unknown[]) => mockNative.instanceAt(...args),
   release: (...args: unknown[]) => mockNative.release(...args),
   extractColors: (...args: unknown[]) => mockNative.extractColors(...args),
@@ -57,6 +58,7 @@ beforeEach(() => {
   mockParams = {};
   mockNative.analyze.mockResolvedValue(analysis([1]));
   mockNative.render.mockResolvedValue(rendered);
+  mockNative.relight.mockResolvedValue(relit);
   mockNative.extractColors.mockResolvedValue([navy, white]);
   mockAddGarment.mockResolvedValue({});
   mockPickPhoto.mockResolvedValue({ uri: 'file:///library.heic' });
@@ -181,4 +183,23 @@ it('offers the finished cutout when a retake finds nothing', async () => {
   await user.press(button('Shutter'));
   await user.press(await screen.findByRole('button', { name: 'Keep the previous cutout' }));
   expect(button('Save and close')).toBeTruthy();
+});
+
+it('compares the photo as taken with even light', async () => {
+  const { user } = await open('tshirt');
+  await user.press(button('Shutter'));
+  expect(await screen.findByRole('radio', { name: 'Studio light', checked: true })).toBeTruthy();
+  await user.press(screen.getByRole('radio', { name: 'Original' }));
+  expect(await screen.findByRole('radio', { name: 'Original', checked: true })).toBeTruthy();
+  await user.press(button('Save and close'));
+  expect(mockAddGarment).toHaveBeenCalledWith(
+    expect.objectContaining({ photo: expect.objectContaining({ thumbnailUri: 'file:///thumb.png' }) }),
+  );
+});
+
+it('starts trousers with soft light, which keeps the fade of jeans', async () => {
+  const { user } = await open('pants');
+  await user.press(button('Shutter'));
+  expect(await screen.findByRole('radio', { name: 'Soft light', checked: true })).toBeTruthy();
+  expect(mockNative.relight).toHaveBeenCalledWith('file:///cutout.png', 0.35);
 });

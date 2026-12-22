@@ -10,6 +10,11 @@ internal struct RenderOptionsRecord: Record {
   @Field var padding: Double = 0.05
 }
 
+internal struct RelightOptionsRecord: Record {
+  @Field var strength: Double = 1
+  @Field var thumbnailSize: Double = 400
+}
+
 internal struct RectRecord: Record {
   @Field var x: Double = 0
   @Field var y: Double = 0

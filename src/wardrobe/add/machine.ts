@@ -1,14 +1,17 @@
 import type { AnalyzeResult } from 'garment-cutout';
 
 import { hasEdits, withoutEdit, type Edits } from '../form/details';
+import type { Look } from '../photo/looks';
 import type { Category, GarmentColor, NewGarment } from '../types';
 
 export type Source = 'camera' | 'library';
 export type Photo = { uri: string; source: Source };
 export type Notice = 'saved' | 'picker-failed';
 
+/** The cutout as it was photographed, which every look starts from. */
+export type Base = { cutoutUri: string; thumbnailUri: string; originalUri: string; width: number; height: number };
 /** Everything the photo gives: files ready to store, and the colours found in them. */
-export type Cutout = { files: NewGarment['photo']; colors: GarmentColor[] };
+export type Cutout = { base: Base; look: Look; files: NewGarment['photo']; colors: GarmentColor[] };
 
 /** Which objects belong to the garment, and whether that is clear enough not to ask. */
 export type Choice = { selected: number[]; certain: boolean };
@@ -33,7 +36,8 @@ export type FlowState = { run: number; edits: Edits } & (
   | ({ step: 'select' } & Selection & Back)
   | ({ step: 'preparing' } & Selection & Back)
   | ({ step: 'prepareFailed'; message: string } & Selection & Back)
-  | ({ step: 'review'; saveError: string | null } & Reviewed)
+  /** `pending` is the look being made. The one on screen stays until it is ready. */
+  | ({ step: 'review'; saveError: string | null; pending: Look | null } & Reviewed)
   | ({ step: 'saving'; another: boolean } & Reviewed)
   | { step: 'done'; cutout: Cutout }
 );
@@ -47,6 +51,7 @@ export type FlowEvent =
   | { type: 'previousKept' }
   | { type: 'analyzed'; run: number; analysis: AnalyzeResult; choice: Choice }
   | { type: 'prepared'; run: number; cutout: Cutout }
+  | { type: 'lookChosen'; look: Look }
   | { type: 'saved'; run: number }
   | { type: 'failed'; run: number; message: string }
   | { type: 'toggled'; run: number; id: number }
@@ -135,8 +140,17 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       return { ...next, ...selectionOf(state), step: 'select', back: backOf(state) };
 
     case 'prepared':
+      if (state.step === 'review' && state.pending) return { ...state, cutout: event.cutout, pending: null };
       if (state.step !== 'preparing') return state;
-      return { ...next, ...selectionOf(state), step: 'review', cutout: event.cutout, saveError: null };
+      return { ...next, ...selectionOf(state), step: 'review', cutout: event.cutout, saveError: null, pending: null };
+
+    case 'lookChosen':
+      if (state.step !== 'review' || event.look === (state.pending ?? state.cutout.look)) return state;
+      return {
+        ...state, run: next.run, saveError: null,
+        // Back to the look on screen: nothing to make, and the new run drops the one on its way.
+        pending: event.look === state.cutout.look ? null : event.look,
+      };
 
     case 'edited': {
       if (state.step !== 'review') return state;
@@ -149,7 +163,7 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
       return { ...state, edits: withoutEdit(state.edits, 'colors') };
 
     case 'save':
-      if (state.step !== 'review') return state;
+      if (state.step !== 'review' || state.pending) return state;
       return { ...next, ...reviewedOf(state), step: 'saving', another: event.another };
 
     case 'saved':
@@ -165,7 +179,9 @@ export function reduce(state: FlowState, event: FlowEvent): FlowState {
         case 'preparing':
           return { ...state, ...next, step: 'prepareFailed', message: event.message };
         case 'saving':
-          return { ...next, ...reviewedOf(state), step: 'review', saveError: event.message };
+          return { ...next, ...reviewedOf(state), step: 'review', saveError: event.message, pending: null };
+        case 'review':
+          return { ...state, saveError: event.message, pending: null };
         default:
           return state;
       }
@@ -203,7 +219,7 @@ function backOf(state: FlowState): Reviewed | null {
 }
 
 function reviewAgain(next: { run: number; edits: Edits }, back: Reviewed): FlowState {
-  return { ...next, ...back, step: 'review', saveError: null };
+  return { ...next, ...back, step: 'review', saveError: null, pending: null };
 }
 
 /** True when leaving would lose something the user would have to redo. */

@@ -10,12 +10,15 @@ import { FlowError } from './controller';
 import { FlowSteps, STEP_TITLES, useStepAnnouncements } from './FlowSteps';
 import { FooterScreen } from './FooterScreen';
 import { GarmentStage } from './GarmentStage';
+import { LookPicker } from './LookPicker';
 import { hasUnsavedWork } from './machine';
 import { useFlow } from './useFlow';
 
 type Props = {
   garmentId: string;
   category: Category;
+  /** Starts from this photo instead of the camera: the stored original, to cut it out and light it again. */
+  photoUri?: string;
   /** The edit form has changes too, so leaving the screen must ask even before a photo is taken. */
   formChanged: boolean;
   onCancel: () => void;
@@ -23,7 +26,7 @@ type Props = {
 };
 
 /** Takes the place of the edit form until a new photo is stored or the user cancels. */
-export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onReplaced }: Props) {
+export function ReplacePhoto({ garmentId, category, photoUri, formChanged, onCancel, onReplaced }: Props) {
   const { state, flow } = useFlow(category, async ({ photo }) => {
     if (!(await replacePhoto(garmentId, photo))) throw new FlowError('This garment no longer exists.');
   });
@@ -32,6 +35,14 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
   const saving = step === 'saving';
   const photoUnsaved = hasUnsavedWork(state);
   useStepAnnouncements(state);
+
+  // Keeps the camera from opening for a moment before the stored photo is handed over.
+  const [started, setStarted] = useState(photoUri === undefined);
+  useEffect(() => {
+    if (photoUri) flow.photoTaken(photoUri);
+    setStarted(true);
+    // Runs once, on opening.
+  }, []);
 
   usePreventRemove((photoUnsaved || formChanged) && !leaving, ({ repeat }) => {
     if (saving) return;
@@ -52,6 +63,7 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
     else onCancel();
   };
 
+  if (!started) return <View style={styles.fill} />;
   return (
     <View style={styles.fill}>
       {step === 'camera' ? null : (
@@ -63,7 +75,7 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
       {state.step === 'review' || state.step === 'saving' ? (
         <FooterScreen
           error={state.step === 'review' ? state.saveError : null}
-          actions={[{ label: 'Use this photo', primary: true, onPress: () => flow.save(false), loading: saving }]}
+          actions={[{ label: 'Use this photo', primary: true, onPress: () => flow.save(false), loading: saving, disabled: state.step === 'review' && state.pending !== null }]}
         >
           <GarmentStage
             uri={state.cutout.files.cutoutUri}
@@ -75,6 +87,7 @@ export function ReplacePhoto({ garmentId, category, formChanged, onCancel, onRep
               <Button label="Change objects" variant="quiet" onPress={flow.reselect} disabled={saving} />
             ) : null}
           </GarmentStage>
+          <LookPicker state={state} flow={flow} />
           <Text color="textMuted">The current photo is replaced for good. Your details stay.</Text>
         </FooterScreen>
       ) : state.step === 'category' || state.step === 'done' ? null : (

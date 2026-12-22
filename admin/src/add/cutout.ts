@@ -83,32 +83,3 @@ function scaled(values: Uint8ClampedArray, width: number, height: number, toWidt
   for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3]!;
   return { width: toWidth, height: toHeight, alpha };
 }
-
-/** The photo with the mask as its alpha, trimmed to the garment with a small margin, as a data URL. */
-export function cutout(image: HTMLCanvasElement, mask: Mask): { url: string; coverage: number } {
-  const context = image.getContext('2d')!;
-  const pixels = context.getImageData(0, 0, image.width, image.height);
-  let left = mask.width, top = mask.height, right = -1, bottom = -1, kept = 0;
-  for (let y = 0; y < mask.height; y++) {
-    for (let x = 0; x < mask.width; x++) {
-      const a = mask.alpha[y * mask.width + x]!;
-      pixels.data[(y * mask.width + x) * 4 + 3] = a;
-      if (a > 127) {
-        kept++;
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        if (y > bottom) bottom = y;
-      }
-    }
-  }
-  if (right < 0) return { url: '', coverage: 0 };
-  const margin = Math.round(Math.max(right - left, bottom - top) * 0.04);
-  left = Math.max(0, left - margin); top = Math.max(0, top - margin);
-  right = Math.min(mask.width - 1, right + margin); bottom = Math.min(mask.height - 1, bottom + margin);
-  const out = document.createElement('canvas');
-  out.width = right - left + 1;
-  out.height = bottom - top + 1;
-  out.getContext('2d')!.putImageData(pixels, -left, -top);
-  return { url: out.toDataURL('image/png'), coverage: kept / (mask.width * mask.height) };
-}

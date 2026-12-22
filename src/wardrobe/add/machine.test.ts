@@ -2,6 +2,8 @@ import { analysis } from '../photo/testFixtures';
 import { hasUnsavedWork, reduce, sessionsOf, start, type Cutout, type FlowEvent, type FlowState } from './machine';
 
 const cutout: Cutout = {
+  base: { cutoutUri: 'b', thumbnailUri: 't', originalUri: 'o', width: 9, height: 12 },
+  look: 'studio',
   files: { cutoutUri: 'c', thumbnailUri: 't', originalUri: 'o', format: 'webp', width: 9, height: 12 },
   colors: [{ hex: '#111111', share: 1 }],
 };
@@ -132,4 +134,17 @@ it('asks before leaving only when something would be lost', () => {
   const retaken = play(review(), { type: 'edited', change: { name: 'x' } }, { type: 'retake' }, taken);
   expect(hasUnsavedWork(retaken)).toBe(true);
   expect(hasUnsavedWork(play(review(), { type: 'save', another: false }, { type: 'saved' }))).toBe(false);
+});
+
+it('keeps the old look on screen while another is made, and drops the one no longer wanted', () => {
+  const waiting = play(review(), { type: 'lookChosen', look: 'original' });
+  expect(waiting).toMatchObject({ step: 'review', pending: 'original', cutout: { look: 'studio' } });
+  expect(play(waiting, { type: 'save', another: false })).toBe(waiting);
+
+  const back = play(waiting, { type: 'lookChosen', look: 'studio' });
+  expect(back).toMatchObject({ pending: null, cutout: { look: 'studio' } });
+  const late = { type: 'prepared', run: waiting.run, cutout: { ...cutout, look: 'original' } } as const;
+  expect(reduce(back, late)).toBe(back);
+  expect(reduce(waiting, late)).toMatchObject({ pending: null, cutout: { look: 'original' } });
+  expect(play(waiting, { type: 'failed', message: 'no' })).toMatchObject({ step: 'review', pending: null, saveError: 'no' });
 });

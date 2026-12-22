@@ -36,6 +36,14 @@ public class GarmentCutoutModule: Module {
     }
     .runOnQueue(queue)
 
+    AsyncFunction("relight") { (uri: String, options: RelightOptionsRecord) throws -> RenderResultRecord in
+      let cacheDirectory = self.appContext?.config.cacheDirectory
+      return try autoreleasepool {
+        try self.processor.relight(uri: uri, options: options, cacheDirectory: cacheDirectory)
+      }
+    }
+    .runOnQueue(queue)
+
     AsyncFunction("instanceAt") { (sessionId: String, x: Double, y: Double) throws -> Int? in
       return try self.processor.instance(sessionId: sessionId, x: x, y: y)
     }
