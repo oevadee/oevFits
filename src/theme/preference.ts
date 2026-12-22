@@ -1,4 +1,4 @@
-import type { ThemeStorage } from 'oev-design-system';
+import type { ThemeStorage } from 'oev-design-system/native';
 
 import { readKv, writeKv } from '@/db/kv';
 

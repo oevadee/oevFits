@@ -24,5 +24,5 @@ export {
   type TextFieldProps,
   type TextProps,
   type ThemedInputProps,
-} from 'oev-design-system';
+} from 'oev-design-system/native';
 export { CutoutImage, type CutoutImageProps } from './CutoutImage';

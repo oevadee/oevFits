@@ -2,7 +2,7 @@ import {
   ThemeProvider as BaseThemeProvider,
   useTheme as useBaseTheme,
   type Theme as BaseTheme,
-} from 'oev-design-system';
+} from 'oev-design-system/native';
 import { useEffect, useMemo, type ReactNode } from 'react';
 
 import { syncAppIcon } from './appIcon';
