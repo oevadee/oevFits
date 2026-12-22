@@ -66,6 +66,13 @@ async function retire(userId: string, photos: PhotoRow[]): Promise<void> {
   await removeFiles(userId, live.flatMap((photo) => [photo.cutout_path, photo.thumbnail_path, photo.original_path]));
 }
 
+/** The photo a piece was cut out of. */
+export async function downloadOriginal(userId: string, path: string): Promise<Blob> {
+  const { data, error } = await supabase.storage.from('garments').download(`${userId}/${path}`);
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 /** Saves the details together with a new photo. False when the piece is gone. */
 export async function updatePieceAndPhoto(
   userId: string, id: string, changes: Partial<GarmentDetails>, files: PhotoFiles,

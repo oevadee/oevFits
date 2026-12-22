@@ -45,7 +45,7 @@ export function EditScreen() {
 /** Holds the changes, so that they survive taking a new photo. */
 function Editor({ garment }: { garment: Garment }) {
   const [edits, setEdits] = useState<Edits>({});
-  const [replacing, setReplacing] = useState(false);
+  const [replacing, setReplacing] = useState<'photo' | 'light' | null>(null);
   const changes = changedFields(garment, edits);
 
   if (replacing) {
@@ -53,10 +53,11 @@ function Editor({ garment }: { garment: Garment }) {
       <ReplacePhoto
         garmentId={garment.id}
         category={edits.category ?? garment.category}
+        photoUri={replacing === 'light' ? resolveUri(garment.photo.originalPath) : undefined}
         formChanged={Object.keys(changes).length > 0}
-        onCancel={() => setReplacing(false)}
+        onCancel={() => setReplacing(null)}
         onReplaced={(colors) => {
-          setReplacing(false);
+          setReplacing(null);
           // Offered as an unsaved change: the stored colours may have been corrected by hand.
           if (colors.length > 0) setEdits((current) => ({ colors, ...current }));
         }}
@@ -69,7 +70,8 @@ function Editor({ garment }: { garment: Garment }) {
       edits={edits}
       changes={changes}
       setEdits={setEdits}
-      onReplace={() => setReplacing(true)}
+      onReplace={() => setReplacing('photo')}
+      onImproveLight={() => setReplacing('light')}
     />
   );
 }
@@ -80,9 +82,10 @@ type FormProps = {
   changes: Edits;
   setEdits: (update: (current: Edits) => Edits) => void;
   onReplace: () => void;
+  onImproveLight: () => void;
 };
 
-function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
+function Form({ garment, edits, changes, setEdits, onReplace, onImproveLight }: FormProps) {
   const leave = useLeave();
   const [status, setStatus] = useState<'editing' | 'saving' | 'saved'>('editing');
   const [problem, setProblem] = useState<string | null>(null);
@@ -150,6 +153,7 @@ function Form({ garment, edits, changes, setEdits, onReplace }: FormProps) {
           category={edits.category ?? garment.category}
         >
           <Button label="Replace photo" variant="quiet" onPress={onReplace} disabled={saving} />
+          <Button label="Improve light" variant="quiet" onPress={onImproveLight} disabled={saving} />
         </GarmentStage>
         <GarmentForm
           value={editedDetails(garment, edits)}

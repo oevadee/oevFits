@@ -1,7 +1,7 @@
 import type { AnalyzeResult, RenderResult } from 'garment-cutout';
 
 import { defaultDetails } from '../categories';
-import { analysis, rendered } from '../photo/testFixtures';
+import { analysis, relit, rendered } from '../photo/testFixtures';
 import type { GarmentColor, NewGarment } from '../types';
 import { createFlow, FlowError, type FlowDeps } from './controller';
 
@@ -24,6 +24,7 @@ function setup(overrides: Partial<FlowDeps> = {}) {
     analyze: jest.fn(async () => analysis([1])),
     chooseObjects: jest.fn(({ instances }: AnalyzeResult) => ({ selected: instances.map(({ id }) => id), certain: true })),
     render: jest.fn(async () => rendered),
+    relight: jest.fn(async () => relit),
     instanceAt: jest.fn(async () => 1),
     release,
     toWebp: jest.fn(async () => ({
@@ -50,12 +51,37 @@ it('stores defaults, detected colours and edits, and frees the session once', as
   expect(save.mock.calls).toEqual([[{
     ...defaultDetails('hoodie'), warmth: 5, colors: [color],
     photo: {
-      cutoutUri: 'file:///cutout.webp', thumbnailUri: 'file:///thumb.png', originalUri: 'file:///s1.jpg',
+      cutoutUri: 'file:///cutout.webp', thumbnailUri: 'file:///lit-thumb.png', originalUri: 'file:///s1.jpg',
       format: 'webp', width: 900, height: 1200,
     },
   }]]);
   expect(flow.getState().step).toBe('done');
   expect(release.mock.calls).toEqual([['s1']]);
+});
+
+it('starts with even light, and makes each look only once', async () => {
+  const relight = jest.fn(async () => relit);
+  const { flow, save } = setup({ relight, toWebp: async (uri) => ({ format: 'png', uri }) });
+  flow.photoTaken('p');
+  await settle();
+  expect(relight.mock.calls).toEqual([['file:///cutout.png', 1]]);
+  for (const look of ['original', 'studio', 'soft', 'original'] as const) {
+    flow.chooseLook(look);
+    await settle();
+    expect(flow.getState()).toMatchObject({ step: 'review', pending: null, cutout: { look } });
+  }
+  expect(relight.mock.calls).toEqual([['file:///cutout.png', 1], ['file:///cutout.png', 0.35]]);
+  flow.save(false);
+  await settle();
+  expect(save.mock.calls[0]?.[0].photo).toMatchObject({ cutoutUri: 'file:///cutout.png', thumbnailUri: 'file:///thumb.png' });
+});
+
+it('falls back to the photo as it was taken when the light cannot be evened out', async () => {
+  jest.spyOn(console, 'warn').mockImplementationOnce(() => {});
+  const { flow } = setup({ relight: jest.fn(async () => Promise.reject(new Error('no'))) });
+  flow.photoTaken('p');
+  await settle();
+  expect(flow.getState()).toMatchObject({ step: 'review', cutout: { look: 'original' } });
 });
 
 it('saves without colours when their detection fails', async () => {

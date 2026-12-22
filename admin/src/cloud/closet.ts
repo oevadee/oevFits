@@ -22,6 +22,7 @@ export type Garment = {
   /** Paths in the garments bucket, without the owner's id. Null when it has no photo yet. */
   thumbnail: string | null;
   cutout: string | null;
+  original: string | null;
 };
 
 export type OutfitItem = { slot: Slot; garmentId: string };
@@ -68,7 +69,7 @@ export async function fetchCloset(): Promise<Closet> {
   const yesterday = dayOf(new Date(Date.now() - 86_400_000));
   const [garmentRows, photoRows, outfitRows, wearRows, ratingRows] = await Promise.all([
     all('garments', 'id, name, category, seasons, warmth, pattern, colors, rain_ok, occasions, status, note, created_at'),
-    all('garment_photos', 'id, garment_id, cutout_path, thumbnail_path, created_at'),
+    all('garment_photos', 'id, garment_id, cutout_path, thumbnail_path, original_path, created_at'),
     // Chosen outfits for History, and the suggestions of the last two days for Today.
     all('outfits', 'id, date, position, outcome, items', (query) => query.or(`outcome.eq.chosen,date.gte.${yesterday}`)),
     all('wears', 'id, date, outfit_id, weather, updated_at'),
@@ -102,6 +103,7 @@ export async function fetchCloset(): Promise<Closet> {
       createdAt: Number(row.created_at) || 0,
       thumbnail: photo ? text(photo.thumbnail_path) || null : null,
       cutout: photo ? text(photo.cutout_path) || null : null,
+      original: photo ? text(photo.original_path) || null : null,
     });
   }
 

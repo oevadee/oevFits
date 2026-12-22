@@ -107,7 +107,7 @@ export function StealPage({ id }: { id: string }) {
                   <div className="hero-pieces">
                     {garments.map((garment) => (
                       <GarmentImage key={garment.id} large
-                        garment={{ ...garment, thumbnail: garment.photo.thumbnailPath || null, cutout: garment.photo.cutoutPath || null }} />
+                        garment={{ ...garment, thumbnail: garment.photo.thumbnailPath || null, cutout: garment.photo.cutoutPath || null, original: garment.photo.originalPath || null }} />
                     ))}
                   </div>
                   <p className="small muted">{garments.map((garment) => displayName(garment)).join(' · ')}</p>

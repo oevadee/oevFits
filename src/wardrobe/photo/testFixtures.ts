@@ -21,3 +21,10 @@ export const rendered: RenderResult = {
   thumbnail: { uri: 'file:///thumb.png', width: 300, height: 400, bytes: 400 },
   durationMs: 80,
 };
+
+/** What `relight` makes of `rendered`. */
+export const relit: RenderResult = {
+  cutout: { uri: 'file:///lit.png', width: 900, height: 1200, bytes: 2000 },
+  thumbnail: { uri: 'file:///lit-thumb.png', width: 300, height: 400, bytes: 400 },
+  durationMs: 90,
+};

@@ -3,7 +3,7 @@ import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { ThemeProvider } from '@/theme';
 
 import { defaultDetails } from '../categories';
-import { analysis, rendered } from '../photo/testFixtures';
+import { analysis, relit, rendered } from '../photo/testFixtures';
 import type { Garment } from '../types';
 import { EditScreen } from './EditScreen';
 
@@ -21,6 +21,8 @@ const mockRouter = { canGoBack: () => true, back: jest.fn(), replace: jest.fn() 
 const mockPreventRemove = jest.fn();
 const mockColors = jest.fn();
 const mockAnalysis = analysis([1]);
+const mockAnalyze = jest.fn(async (_: string) => mockAnalysis);
+const mockRelit = relit;
 const mockRendered = rendered;
 
 jest.mock('../storage', () => ({
@@ -31,8 +33,9 @@ jest.mock('../storage', () => ({
   resolveUri: (path: string) => `file:///documents/${path}`,
 }));
 jest.mock('garment-cutout', () => ({
-  analyze: async () => mockAnalysis,
+  analyze: (uri: string) => mockAnalyze(uri),
   render: async () => mockRendered,
+  relight: async () => mockRelit,
   release: async () => {},
   extractColors: () => mockColors(),
 }));
@@ -110,6 +113,15 @@ it('replaces the photo, keeps earlier changes and offers the new colours', async
   expect(screen.getByText('Red')).toBeTruthy();
   await user.press(button('Save'));
   expect(mockUpdate).toHaveBeenCalledWith('g1', { warmth: 4, colors: [red] });
+});
+
+it('improves the light of the stored photo without the camera', async () => {
+  const user = await open();
+  await user.press(button('Improve light'));
+  await user.press(await screen.findByRole('button', { name: 'Use this photo' }));
+  await act(async () => {});
+  expect(mockAnalyze).toHaveBeenCalledWith('file:///documents/o.jpg');
+  expect(mockReplace).toHaveBeenCalledWith('g1', expect.objectContaining({ thumbnailUri: 'file:///lit-thumb.png' }));
 });
 
 it('says so when the garment disappeared during a photo replacement', async () => {

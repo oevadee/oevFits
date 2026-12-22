@@ -2,16 +2,17 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import { draftDetails, newDetails, withoutEdit, type Edits } from '@/wardrobe/form/details';
+import { LOOK_OPTIONS, lookFor, type Look } from '@/wardrobe/photo/looks';
 import { type Category } from '@/wardrobe/types';
 
 import { useCloset } from '../closet';
 import { addPiece } from '../cloud/addPiece';
 import { useEnabledCategories } from '../profile';
-import { cutout as previewOf, loadSegmenter, mediapipeMask, type Mask } from './cutout';
+import { loadSegmenter, mediapipeMask } from './cutout';
 import { PieceForm } from '../pieces/PieceForm';
 import { Link, navigate } from '../router';
 import { Icon } from '../ui/icons';
-import { loadPhoto, makePhotoFiles, type PhotoFiles } from './photoFiles';
+import { frameCutout, loadPhoto, makePhotoFiles, withLook, type PhotoFiles } from './photoFiles';
 
 /**
  * Adding a piece on the web, step by step like the iPhone: pick the category, take or choose a
@@ -51,6 +52,7 @@ export function AddPiece() {
       )}
       {step.name === 'cutout' && (
         <CutoutStep
+          category={step.category}
           photo={step.photo}
           preview={step.preview}
           onRetake={() => setStep({ name: 'photo', category: step.category })}
@@ -185,18 +187,23 @@ function Webcam({ onShot, onClose, onError }: { onShot: (blob: Blob) => void; on
 }
 
 type Point = { x: number; y: number };
+const CUTTING = 'Cutting out…';
 
 /** Tap the garment, like on the phone. More taps add parts; Remove mode takes parts away. */
-export function CutoutStep({ photo, preview, onRetake, onDone }: {
-  photo: HTMLCanvasElement; preview: string; onRetake: () => void; onDone: (files: PhotoFiles, image: string) => void;
+export function CutoutStep({ category, photo, preview, onRetake, onDone }: {
+  category: Category; photo: HTMLCanvasElement; preview: string; onRetake: () => void; onDone: (files: PhotoFiles, image: string) => void;
 }) {
   const [on, setOn] = useState<Point[]>([]);
   const [off, setOff] = useState<Point[]>([]);
   const [removing, setRemoving] = useState(false);
   const [status, setStatus] = useState<string | null>('Getting the cut-out tool ready (about 44 MB the first time)…');
   const [error, setError] = useState<string | null>(null);
-  const [mask, setMask] = useState<Mask | null>(null);
-  const [image, setImage] = useState<string | null>(null);
+  /** The cut-out in the light of the photo, which every look starts from. */
+  const [base, setBase] = useState<HTMLCanvasElement | null>(null);
+  const [look, setLook] = useState<Look>(() => lookFor(category));
+  const [shown, setShown] = useState<{ canvas: HTMLCanvasElement; image: string } | null>(null);
+  const looks = useRef(new Map<Look, { canvas: HTMLCanvasElement; image: string }>());
+  const [lighting, setLighting] = useState(false);
   const run = useRef(0);
 
   useEffect(() => {
@@ -210,20 +217,22 @@ export function CutoutStep({ photo, preview, onRetake, onDone }: {
 
   useEffect(() => {
     if (on.length === 0) {
-      setMask(null);
-      setImage(null);
+      run.current++;
+      setBase(null);
+      setShown(null);
+      setStatus((current) => (current === CUTTING ? null : current));
       return;
     }
     const id = ++run.current;
-    setStatus('Cutting out…');
+    setStatus(CUTTING);
     setError(null);
     mediapipeMask(photo, on, off).then(
       (result) => {
         if (id !== run.current) return;
-        const { url } = previewOf(photo, result);
-        setMask(url ? result : null);
-        setImage(url || null);
+        looks.current.clear();
         setStatus(null);
+        setShown(null);
+        setBase(result.alpha.some((value) => value > 127) ? frameCutout(photo, result.alpha) : null);
       },
       () => {
         if (id !== run.current) return;
@@ -233,6 +242,37 @@ export function CutoutStep({ photo, preview, onRetake, onDone }: {
     );
   }, [photo, on, off]);
 
+  useEffect(() => {
+    if (!base) {
+      setLighting(false);
+      return;
+    }
+    const known = looks.current.get(look);
+    if (known) {
+      setShown(known);
+      setLighting(false);
+      return;
+    }
+    let live = true;
+    setLighting(true);
+    withLook(base, look).then(
+      (canvas) => {
+        if (!live) return;
+        const made = { canvas, image: canvas.toDataURL('image/png') };
+        looks.current.set(look, made);
+        setShown(made);
+        setLighting(false);
+      },
+      () => {
+        if (!live) return;
+        setLighting(false);
+        setError('The light could not be evened out, so this is the photo as you took it.');
+        setLook('original');
+      },
+    );
+    return () => { live = false; };
+  }, [base, look]);
+
   const tap = (event: MouseEvent<HTMLImageElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const point = { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
@@ -241,10 +281,10 @@ export function CutoutStep({ photo, preview, onRetake, onDone }: {
   };
 
   const next = async () => {
-    if (!mask || !image) return;
+    if (!shown) return;
     setStatus('Preparing the photos…');
     try {
-      onDone(await makePhotoFiles(photo, mask.alpha), image);
+      onDone(await makePhotoFiles(photo, shown.canvas), shown.image);
     } catch {
       setStatus(null);
       setError('The cut-out could not be prepared. Try another tap.');
@@ -269,13 +309,25 @@ export function CutoutStep({ photo, preview, onRetake, onDone }: {
           {off.map((point, index) => <span key={`off${index}`} className="lab-dot off" style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }} />)}
         </div>
         <div className="lab-result">
-          {image ? <img src={image} alt="Cut-out" /> : <p className="muted small">{on.length ? 'Nothing found there. Tap the garment itself.' : 'Your cut-out shows here.'}</p>}
+          {shown ? <img src={shown.image} alt="Cut-out" /> : <p className="muted small">{status === CUTTING || lighting ? 'One moment…' : on.length ? 'Nothing found there. Tap the garment itself.' : 'Your cut-out shows here.'}</p>}
         </div>
       </div>
+      {base && (
+        <div className="stack-s">
+          <div className="segmented" role="group" aria-label="Light">
+            {LOOK_OPTIONS.map(({ value, label }) => (
+              <button key={value} className={look === value ? 'seg active' : 'seg'} aria-pressed={look === value} onClick={() => { setError(null); setLook(value); }}>{label}</button>
+            ))}
+          </div>
+          <p className="muted small">
+            {lighting ? 'Evening out the light…' : 'Evens out shadows. Prints and wear stay as they are. Pick a softer light if a fade in the fabric gets lost.'}
+          </p>
+        </div>
+      )}
       {status && <p className="muted small">{status}</p>}
       {error && <p className="error small">{error}</p>}
       <div className="toolbar">
-        <button className="button" disabled={!mask || !!status} onClick={() => void next()}>Looks good</button>
+        <button className="button" disabled={!shown || lighting || !!status} onClick={() => void next()}>Looks good</button>
       </div>
     </div>
   );

@@ -93,6 +93,35 @@ internal final class CutoutProcessor: @unchecked Sendable {
     }
   }
 
+  /// Evens out the light of a finished cutout. The input file stays as it is.
+  func relight(uri: String, options: RelightOptionsRecord, cacheDirectory: URL?) throws -> RenderResultRecord {
+    let start = Date()
+    guard options.thumbnailSize >= 1, (0...1).contains(options.strength) else {
+      throw CutoutRenderException("The thumbnail must be at least 1 px and strength between 0 and 1")
+    }
+    do {
+      let image = try ImageFiles.loadFull(ImageFiles.fileURL(from: uri))
+      let source = try Bitmap.pixels(of: image, maxSize: Double(max(image.width, image.height)))
+      var bytes = source.bytes
+      Self.unpremultiply(&bytes)
+      StudioLight.apply(to: &bytes, width: source.width, height: source.height, strength: Float(options.strength))
+      Self.premultiply(&bytes)
+      let lit = try Bitmap.image(from: bytes, width: source.width, height: source.height)
+      let directory = try Self.makeDirectory("renders/\(UUID().uuidString)", in: cacheDirectory)
+
+      var result = RenderResultRecord()
+      result.cutout = try writePNG(lit, to: directory.appendingPathComponent("cutout.png"))
+      result.thumbnail = try writePNG(
+        Bitmap.padded(lit, padding: 0, maxSize: options.thumbnailSize),
+        to: directory.appendingPathComponent("thumbnail.png")
+      )
+      result.durationMs = Self.milliseconds(since: start)
+      return result
+    } catch {
+      throw CutoutRenderException("Could not even out the light").causedBy(error)
+    }
+  }
+
   func instance(sessionId: String, x: Double, y: Double) throws -> Int? {
     return try sessions.session(sessionId).segmentation.labels.instance(atX: x, y: y)
   }
@@ -237,6 +266,30 @@ internal final class CutoutProcessor: @unchecked Sendable {
     record.width = image.width
     record.height = image.height
     return record
+  }
+
+  private static func unpremultiply(_ bytes: inout [UInt8]) {
+    for at in stride(from: 0, to: bytes.count, by: 4) {
+      let alpha = Int(bytes[at + 3])
+      if alpha == 0 || alpha == 255 {
+        continue
+      }
+      for c in 0..<3 {
+        bytes[at + c] = UInt8(min(255, (Int(bytes[at + c]) * 255 + alpha / 2) / alpha))
+      }
+    }
+  }
+
+  private static func premultiply(_ bytes: inout [UInt8]) {
+    for at in stride(from: 0, to: bytes.count, by: 4) {
+      let alpha = Int(bytes[at + 3])
+      if alpha == 255 {
+        continue
+      }
+      for c in 0..<3 {
+        bytes[at + c] = UInt8((Int(bytes[at + c]) * alpha + 127) / 255)
+      }
+    }
   }
 
   private static func makeDirectory(_ path: String, in cacheDirectory: URL?) throws -> URL {

@@ -2,6 +2,7 @@ import type { AnalyzeResult, RenderOptions, RenderResult } from 'garment-cutout'
 
 import { newDetails, type Edits } from '../form/details';
 import type { ConvertResult } from '../photo/convert';
+import { LOOK_STRENGTH, lookFor, type Look } from '../photo/looks';
 import type { NormalizedPoint } from '../photo/geometry';
 import { messageFor } from '../photo/messages';
 import { createSessions } from '../photo/sessions';
@@ -10,7 +11,9 @@ import {
   reduce,
   sessionsOf,
   start,
+  type Base,
   type Choice,
+  type Cutout,
   type FlowEvent,
   type FlowState,
   type Source,
@@ -22,6 +25,8 @@ export type FlowDeps = {
   analyze(uri: string): Promise<AnalyzeResult>;
   chooseObjects(analysis: AnalyzeResult, source: Source, category: Category): Choice;
   render(sessionId: string, options: RenderOptions): Promise<RenderResult>;
+  /** Evens out the light of a cutout. */
+  relight(cutoutUri: string, strength: number): Promise<RenderResult>;
   instanceAt(sessionId: string, x: number, y: number): Promise<number | null>;
   release(sessionId: string): unknown;
   toWebp(pngUri: string): Promise<ConvertResult>;
@@ -41,6 +46,8 @@ type At<S extends FlowState['step']> = Extract<FlowState, { step: S }>;
 export function createFlow(deps: FlowDeps, category: Category | null) {
   let state = start(category);
   const listeners = new Set<() => void>();
+  /** Every look made so far, so that going back and forth to compare is instant. */
+  const made = new Map<string, Promise<Cutout>>();
   const sessions = createSessions(deps.release);
 
   function send(event: FlowEvent) {
@@ -54,6 +61,7 @@ export function createFlow(deps: FlowDeps, category: Category | null) {
     if (state.run !== previous.run) {
       if (state.step === 'analyzing') void analyze(state);
       if (state.step === 'preparing') void prepare(state);
+      if (state.step === 'review' && state.pending) void changeLook(state, state.pending);
       if (state.step === 'saving') void save(state);
     }
     listeners.forEach((listener) => listener());
@@ -86,26 +94,59 @@ export function createFlow(deps: FlowDeps, category: Category | null) {
     }
   }
 
-  async function prepare({ run, analysis, selected }: At<'preparing'>) {
+  async function prepare({ run, analysis, selected, category }: At<'preparing'>) {
     const { sessionId } = analysis;
     try {
       const { cutout, thumbnail } = await sessions.use(sessionId, () =>
         deps.render(sessionId, { instanceIds: selected, padding: 0 }),
       );
       if (state.run !== run) return;
-      const [converted, colors] = await Promise.all([deps.toWebp(cutout.uri), findColors(cutout.uri)]);
-      const files = {
-        cutoutUri: converted.uri,
-        thumbnailUri: thumbnail.uri,
-        originalUri: analysis.imageUri,
-        format: converted.format,
-        width: cutout.width,
-        height: cutout.height,
+      const base: Base = {
+        cutoutUri: cutout.uri, thumbnailUri: thumbnail.uri, originalUri: analysis.imageUri,
+        width: cutout.width, height: cutout.height,
       };
-      send({ type: 'prepared', run, cutout: { files, colors } });
+      const prepared = await withLook(base, lookFor(category)).catch((error: unknown) => {
+        // Better light is a bonus: without it there is still a good cutout.
+        console.warn('Evening out the light failed', error);
+        return withLook(base, 'original');
+      });
+      send({ type: 'prepared', run, cutout: prepared });
     } catch (error) {
       send({ type: 'failed', run, message: messageFor(error, 'The cutout could not be created. Try again.') });
     }
+  }
+
+  async function changeLook({ run, cutout }: At<'review'>, look: Look) {
+    try {
+      send({ type: 'prepared', run, cutout: await withLook(cutout.base, look) });
+    } catch {
+      send({ type: 'failed', run, message: 'The light could not be changed. Try again.' });
+    }
+  }
+
+  function withLook(base: Base, look: Look): Promise<Cutout> {
+    const key = `${look} ${base.cutoutUri}`;
+    const known = made.get(key);
+    if (known) return known;
+    const making = makeLook(base, look);
+    made.set(key, making);
+    making.catch(() => made.delete(key));
+    return making;
+  }
+
+  async function makeLook(base: Base, look: Look): Promise<Cutout> {
+    let { cutoutUri, thumbnailUri, width, height } = base;
+    if (look !== 'original') {
+      const { cutout, thumbnail } = await deps.relight(cutoutUri, LOOK_STRENGTH[look]);
+      ({ uri: cutoutUri, width, height } = cutout);
+      thumbnailUri = thumbnail.uri;
+    }
+    const [converted, colors] = await Promise.all([deps.toWebp(cutoutUri), findColors(cutoutUri)]);
+    const { originalUri } = base;
+    return {
+      base, look, colors,
+      files: { cutoutUri: converted.uri, thumbnailUri, originalUri, format: converted.format, width, height },
+    };
   }
 
   /** No colours is a fine answer: they are optional, and must not keep a garment from being saved. */
@@ -167,6 +208,7 @@ export function createFlow(deps: FlowDeps, category: Category | null) {
       }
     },
     confirm: () => send({ type: 'confirmed' }),
+    chooseLook: (look: Look) => send({ type: 'lookChosen', look }),
     reselect: () => send({ type: 'reselect' }),
     edit: (change: Edits) => send({ type: 'edited', change }),
     resetColors: () => send({ type: 'colorsReset' }),

@@ -76,6 +76,22 @@ internal enum Bitmap {
     return (bytes: bytes, width: width, height: height)
   }
 
+  /// The reverse of `pixels`: an image from premultiplied RGBA without row padding.
+  static func image(from bytes: [UInt8], width: Int, height: Int) throws -> CGImage {
+    let context = try makeContext(width: width, height: height)
+    guard let data = context.data, bytes.count >= width * height * 4 else {
+      throw BitmapError.image
+    }
+    let bytesPerRow = context.bytesPerRow
+    bytes.withUnsafeBytes { source in
+      for y in 0..<height {
+        let row = UnsafeRawBufferPointer(rebasing: source[(y * width * 4)..<((y + 1) * width * 4)])
+        UnsafeMutableRawBufferPointer(start: data + y * bytesPerRow, count: width * 4).copyMemory(from: row)
+      }
+    }
+    return try makeImage(context)
+  }
+
   /// Pixel bounds (top-left origin) of everything that is visibly opaque, or nil when nothing is.
   static func visibleBounds(of image: CGImage) throws -> CGRect? {
     // Vision's soft edges leave a nearly invisible haze that would defeat the trim.

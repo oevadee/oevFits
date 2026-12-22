@@ -1,4 +1,4 @@
-import { analyze, extractColors, instanceAt, release, render } from 'garment-cutout';
+import { analyze, extractColors, instanceAt, release, relight, render } from 'garment-cutout';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { toWebp } from '../photo/convert';
@@ -13,7 +13,7 @@ export function useFlow(category: Category | null, save: (garment: NewGarment) =
     createFlow(
       {
         pickFromLibrary: pickPhoto,
-        analyze, chooseObjects, render, instanceAt, release, toWebp, extractColors, save,
+        analyze, chooseObjects, render, relight, instanceAt, release, toWebp, extractColors, save,
       },
       category,
     ),

@@ -15,6 +15,7 @@ import type { Flow } from './controller';
 import { FlowSteps, STEP_TITLES, useStepAnnouncements } from './FlowSteps';
 import { FooterScreen } from './FooterScreen';
 import { GarmentStage } from './GarmentStage';
+import { LookPicker } from './LookPicker';
 import { hasUnsavedWork, type FlowState } from './machine';
 import { useFlow } from './useFlow';
 
@@ -93,6 +94,7 @@ function ChooseCategory({ onChoose }: { onChoose: (category: Category) => void }
 function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 'saving' }>; flow: Flow }) {
   const { cutout, category, edits, analysis } = state;
   const saving = state.step === 'saving';
+  const busy = saving || state.pending !== null;
   return (
     <FooterScreen
       error={state.step === 'review' ? state.saveError : null}
@@ -100,14 +102,14 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
         {
           label: 'Save and close',
           onPress: () => flow.save(false),
-          disabled: saving,
+          disabled: busy,
           loading: state.step === 'saving' && !state.another,
         },
         {
           label: 'Save and add another',
           primary: true,
           onPress: () => flow.save(true),
-          disabled: saving,
+          disabled: busy,
           loading: state.step === 'saving' && state.another,
         },
       ]}
@@ -118,6 +120,7 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
           <Button label="Change objects" variant="quiet" onPress={flow.reselect} disabled={saving} />
         ) : null}
       </GarmentStage>
+      <LookPicker state={state} flow={flow} />
       <GarmentForm
         value={draftDetails(category, cutout.colors, edits)}
         onChange={flow.edit}

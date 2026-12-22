@@ -3,7 +3,10 @@ import {
   CUTOUT_MAX_SIZE, CUTOUT_PADDING, MAX_IMAGE_SIZE, ORIGINAL_JPEG_QUALITY, THUMBNAIL_MAX_SIZE, WEBP_QUALITY,
   fitted, padded, visibleBounds, type Bounds,
 } from '@/wardrobe/photo/cutoutGeometry';
+import { LOOK_STRENGTH, type Look } from '@/wardrobe/photo/looks';
 import type { GarmentColor } from '@/wardrobe/types';
+
+import type { LightJob } from './studioLight.worker';
 
 /**
  * Turns a photo and a garment mask into the same files the iPhone stores for a piece: cutout.webp (or
@@ -67,8 +70,8 @@ async function encodeCutout(canvas: HTMLCanvasElement): Promise<{ blob: Blob; fo
   return { blob: await blobOf(canvas, 'image/png'), format: 'png' };
 }
 
-/** `alpha` is the mask the size of `photo`: 0 is background, 255 is the garment. */
-export async function makePhotoFiles(photo: HTMLCanvasElement, alpha: Uint8ClampedArray): Promise<PhotoFiles> {
+/** The garment as the phone frames it, in the light of the photo. `alpha` is the mask the size of `photo`: 0 is background, 255 is the garment. */
+export function frameCutout(photo: HTMLCanvasElement, alpha: Uint8ClampedArray): HTMLCanvasElement {
   const { width, height } = photo;
   const pixels = photo.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, width, height);
   for (let i = 0; i < alpha.length; i++) pixels.data[i * 4 + 3] = alpha[i]!;
@@ -77,14 +80,37 @@ export async function makePhotoFiles(photo: HTMLCanvasElement, alpha: Uint8Clamp
 
   const [trimmed, trimmedContext] = canvasOf(bounds.width, bounds.height);
   trimmedContext.putImageData(pixels, -bounds.x, -bounds.y);
+  return framed(trimmed, CUTOUT_MAX_SIZE);
+}
 
-  const cutoutCanvas = framed(trimmed, CUTOUT_MAX_SIZE);
-  const sample = framed(trimmed, COLOR_SAMPLE_SIZE);
+/** The cutout with its light evened out, as a new canvas. Worked out in a worker, because it takes up to a few seconds. */
+export async function withLook(cutout: HTMLCanvasElement, look: Look): Promise<HTMLCanvasElement> {
+  if (look === 'original') return cutout;
+  const { width, height } = cutout;
+  const pixels = cutout.getContext('2d')!.getImageData(0, 0, width, height).data;
+  const worker = new Worker(new URL('./studioLight.worker.ts', import.meta.url), { type: 'module' });
+  try {
+    const lit = await new Promise<Uint8ClampedArray<ArrayBuffer>>((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<Uint8ClampedArray<ArrayBuffer>>) => resolve(event.data);
+      worker.onerror = () => reject(new Error('The light could not be evened out'));
+      const job: LightJob = { pixels, width, height, strength: LOOK_STRENGTH[look] };
+      worker.postMessage(job, [pixels.buffer]);
+    });
+    const [canvas, context] = canvasOf(width, height);
+    context.putImageData(new ImageData(lit, width, height), 0, 0);
+    return canvas;
+  } finally {
+    worker.terminate();
+  }
+}
+
+export async function makePhotoFiles(photo: HTMLCanvasElement, cutoutCanvas: HTMLCanvasElement): Promise<PhotoFiles> {
+  const sample = framed(cutoutCanvas, COLOR_SAMPLE_SIZE);
   const samplePixels = sample.getContext('2d')!.getImageData(0, 0, sample.width, sample.height).data;
 
   const [cutout, thumbnail, original] = await Promise.all([
     encodeCutout(cutoutCanvas),
-    blobOf(framed(trimmed, THUMBNAIL_MAX_SIZE), 'image/png'),
+    blobOf(framed(cutoutCanvas, THUMBNAIL_MAX_SIZE), 'image/png'),
     blobOf(photo, 'image/jpeg', ORIGINAL_JPEG_QUALITY),
   ]);
   return {

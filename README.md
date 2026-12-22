@@ -43,7 +43,8 @@ Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first
 1. Pick a category and line the garment up with the outline.
 2. Use a plain surface in a contrasting colour, in even light, shooting straight down.
 3. Tap **Save and add another** to stay in the same category.
-4. Go to **Settings > Export backup** after every batch. Without [cloud sync](#cloud-sync) the phone holds the only copy. **Restore from backup** in the same place brings it back and deletes nothing.
+4. The app evens out the light and lifts shadows. Compare **Original**, **Soft light** and **Studio light** under the photo. For clothes you added before, open **Edit** and tap **Improve light**.
+5. Go to **Settings > Export backup** after every batch. Without [cloud sync](#cloud-sync) the phone holds the only copy. **Restore from backup** in the same place brings it back and deletes nothing.
 
 ## Get outfits for the day
 

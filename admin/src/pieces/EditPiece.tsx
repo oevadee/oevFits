@@ -5,10 +5,10 @@ import { changedFields, editedDetails, withoutEdit, type Edits } from '@/wardrob
 import type { GarmentDetails } from '@/wardrobe/types';
 
 import { CutoutStep, PhotoStep } from '../add/AddPiece';
-import type { PhotoFiles } from '../add/photoFiles';
+import { loadPhoto, type PhotoFiles } from '../add/photoFiles';
 import { useCloset } from '../closet';
 import type { Garment } from '../cloud/closet';
-import { updatePiece, updatePieceAndPhoto } from '../cloud/editPiece';
+import { downloadOriginal, updatePiece, updatePieceAndPhoto } from '../cloud/editPiece';
 import { guardLeaving, Link, navigate } from '../router';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Loading } from '../ui/Loading';
@@ -44,6 +44,7 @@ function Editor({ garment }: { garment: Garment }) {
   const [photo, setPhoto] = useState<{ files: PhotoFiles; image: string } | null>(null);
   const [replacing, setReplacing] = useState<'photo' | Shot | null>(null);
   const [saving, setSaving] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const changes = changedFields(saved, edits);
   const changed = Object.keys(changes).length > 0 || photo !== null;
@@ -75,6 +76,20 @@ function Editor({ garment }: { garment: Garment }) {
     setSaving(false);
   };
 
+  /** Cuts the piece out of its stored photo again, which is where the light can be changed. */
+  const improveLight = async () => {
+    if (!garment.original) return;
+    setOpening(true);
+    setError(null);
+    try {
+      const shot = await loadPhoto(await downloadOriginal(userId, garment.original));
+      setReplacing({ photo: shot, preview: shot.toDataURL('image/jpeg', 0.85) });
+    } catch {
+      setError('The original photo could not be opened. Check your connection and try again.');
+    }
+    setOpening(false);
+  };
+
   const category = edits.category ?? garment.category;
   return (
     <div className="page">
@@ -94,6 +109,7 @@ function Editor({ garment }: { garment: Garment }) {
       )}
       {replacing !== null && replacing !== 'photo' && (
         <CutoutStep
+          category={category}
           photo={replacing.photo}
           preview={replacing.preview}
           onRetake={() => setReplacing('photo')}
@@ -113,6 +129,11 @@ function Editor({ garment }: { garment: Garment }) {
               : <GarmentImage garment={garment} large className="detail-image" />}
             <div className="toolbar">
               <button className="link small" disabled={saving} onClick={() => setReplacing('photo')}>Replace photo</button>
+              {garment.original && (
+                <button className="link small" disabled={saving || opening} onClick={() => void improveLight()}>
+                  {opening ? 'Opening the photo…' : 'Improve light'}
+                </button>
+              )}
               {photo && (
                 <button className="link small" disabled={saving} onClick={() => { setPhoto(null); setEdits((current) => withoutEdit(current, 'colors')); }}>
                   Keep the old photo

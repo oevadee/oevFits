@@ -50,6 +50,15 @@ export async function render(sessionId: string, options: RenderOptions): Promise
   });
 }
 
+/**
+ * Evens out the light on a finished cutout, lifts shadows and tidies its edge, as new files.
+ * `strength` runs from 0 to 1 and only scales the light.
+ */
+export async function relight(cutoutUri: string, strength: number): Promise<RenderResult> {
+  if (!(strength >= 0 && strength <= 1)) throw new RangeError('strength must be between 0 and 1');
+  return native().relight(cutoutUri, { strength, thumbnailSize: RENDER_DEFAULTS.thumbnailSize });
+}
+
 /** The object at or right next to a point. `x` and `y` are 0..1 from the top left of the image. */
 export async function instanceAt(sessionId: string, x: number, y: number): Promise<number | null> {
   return (await native().instanceAt(sessionId, x, y)) ?? null;
