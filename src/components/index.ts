@@ -1,14 +1,28 @@
-export { Button, type ButtonProps, type ButtonVariant } from './Button';
-export { Chip, type ChipProps } from './Chip';
-export { Confetti } from './Confetti';
+/** The shared components come from the design system; only the ones about clothes live here. */
+export {
+  AccentThemePicker,
+  Button,
+  Chip,
+  confirmDiscard,
+  Confetti,
+  EmptyState,
+  IconButton,
+  Screen,
+  Segmented,
+  SettingsCard,
+  StepHeader,
+  Text,
+  TextField,
+  ThemedInput,
+  type ButtonProps,
+  type ButtonVariant,
+  type ChipProps,
+  type EmptyStateProps,
+  type IconButtonProps,
+  type ScreenProps,
+  type SegmentedProps,
+  type TextFieldProps,
+  type TextProps,
+  type ThemedInputProps,
+} from 'oev-design-system/native';
 export { CutoutImage, type CutoutImageProps } from './CutoutImage';
-export { IconButton, type IconButtonProps } from './IconButton';
-export { EmptyState, type EmptyStateProps } from './EmptyState';
-export { Screen, type ScreenProps } from './Screen';
-export { SettingsCard } from './SettingsCard';
-export { Segmented, type SegmentedProps } from './Segmented';
-export { Text, type TextProps } from './Text';
-export { StepHeader } from './StepHeader';
-export { TextField, type TextFieldProps } from './TextField';
-export { ThemedInput, type ThemedInputProps } from './ThemedInput';
-export { confirmDiscard } from './confirmDiscard';

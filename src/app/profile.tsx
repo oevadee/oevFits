@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActionSheetIOS, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Segmented, SettingsCard, Text } from '@/components';
+import { AccentThemePicker, Button, Screen, Segmented, SettingsCard, Text } from '@/components';
 import { useDisplayName } from '@/profile/name';
 import { useWornCount } from '@/ratings/storage';
 import { pickAndSetAvatar, removeAvatar, type AvatarResult, type AvatarSource } from '@/social/account/avatar';
@@ -15,7 +15,6 @@ import { UsernameSection } from '@/social/ui/UsernameSection';
 import { useSyncStatus } from '@/sync';
 import { needsOwner, needsSignIn } from '@/sync/ui/words';
 import { minTouch, radius, spacing, useTheme, type ThemePreference } from '@/theme';
-import { AccentThemePicker } from '@/theme/AccentThemePicker';
 import { useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
