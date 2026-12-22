@@ -105,6 +105,14 @@ it('does nothing without cloud settings', async () => {
   expect(cloud.log).toEqual([]);
 });
 
+it('asks for a link to the web app when the password is forgotten', async () => {
+  sync.startSync();
+  await pass();
+  expect(await sync.resetPassword(' me@example.com ')).toBe('sent');
+  expect(cloud.resetLinks).toEqual(['https://oev-fits.vercel.app']);
+  expect(sync.getSyncStatus().email).toBeNull();
+});
+
 it('waits for the sign-in, then sends everything, and each later change after a few seconds', async () => {
   await app.add('a');
   sync.startSync();

@@ -9,6 +9,7 @@ import { History } from './app/History';
 import { Today } from './app/Today';
 import { Wardrobe } from './app/Wardrobe';
 import { ClosetProvider } from './closet';
+import { NewPassword } from './NewPassword';
 import { ProfileProvider } from './profile';
 import { navigate, usePath } from './router';
 import { useSession } from './session';
@@ -17,7 +18,7 @@ import { Shell } from './Shell';
 import { SignIn } from './SignIn';
 import { PostPage } from './social/PostPage';
 import { StealPage } from './social/StealPage';
-import { supabase } from './supabase';
+import { openedResetLink, supabase } from './supabase';
 
 export type Page = 'today' | 'wardrobe' | 'friends' | 'history' | 'profile' | 'admin';
 
@@ -35,6 +36,8 @@ export function App() {
   const [admin, setAdmin] = useState<boolean | undefined>(undefined);
   // Undefined while checking. An account without a username picks one first, like in the app.
   const [named, setNamed] = useState<boolean | undefined>(undefined);
+
+  const [resetting, setResetting] = useState(openedResetLink);
 
   const userId = session?.user.id;
   useEffect(() => {
@@ -62,6 +65,7 @@ export function App() {
 
   if (session === undefined) return <div className="center muted">Loading…</div>;
   if (!session || !userId) return <SignIn />;
+  if (resetting) return <NewPassword email={session.user.email ?? ''} onDone={() => setResetting(false)} />;
   if (named === undefined) return <div className="center muted">Loading…</div>;
   if (!named) return <ChooseUsername onDone={() => setNamed(true)} />;
   if (page === null || refused) return null;

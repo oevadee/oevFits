@@ -9,7 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, StepHeader, Text, TextField } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
-import { signIn, signUp, useSyncStatus, type SignInResult, type SignUpResult } from '..';
+import { resetPassword, signIn, signUp, useSyncStatus, type ResetResult, type SignInResult, type SignUpResult } from '..';
 
 const PROBLEMS: Record<Exclude<SignInResult, 'ok'>, string> = {
   'wrong-password': 'The email or password is not right.',
@@ -26,6 +26,13 @@ const SIGN_UP_PROBLEMS: Record<Exclude<SignUpResult, 'ok' | 'confirm'>, string> 
   'weak-password': 'Choose a longer password, of at least 8 characters.',
   'bad-email': 'That email address does not look right.',
   closed: 'oevFits takes no new accounts right now.',
+};
+
+const RESET_PROBLEMS: Record<Exclude<ResetResult, 'sent'>, string> = {
+  offline: PROBLEMS.offline,
+  unavailable: 'The email could not be sent. Try again later.',
+  'bad-email': SIGN_UP_PROBLEMS['bad-email'],
+  'too-many': 'Too many emails were asked for just now. Wait a while, then try again.',
 };
 
 /** `welcome`: the first screen of the app, before anyone is signed in. There is no way around it. */
@@ -81,6 +88,26 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
     if (result !== 'ok') return setProblem(PROBLEMS[result]);
     // Syncing has already started.
     leave();
+  };
+
+  const forgot = async () => {
+    if (busy.current) return;
+    if (!email.trim()) {
+      setNotice(null);
+      setProblem('Type your email first, then tap Forgot password.');
+      return emailInput.current?.focus();
+    }
+    busy.current = true;
+    setSending(true);
+    setProblem(null);
+    setNotice(null);
+    const result = await resetPassword(email.trim()).catch(() => 'unavailable' as const);
+    busy.current = false;
+    setSending(false);
+    if (result !== 'sent') return setProblem(RESET_PROBLEMS[result]);
+    setPassword('');
+    // The same words for every email, so that nobody learns who has an account.
+    setNotice('If there is an account with this email, a link is on its way. Choose a new password there, then sign in here.');
   };
 
   const keyboard = { onFocus: () => setTyping(true), onBlur: () => setTyping(false), editable: !sending };
@@ -154,6 +181,9 @@ export function SignInScreen({ welcome = false }: { welcome?: boolean }) {
         ) : notice ? (
           <Text accessibilityRole="alert">{notice}</Text>
         ) : null}
+        {creating ? null : (
+          <Button label="Forgot password?" variant="quiet" onPress={() => void forgot()} disabled={sending} />
+        )}
         <Button
           label={creating ? 'I have an account' : 'Create an account'}
           variant="quiet"

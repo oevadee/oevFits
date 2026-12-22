@@ -14,9 +14,9 @@ import { AVATARS, CloudError, createCloud, type Cloud } from './cloud';
 import { runSync, type Run } from './run';
 import { erasePhone } from './erase';
 import { adoptAccount, countWork, getAccount, getState, setAccount, setState } from './state';
-import type { CloudCallProblem, DeleteResult, SignInResult, SignUpResult, SyncProblem, SyncStatus } from './types';
+import type { CloudCallProblem, DeleteResult, ResetResult, SignInResult, SignUpResult, SyncProblem, SyncStatus } from './types';
 
-export type { CloudCallProblem, DeleteResult, SignInResult, SignUpResult, SyncProblem, SyncStatus } from './types';
+export type { CloudCallProblem, DeleteResult, ResetResult, SignInResult, SignUpResult, SyncProblem, SyncStatus } from './types';
 
 const SECOND = 1000;
 const AFTER_CHANGE = 4 * SECOND;
@@ -334,6 +334,19 @@ export async function signUp(email: string, password: string): Promise<SignUpRes
   // Signing in again settles whose phone this is, as for any other sign-in.
   const result = await signIn(email, password);
   return result === 'wrong-password' ? 'unavailable' : result;
+}
+
+/** Emails a link for choosing a new password. That happens on the web; the phone then signs in with it. */
+export async function resetPassword(email: string): Promise<ResetResult> {
+  const activeCloud = cloud;
+  if (!activeCloud) return 'unavailable';
+  if (await isOffline()) return 'offline';
+  try {
+    return await activeCloud.resetPassword(email.trim());
+  } catch (error) {
+    if (!(error instanceof CloudError)) console.warn('Could not ask for a new password', error);
+    return (await isOffline()) ? 'offline' : 'unavailable';
+  }
 }
 
 /** A failed call to the cloud for friends and posts. */

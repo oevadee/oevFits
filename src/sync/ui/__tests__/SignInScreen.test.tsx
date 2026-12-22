@@ -2,7 +2,7 @@ import { act, render, screen, userEvent } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
 
-import type { SignInResult } from '../../types';
+import type { ResetResult, SignInResult } from '../../types';
 import { SignInScreen } from '../SignInScreen';
 import { OWNER, resetSync, sync } from '../testing';
 
@@ -71,6 +71,30 @@ test('says when the email has an account already', async () => {
   await user.type(password(), 'long enough');
   await user.press(screen.getByRole('button', { name: 'Create account' }));
   expect(await screen.findByText(/Sign in instead/)).toBeTruthy();
+});
+
+test('emails a link for a new password, without saying whether the account exists', async () => {
+  const user = await open();
+  await user.press(screen.getByRole('button', { name: 'Forgot password?' }));
+  expect(screen.getByRole('alert')).toHaveTextContent(/Type your email first/);
+  expect(sync.resetPassword).not.toHaveBeenCalled();
+  await user.type(email(), ` ${OWNER.email} `);
+  await user.press(screen.getByRole('button', { name: 'Forgot password?' }));
+  expect(sync.resetPassword).toHaveBeenCalledWith(OWNER.email);
+  expect(screen.getByRole('alert')).toHaveTextContent(/If there is an account with this email/);
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
+test.each<[ResetResult, RegExp]>([
+  ['offline', /No connection/],
+  ['too-many', /Wait a while/],
+  ['bad-email', /does not look right/],
+  ['unavailable', /could not be sent/],
+])('says why no link was sent: %s', async (result, words) => {
+  const user = await fill();
+  sync.resetPassword.mockImplementationOnce(async () => result);
+  await user.press(screen.getByRole('button', { name: 'Forgot password?' }));
+  expect(screen.getByRole('alert')).toHaveTextContent(words);
 });
 
 test('shows and hides the password', async () => {

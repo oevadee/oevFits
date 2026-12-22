@@ -76,6 +76,7 @@ Without these steps the app works the same, and shows nothing about sync. With t
 3. Copy `.env.example` to `.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
 4. Rebuild with `pnpm ios:release`. Do this after every change to `.env.local`.
 5. In the app, go to **Settings > Cloud sync** and sign in.
+6. For **Forgot password?** and sign-up emails, set your own sender under **Authentication > Emails > SMTP Settings**. The built-in one only writes to members of your Supabase team, twice an hour. Under **Authentication > URL Configuration**, make the address of the web app the **Site URL** and add it to **Redirect URLs**: the links in those emails open there. The app's copy of that address is `WEB_URL` in `src/sync/cloud.ts`.
 
 A free project pauses after about a week without use. Nothing is lost on the phone: resume the project at supabase.com, then tap **Sync now**.
 

@@ -56,5 +56,14 @@ export type SignUpResult =
   /** The project takes no new accounts. */
   | 'closed';
 
+export type ResetResult =
+  /** Asked for. Whether that email has an account is never said. */
+  | 'sent'
+  | 'bad-email'
+  /** The cloud sends only so many emails in a while. */
+  | 'too-many'
+  | 'offline'
+  | 'unavailable';
+
 /** Why a call for friends and posts did not get through. */
 export type CloudCallProblem = 'signed-out' | 'offline' | 'unavailable';

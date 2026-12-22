@@ -68,6 +68,8 @@ export class FakeCloud {
   readonly tables = new Map(Object.keys(TABLES).map((name) => [name, new Map<string, Json>()]));
   readonly objects = new Map<string, Buffer>();
   readonly log: string[] = [];
+  /** Where the links in the emails for a new password lead. */
+  readonly resetLinks: string[] = [];
   readonly refreshTokens = new Map<string, string>();
   /** The token that each one was exchanged for. An answer may get lost, so asking again gives a new one. */
   private readonly exchanged = new Map<string, string>();
@@ -121,6 +123,10 @@ export class FakeCloud {
 
   private auth(url: URL, { body }: Request): Answer {
     if (url.pathname.endsWith('/logout')) return answer(204);
+    if (url.pathname.endsWith('/recover')) {
+      this.resetLinks.push(url.searchParams.get('redirect_to') ?? '');
+      return answer(200, {});
+    }
     const { email = '', password, refresh_token: refreshToken = '' } = JSON.parse(body) as Record<string, string>;
     let owner: string;
     if (url.searchParams.get('grant_type') === 'password') {
