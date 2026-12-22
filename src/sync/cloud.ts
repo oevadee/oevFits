@@ -29,8 +29,12 @@ export class CloudError extends Error {
 
 export type User = { id: string; email: string };
 export type CloudSignIn = User | 'wrong-password';
+export type CloudReset = 'sent' | 'bad-email' | 'too-many';
 /** `confirm`: the account exists, and waits for the link in the email. */
 export type CloudSignUp = User | 'confirm' | 'exists' | 'weak-password' | 'bad-email' | 'closed';
+
+/** Where the links in emails open: the web app. Supabase must list it under Redirect URLs. */
+const WEB_URL = 'https://oev-fits.vercel.app';
 
 const BUCKET = 'garments';
 /** Copies of cutouts and outfit photos that friends may see. */
@@ -250,7 +254,7 @@ export function createCloud(url: string, key: string) {
     /** A new account. With email confirmation on, there is no session until the link is opened. */
     async signUp(email: string, password: string): Promise<CloudSignUp> {
       await leaving;
-      const { data, error } = await client.auth.signUp({ email, password });
+      const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: WEB_URL } });
       if (data.session && data.user) return { id: data.user.id, email: data.user.email ?? email };
       if (!error) return 'confirm';
       const status = error.status ?? 0;
@@ -260,6 +264,16 @@ export function createCloud(url: string, key: string) {
       if (code === 'email_address_invalid' || code === 'validation_failed') return 'bad-email';
       if (code === 'signup_disabled' || code === 'email_provider_disabled') return 'closed';
       if (status === 422) return 'bad-email';
+      throw new CloudError(status ? 'unavailable' : 'network');
+    },
+
+    /** Sends a link to the web app, which asks for the new password. */
+    async resetPassword(email: string): Promise<CloudReset> {
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: WEB_URL });
+      if (!error) return 'sent';
+      const status = error.status ?? 0;
+      if (status === 429) return 'too-many';
+      if (error.code === 'email_address_invalid' || error.code === 'validation_failed') return 'bad-email';
       throw new CloudError(status ? 'unavailable' : 'network');
     },
 

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { SignInResult, SignUpResult, SyncStatus } from '../types';
+import type { ResetResult, SignInResult, SignUpResult, SyncStatus } from '../types';
 
 // An in-memory stand-in for '@/sync'. The test says what the cloud is doing.
 const SIGNED_OUT: SyncStatus = {
@@ -39,6 +39,7 @@ export const sync = {
   }),
   /** The owner's email exists already; every other one waits for its confirmation email. */
   signUp: jest.fn(async (email: string): Promise<SignUpResult> => (email === OWNER.email ? 'exists' : 'confirm')),
+  resetPassword: jest.fn(async (_email: string): Promise<ResetResult> => 'sent'),
   signOut: jest.fn(async () => setSync({ ...SIGNED_OUT, checked: status.checked })),
   deleteAccount: jest.fn(async (): Promise<'ok' | 'offline' | 'unavailable'> => {
     setSync({ ...SIGNED_OUT, checked: status.checked });
