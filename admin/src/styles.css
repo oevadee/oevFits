@@ -140,6 +140,9 @@ a.tile:hover { border-color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .side { flex: 1 1 300px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .main-col { flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+/* The design system's Settings, with this site's own cards in it. */
+.page > .oev-settings { width: 100%; max-width: 880px; margin: 0 auto; }
+.oev-settings > .card { border-radius: var(--oev-radius-lg); }
 .stack-s { display: flex; flex-direction: column; gap: 10px; }
 .title { font-size: 22px; margin: 0; }
 .title-s { font-size: 17px; margin: 0; }
@@ -299,10 +302,6 @@ button.next-fit { font: inherit; color: inherit; cursor: pointer; position: rela
 .file-button { position: relative; display: inline-block; color: var(--on-accent); }
 .file-button:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .file-button.busy { opacity: 0.5; cursor: default; }
-.theme-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
-.theme-swatch { padding: 2px; border: 2px solid transparent; border-radius: 50%; background: none; cursor: pointer; }
-.theme-swatch.on { border-color: var(--accent-text); }
-.theme-swatch span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
 .category-groups { columns: 260px; column-gap: 32px; }
 .category-groups > div { break-inside: avoid; padding-bottom: 14px; }
 .switch-row { font: inherit; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 16px; padding: 6px 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }

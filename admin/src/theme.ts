@@ -1,90 +1,44 @@
-import { useSyncExternalStore } from 'react';
+import { createThemeStore, type SettingsCall } from 'oev-design-system/web';
 
-import { accentThemes, DEFAULT_ACCENT_THEME, paletteFor, type ColorScheme } from '@/theme/colors';
-import type { AccentTheme, ThemePreference } from '@/theme/types';
+import { paletteFor } from '@/theme/colors';
 
-/**
- * The app's colour themes on the web, as CSS variables on the root element. Like on the phone the
- * choice belongs to the device, so it stays in this browser and changes nothing on the iPhone.
- */
-export type ThemeChoice = { preference: ThemePreference; accent: AccentTheme };
+import { supabase } from './supabase';
 
 const KEY = 'oevfits-web.theme';
-/** Read by index.html before the first paint, so that a light theme does not flash dark. */
-const BACKGROUND_KEY = 'oevfits-web.theme-background';
-const system = window.matchMedia('(prefers-color-scheme: light)');
 
-function read(): ThemeChoice {
-  let saved: Partial<ThemeChoice> | null = null;
+/** This site used to save the colour as `accent`. Kept, or everybody would be back on Ultraviolet. */
+function renameAccent(): void {
   try {
-    saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<ThemeChoice> | null;
+    const { accent, ...saved } = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? {};
+    if (accent) localStorage.setItem(KEY, JSON.stringify({ accentTheme: accent, ...saved }));
   } catch {
     // Unreadable: the default theme.
   }
-  const { preference, accent } = saved ?? {};
-  return {
-    preference: preference === 'light' || preference === 'system' ? preference : 'dark',
-    accent: accent && Object.hasOwn(accentThemes, accent) ? accent : DEFAULT_ACCENT_THEME,
-  };
 }
+renameAccent();
 
-let choice = read();
-const listeners = new Set<() => void>();
+const call: SettingsCall = async (name, args) => {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw error;
+  return data;
+};
 
-const schemeOf = ({ preference }: ThemeChoice): ColorScheme =>
-  preference === 'system' ? (system.matches ? 'light' : 'dark') : preference;
-
-/** Paints the page. Call once before the first render. */
-export function applyTheme(): void {
-  const scheme = schemeOf(choice);
-  const colors = paletteFor(choice.accent, scheme);
-  const root = document.documentElement;
-  root.dataset.scheme = scheme;
-  root.style.colorScheme = scheme;
-  const variables = {
-    '--bg': colors.background, '--surface': colors.surface, '--text': colors.text, '--muted': colors.textMuted,
-    '--line': colors.line, '--accent': colors.accent, '--on-accent': colors.onAccent, '--accent-text': colors.accentText,
-    '--accent-soft': colors.accentSoft, '--danger': colors.danger, '--tile': colors.garmentTile,
-  };
-  for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.background);
-  try {
-    localStorage.setItem(BACKGROUND_KEY, colors.background);
-  } catch {
-    // Private mode or full: only the first paint may be dark.
-  }
-}
-
-function refresh(): void {
-  applyTheme();
-  listeners.forEach((listener) => listener());
-}
-
-system.addEventListener('change', refresh);
-// Changed in another tab.
-window.addEventListener('storage', (event) => {
-  if (event.key !== KEY) return;
-  choice = read();
-  refresh();
+/**
+ * The theme of the account, the same as on the iPhone and in the other oev apps. This browser keeps a copy, whose
+ * background index.html reads before the first paint.
+ */
+export const theme = createThemeStore({
+  storageKey: KEY,
+  call,
+  // The names that styles.css uses.
+  variables: (accentTheme, scheme) => {
+    const colors = paletteFor(accentTheme, scheme);
+    return {
+      '--bg': colors.background, '--surface': colors.surface, '--text': colors.text, '--muted': colors.textMuted,
+      '--line': colors.line, '--accent': colors.accent, '--on-accent': colors.onAccent, '--accent-text': colors.accentText,
+      '--accent-soft': colors.accentSoft, '--danger': colors.danger, '--tile': colors.garmentTile,
+    };
+  },
 });
 
-export function setTheme(change: Partial<ThemeChoice>): void {
-  choice = { ...choice, ...change };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(choice));
-  } catch {
-    // Lasts until the page is closed.
-  }
-  refresh();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-}
-
-export function useTheme(): ThemeChoice & { scheme: ColorScheme } {
-  const current = useSyncExternalStore(subscribe, () => choice);
-  const scheme = useSyncExternalStore(subscribe, () => schemeOf(choice));
-  return { ...current, scheme };
-}
+supabase.auth.onAuthStateChange((_event, session) => theme.setUser(session?.user.id ?? null));
