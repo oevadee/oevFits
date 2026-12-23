@@ -1,21 +1,43 @@
+import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Screen, SettingsCard, Text } from '@/components';
+import { Settings, SettingsCard, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
 import { RemindersSection } from '@/reminders/RemindersSection';
-import { SyncSection } from '@/sync/ui/SyncSection';
+import { UsernameSection } from '@/social/ui/UsernameSection';
+import { useSyncStatus } from '@/sync';
+import { useAccountSettings } from '@/sync/ui/accountSettings';
+import { needsSignIn } from '@/sync/ui/words';
 import { TasteSection } from '@/taste/TasteSection';
 import { spacing, useTheme } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
-export default function Settings() {
+export default function SettingsScreen() {
+  const status = useSyncStatus();
+  const account = useAccountSettings();
   return (
-    <Screen scroll style={styles.content}>
+    <Settings
+      profile={
+        status.configured && !needsSignIn(status) ? (
+          <SettingsCard title="Profile" icon="person">
+            <UsernameSection />
+          </SettingsCard>
+        ) : null
+      }
+      data={
+        <SettingsCard title="Your data" icon="externaldrive">
+          <BackupSection />
+          <DataCheck />
+        </SettingsCard>
+      }
+      account={account}
+      version={`oevFits ${Constants.expoConfig?.version ?? ''}`.trim()}
+    >
       <SettingsCard title="Today" icon="sun.max">
         <TodaySettings />
       </SettingsCard>
@@ -32,20 +54,10 @@ export default function Settings() {
         <TasteSection />
       </SettingsCard>
 
-      <SyncSection />
-
-      <SettingsCard title="Reminders" icon="bell">
+      <SettingsCard title="Reminders on this iPhone" icon="bell">
         <RemindersSection />
       </SettingsCard>
-
-      <SettingsCard title="Backup" icon="externaldrive">
-        <BackupSection />
-      </SettingsCard>
-
-      <SettingsCard title="Data check" icon="checkmark.seal">
-        <DataCheck />
-      </SettingsCard>
-    </Screen>
+    </Settings>
   );
 }
 
@@ -93,7 +105,6 @@ function Row({ label, value, alert = false }: { label: string; value: string; al
 }
 
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg },
   rows: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.md },
   rowLabel: { flex: 1 },

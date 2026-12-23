@@ -1,34 +1,29 @@
+import { AppIcon } from 'oev-design-system/app-icon';
 import {
   ThemeProvider as BaseThemeProvider,
   useTheme as useBaseTheme,
   type Theme as BaseTheme,
+  type ThemeProviderProps,
 } from 'oev-design-system/native';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 
-import { syncAppIcon } from './appIcon';
 import { paletteFor } from './colors';
 import { themeStorage } from './preference';
 import type { Colors } from './types';
 
 export type Theme = Omit<BaseTheme, 'colors'> & { colors: Colors };
 
-/** The design system's provider, with this app's storage and home screen icons. */
-export function ThemeProvider({ children }: { children: ReactNode }) {
+/**
+ * The design system's provider, with this app's home screen icons. The app itself passes the storage that also knows
+ * the theme of the account (src/sync/theme.ts); without one it stays on this phone.
+ */
+export function ThemeProvider({ children, storage = themeStorage }: ThemeProviderProps) {
   return (
-    <BaseThemeProvider storage={themeStorage}>
+    <BaseThemeProvider storage={storage}>
       <AppIcon />
       {children}
     </BaseThemeProvider>
   );
-}
-
-/** The home screen icon follows the colour theme. Also fixes an icon left behind by an older build. */
-function AppIcon() {
-  const { accentTheme } = useBaseTheme();
-  useEffect(() => {
-    void syncAppIcon(accentTheme);
-  }, [accentTheme]);
-  return null;
 }
 
 /** The design system's theme, with the colours for clothes added. */

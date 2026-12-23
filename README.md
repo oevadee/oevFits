@@ -62,7 +62,7 @@ A look you wore rests for 14 days when there is enough else to wear. Weather dat
 
 1. From 17:00 **Today** shows **Rate it**. Missed it? The next day asks about yesterday, or open the day in **History**.
 2. Give look, feel and comfort 1 to 5, and say whether you were too cold or too hot. You can change or remove a rating later.
-3. Turn on reminders in **Settings > Reminders**: one in the morning, and one in the evening on days you have not rated. Both are off at first, and nothing is sent over the internet.
+3. Turn on reminders in **Settings > Reminders on this iPhone**: one in the morning, and one in the evening on days you have not rated. Both are off at first, and nothing is sent over the internet.
 
 From your ratings the app learns which garments you like, which ones you like together, and how warmly you need to dress. It uses this for the next outfits it makes. Outfits already shown today stay.
 
@@ -71,11 +71,11 @@ From your ratings the app learns which garments you like, which ones you like to
 Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, the categories, the occasions switch, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name, a preset (Menswear, Womenswear or Everything), the categories, occasions, the weather, reminders and the first clothes. Every step can be skipped.
 
 1. The database is in [oevDB](https://github.com/oevadee/oevDB), which oevPets and oevBody use too. One account works in all of them. Follow its README to put it into a Supabase project. Every change to the database goes there: `supabase/` in this repository is only the history up to December 2026.
-   **Settings > Cloud sync > Delete account** uses its function `delete-account`. It deletes what oevFits has, and the login only when no other app uses it.
+   **Settings > Account > Delete account** uses its function `delete-account`. It deletes what oevFits has, and the login only when no other app uses it.
 2. Under **Authentication**, turn off new sign-ups. Then go to **Users > Add user**, enter your email and a password, and tick **Auto Confirm User**.
 3. Copy `.env.example` to `.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
 4. Rebuild with `pnpm ios:release`. Do this after every change to `.env.local`.
-5. In the app, go to **Settings > Cloud sync** and sign in.
+5. In the app, go to **Settings > Account** and sign in.
 6. For **Forgot password?** and sign-up emails, set your own sender under **Authentication > Emails > SMTP Settings**. The built-in one only writes to members of your Supabase team, twice an hour. Under **Authentication > URL Configuration**, make the address of the web app the **Site URL** and add it to **Redirect URLs**: the links in those emails open there. The app's copy of that address is `WEB_URL` in `src/sync/cloud.ts`.
 
 A free project pauses after about a week without use. Nothing is lost on the phone: resume the project at supabase.com, then tap **Sync now**.

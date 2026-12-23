@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActionSheetIOS, Pressable, StyleSheet, View } from 'react-native';
 
-import { AccentThemePicker, Button, Screen, Segmented, SettingsCard, Text } from '@/components';
+import { Button, Screen, SettingsCard, Text } from '@/components';
 import { useDisplayName } from '@/profile/name';
 import { useWornCount } from '@/ratings/storage';
 import { pickAndSetAvatar, removeAvatar, type AvatarResult, type AvatarSource } from '@/social/account/avatar';
@@ -11,36 +11,23 @@ import { useFriends } from '@/social/friends/store';
 import { PROBLEM_WORDS } from '@/social/problems';
 import { Avatar } from '@/social/ui/Avatar';
 import { UsernameForm } from '@/social/ui/UsernameForm';
-import { UsernameSection } from '@/social/ui/UsernameSection';
 import { useSyncStatus } from '@/sync';
 import { needsOwner, needsSignIn } from '@/sync/ui/words';
-import { minTouch, radius, spacing, useTheme, type ThemePreference } from '@/theme';
+import { minTouch, radius, spacing, useTheme } from '@/theme';
 import { useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
-const themeOptions: readonly { value: ThemePreference; label: string }[] = [
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-  { value: 'system', label: 'Match iPhone' },
-];
-
-/** The owner's profile: picture, username, a few numbers, the look of the app, and the way into Settings. */
+/** The owner's profile: picture, name, a few numbers, and the way into Settings. */
 export default function ProfileScreen() {
   const status = useSyncStatus();
   const signedIn = status.configured && !needsSignIn(status);
   return (
     <Screen scroll style={styles.content}>
       {signedIn ? (
-        <>
-          <Profile />
-          <SettingsCard title="Username" icon="at">
-            <UsernameSection />
-          </SettingsCard>
-        </>
+        <Profile />
       ) : status.configured ? (
         <SignedOut />
       ) : null}
-      <ThemeCard />
       <SettingsRow />
     </Screen>
   );
@@ -52,17 +39,6 @@ function SignedOut() {
     <SettingsCard title="Your profile" icon="person.crop.circle">
       <Text color="textMuted">Sign in to pick a username and a picture that friends see.</Text>
       <Button label="Sign in" variant="secondary" onPress={() => router.navigate('/sign-in')} />
-    </SettingsCard>
-  );
-}
-
-/** Dark, light or the iPhone's own, and the colour of the whole app. */
-function ThemeCard() {
-  const { preference, setPreference } = useTheme();
-  return (
-    <SettingsCard title="Theme" icon="paintpalette">
-      <Segmented label="Theme" options={themeOptions} value={preference} onChange={setPreference} />
-      <AccentThemePicker />
     </SettingsCard>
   );
 }
@@ -97,7 +73,7 @@ function Stats() {
   );
 }
 
-/** Settings holds everything else: theme, Today, categories, sync, backup. */
+/** Settings holds everything else: username, look, Today, categories, backup, account. */
 function SettingsRow() {
   const router = useRouter();
   const { colors } = useTheme();

@@ -1,6 +1,7 @@
+import { appIconFor } from 'oev-design-system/app-icon';
+
 import appJson from '../../app.json';
 
-import { appIconFor } from './appIcon';
 import { accentThemeIds, DEFAULT_ACCENT_THEME } from './colors';
 
 test('every theme but the default has an alternate icon in app.json, with all three variants', () => {

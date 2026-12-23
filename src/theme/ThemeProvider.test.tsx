@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 import * as icons from 'expo-alternate-app-icons';
-import { Appearance } from 'react-native';
+import { Appearance, AppState } from 'react-native';
 
 import { paletteFor } from './colors';
 import { ThemeProvider, useTheme } from './ThemeProvider';
@@ -80,6 +80,8 @@ test('falls back to Ultraviolet when the stored theme is unknown', async () => {
 });
 
 test('the home screen icon follows the colour theme', async () => {
+  // iOS changes it only while the app is open.
+  AppState.currentState = 'active';
   await icons.setAlternateAppIcon(null);
   jest.mocked(icons.setAlternateAppIcon).mockClear();
 
