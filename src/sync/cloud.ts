@@ -321,10 +321,22 @@ export function createCloud(url: string, key: string) {
         throw toError(status, error.code, error.message);
       }),
 
-    /** Deletes the account in the cloud, with every row and photo. The session ends with it. */
-    deleteAccount: (): Promise<void> =>
+    /** The other apps that this login is for, such as oevPets. */
+    otherApps(): Promise<string[]> {
+      return this.rpc<string[]>('my_other_apps');
+    },
+
+    /**
+     * Deletes every row and photo of oevFits. The login goes with it when no other app uses it, or when
+     * the person leaves everywhere, which empties the other apps too.
+     */
+    deleteAccount: (everywhere: boolean): Promise<void> =>
       authorized(async (token) => {
-        const response = await request(`${base}/functions/v1/delete-account`, { method: 'POST', headers: headers(token) })
+        const response = await request(`${base}/functions/v1/delete-account`, {
+          method: 'POST',
+          headers: { ...headers(token), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ app: 'fits', everywhere }),
+        })
           .catch(() => {
             throw new CloudError('network');
           });

@@ -414,17 +414,26 @@ export function avatarUrl(path: string): string | null {
   return `${url.replace(/\/+$/, '')}/storage/v1/object/public/${AVATARS}/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
+/** The other apps that this login is for. Null when the cloud did not say. */
+export async function otherApps(): Promise<string[] | null> {
+  try {
+    return cloud ? await cloud.otherApps() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Deletes the account in the cloud, then everything of it on this phone, and signs out. Nothing on the
- * phone changes when the cloud could not be reached.
+ * Deletes what oevFits has in the cloud, then everything of it on this phone, and signs out. Nothing on the
+ * phone changes when the cloud could not be reached. `everywhere` empties the other apps of this login too.
  */
-export async function deleteAccount(): Promise<DeleteResult> {
+export async function deleteAccount(everywhere = false): Promise<DeleteResult> {
   const activeCloud = cloud;
   if (!activeCloud) return 'unavailable';
   return paused(async (): Promise<DeleteResult> => {
     if (await isOffline()) return 'offline';
     try {
-      await activeCloud.deleteAccount();
+      await activeCloud.deleteAccount(everywhere);
     } catch (error) {
       if (!(error instanceof CloudError)) console.warn('Could not delete the account', error);
       return (await isOffline()) ? 'offline' : 'unavailable';

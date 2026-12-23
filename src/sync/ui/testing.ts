@@ -41,7 +41,9 @@ export const sync = {
   signUp: jest.fn(async (email: string): Promise<SignUpResult> => (email === OWNER.email ? 'exists' : 'confirm')),
   resetPassword: jest.fn(async (_email: string): Promise<ResetResult> => 'sent'),
   signOut: jest.fn(async () => setSync({ ...SIGNED_OUT, checked: status.checked })),
-  deleteAccount: jest.fn(async (): Promise<'ok' | 'offline' | 'unavailable'> => {
+  /** Only oevFits, until a test says otherwise. */
+  otherApps: jest.fn(async (): Promise<string[] | null> => []),
+  deleteAccount: jest.fn(async (_everywhere: boolean): Promise<'ok' | 'offline' | 'unavailable'> => {
     setSync({ ...SIGNED_OUT, checked: status.checked });
     return 'ok';
   }),

@@ -102,4 +102,29 @@ test('deletes the account only after asking, and says when it could not', async 
   expect(sync.deleteAccount).toHaveBeenCalledTimes(2);
   // Signed out now: the welcome screen takes over from here.
   expect(button('Sign in')).toBeTruthy();
+  expect(sync.deleteAccount).toHaveBeenLastCalledWith(false);
+});
+
+test('a login that other apps use can stay for them, or go everywhere', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const user = await open(signedIn);
+  sync.otherApps.mockResolvedValueOnce(['oevBody', 'oevPets']);
+  await user.press(button('Delete account')!);
+  const [, message, choices] = alert.mock.lastCall!;
+  expect(message).toMatch(/for oevBody and oevPets too/);
+  sync.deleteAccount.mockResolvedValue('offline');
+  await act(async () => choices!.find(({ text }) => text === 'Delete only oevFits')!.onPress!());
+  expect(sync.deleteAccount).toHaveBeenLastCalledWith(false);
+  await act(async () => choices!.find(({ text }) => text === 'Delete oevBody and oevPets too')!.onPress!());
+  expect(sync.deleteAccount).toHaveBeenLastCalledWith(true);
+});
+
+test('without an answer about other apps, it deletes only oevFits', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const user = await open(signedIn);
+  sync.otherApps.mockResolvedValueOnce(null);
+  await user.press(button('Delete account')!);
+  const [, , choices] = alert.mock.lastCall!;
+  await act(async () => choices!.find(({ style }) => style === 'destructive')!.onPress!());
+  expect(sync.deleteAccount).toHaveBeenLastCalledWith(false);
 });

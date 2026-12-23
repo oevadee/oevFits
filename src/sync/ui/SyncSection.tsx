@@ -5,7 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Button, SettingsCard, Text } from '@/components';
 import { spacing } from '@/theme';
 
-import { deleteAccount, signOut, syncNow, useSyncStatus, type DeleteResult } from '..';
+import { deleteAccount, otherApps, signOut, syncNow, useSyncStatus, type DeleteResult } from '..';
 import { describeStatus, needsSignIn, PROBLEMS, timeAgo } from './words';
 
 /** The cloud part of Settings. Nothing at all in a build without cloud settings. */
@@ -43,23 +43,35 @@ function SignedIn() {
   const [notDeleted, setNotDeleted] = useState<Exclude<DeleteResult, 'ok'> | null>(null);
   const words = describeStatus(status);
 
-  const remove = async () => {
+  const remove = async (everywhere: boolean) => {
     setDeleting(true);
     setNotDeleted(null);
-    const result = await deleteAccount().catch(() => 'unavailable' as const);
+    const result = await deleteAccount(everywhere).catch(() => 'unavailable' as const);
     setDeleting(false);
     // After it worked, the welcome screen takes over.
     if (result !== 'ok') setNotDeleted(result);
   };
-  const confirmRemove = () =>
-    Alert.alert(
-      'Delete your account?',
-      'Your clothes, photos, outfits and ratings are deleted for good, in the cloud and on this phone. Export a backup first if you may want them back.',
-      [
+  const confirmRemove = async () => {
+    setDeleting(true);
+    const others = await otherApps();
+    setDeleting(false);
+    const what =
+      'Your clothes, photos, outfits and ratings are deleted for good, in the cloud and on this phone. Export a backup first if you may want them back.';
+    if (!others?.length) {
+      // Without an answer nothing is lost elsewhere: the cloud keeps a login that another app uses.
+      Alert.alert('Delete your account?', what, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete account', style: 'destructive', onPress: () => void remove() },
-      ],
-    );
+        { text: 'Delete account', style: 'destructive', onPress: () => void remove(false) },
+      ]);
+      return;
+    }
+    const names = others.join(' and ');
+    Alert.alert('Delete your account?', `${what}\n\nYou use this login for ${names} too. Keep it there, or delete everything?`, [
+      { text: 'Delete only oevFits', style: 'destructive', onPress: () => void remove(false) },
+      { text: `Delete ${names} too`, style: 'destructive', onPress: () => void remove(true) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  };
 
   const leave = async () => {
     setLeaving(true);
@@ -119,7 +131,7 @@ function SignedIn() {
             : 'The cloud did not answer. Your account was not deleted. Try again later.'}
         </Text>
       ) : null}
-      <Button label="Delete account" variant="danger" loading={deleting} disabled={leaving} onPress={confirmRemove} />
+      <Button label="Delete account" variant="danger" loading={deleting} disabled={leaving} onPress={() => void confirmRemove()} />
     </>
   );
 }
