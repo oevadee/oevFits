@@ -1,4 +1,5 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
 
@@ -55,6 +56,8 @@ async function open(shown: Partial<BackupPreview> | Error = {}) {
 
 beforeEach(() => {
   jest.resetAllMocks();
+  // The app icon in ThemeProvider listens to it.
+  jest.mocked(AppState.addEventListener).mockReturnValue({ remove: () => {} } as never);
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///cache/b.zip' }] });
   mockRestore.mockResolvedValue(result);

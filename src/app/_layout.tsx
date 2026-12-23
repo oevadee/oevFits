@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useHeaderOptions } from '@/navigation/headerOptions';
 import { useReminders } from '@/reminders/useReminders';
 import { startSync } from '@/sync';
+import { themeSync, useThemeSync } from '@/sync/theme';
 import { ThemeProvider, useTheme } from '@/theme';
 import { clearCaptureCache } from '@/wardrobe/photo/cache';
 import { sweepOrphans } from '@/wardrobe/storage';
@@ -27,7 +28,7 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
-      <ThemeProvider>
+      <ThemeProvider storage={themeSync}>
         <Navigation />
       </ThemeProvider>
     </GestureHandlerRootView>
@@ -38,6 +39,7 @@ function Navigation() {
   const { colors, scheme } = useTheme();
   const headerOptions = useHeaderOptions();
   useReminders();
+  useThemeSync();
 
   const navigationTheme = useMemo(() => {
     const base = scheme === 'dark' ? DarkTheme : DefaultTheme;

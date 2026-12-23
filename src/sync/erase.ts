@@ -11,8 +11,8 @@ const TABLES = ['ratings', 'wears', 'outfit_items', 'outfits', 'garment_photos',
 
 /**
  * Takes everything of the account off this phone: clothes, photos, outfits, ratings, what sync knew,
- * and the settings that belong to the account. What belongs to the phone stays: the theme, the place
- * for the weather, reminders.
+ * and the settings that belong to the account. What belongs to the phone stays: its copy of the
+ * theme, the place for the weather, reminders.
  */
 export async function erasePhone(db: Db): Promise<void> {
   await db.transaction(async (tx) => {

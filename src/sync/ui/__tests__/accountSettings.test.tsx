@@ -1,10 +1,11 @@
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { Settings } from '@/components';
 import { ThemeProvider } from '@/theme';
 
 import type { SyncProblem } from '../../types';
-import { SyncSection } from '../SyncSection';
+import { useAccountSettings } from '../accountSettings';
 import { OWNER, resetSync, setSync, sync } from '../testing';
 
 const mockNavigate = jest.fn();
@@ -17,16 +18,17 @@ jest.mock('expo-sqlite/kv-store', () => ({
 jest.mock('expo-system-ui', () => ({ setBackgroundColorAsync: async () => {} }));
 
 const signedIn = { email: OWNER.email, lastSyncedAt: Date.now() - 5 * 60_000 };
+const Section = () => <Settings account={useAccountSettings()} />;
 async function open(patch: Parameters<typeof resetSync>[0] = {}) {
   resetSync(patch);
-  await render(<SyncSection />, { wrapper: ThemeProvider });
+  await render(<Section />, { wrapper: ThemeProvider });
   return userEvent.setup();
 }
 const button = (name: string) => screen.queryByRole('button', { name });
 
 test('is not there in a build without cloud settings', async () => {
   await open({ configured: false });
-  expect(screen.toJSON()).toBeNull();
+  expect(screen.queryByText('Account')).toBeNull();
 });
 
 test('signed out: says what it does and opens the sign-in', async () => {
@@ -98,7 +100,8 @@ test('deletes the account only after asking, and says when it could not', async 
   expect(sync.deleteAccount).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('alert')).toHaveTextContent(/Your account was not deleted/);
 
-  await act(async () => choices?.find(({ style }) => style === 'destructive')?.onPress?.());
+  await user.press(button('Delete account')!);
+  await act(async () => alert.mock.lastCall![2]!.find(({ style }) => style === 'destructive')!.onPress!());
   expect(sync.deleteAccount).toHaveBeenCalledTimes(2);
   // Signed out now: the welcome screen takes over from here.
   expect(button('Sign in')).toBeTruthy();
@@ -108,15 +111,17 @@ test('deletes the account only after asking, and says when it could not', async 
 test('a login that other apps use can stay for them, or go everywhere', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   const user = await open(signedIn);
-  sync.otherApps.mockResolvedValueOnce(['oevBody', 'oevPets']);
+  sync.otherApps.mockResolvedValue(['oevBody', 'oevPets']);
   await user.press(button('Delete account')!);
   const [, message, choices] = alert.mock.lastCall!;
   expect(message).toMatch(/for oevBody and oevPets too/);
   sync.deleteAccount.mockResolvedValue('offline');
   await act(async () => choices!.find(({ text }) => text === 'Delete only oevFits')!.onPress!());
   expect(sync.deleteAccount).toHaveBeenLastCalledWith(false);
-  await act(async () => choices!.find(({ text }) => text === 'Delete oevBody and oevPets too')!.onPress!());
+  await user.press(button('Delete account')!);
+  await act(async () => alert.mock.lastCall![2]!.find(({ text }) => text === 'Delete oevBody and oevPets too')!.onPress!());
   expect(sync.deleteAccount).toHaveBeenLastCalledWith(true);
+  sync.otherApps.mockResolvedValue([]);
 });
 
 test('without an answer about other apps, it deletes only oevFits', async () => {
