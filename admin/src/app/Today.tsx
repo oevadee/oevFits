@@ -1,3 +1,4 @@
+import { Button, Card, Chip, EmptyState, IconButton, Loading } from 'oev-design-system/web';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { SuggestProblem } from '@/outfits/types';
@@ -8,13 +9,15 @@ import { dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { fetchFeed, nameOf, type Post } from '../cloud/social';
 import { chooseOutfit, rejectOutfit, undoChoice } from '../cloud/wear';
 import { useCloset } from '../closet';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { Avatar } from '../ui/Avatar';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
-import { Loading } from '../ui/Loading';
+import { ClosetLoading } from '../ui/ClosetLoading';
+import { Problem } from '../ui/Problem';
 import { ShareWithFriends } from '../social/ShareWithFriends';
 import { usePlan } from '../plan/usePlan';
+import { useLoad } from '../useLoad';
 import { useWeather } from '../weather/useWeather';
 import { WeatherCard } from '../weather/WeatherCard';
 import { dayOf, longDate, sortItems, stars } from './days';
@@ -38,6 +41,9 @@ function problemText(problem: SuggestProblem, shown: number): string {
 
 const WEEKDAY = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 
+/** The newest fit checks of friends. */
+const fetchShared = async (): Promise<Post[]> => (await fetchFeed()).filter((post) => !post.mine).slice(0, 4);
+
 export function Today() {
   const { closet, reload } = useCloset();
   const weather = useWeather();
@@ -46,10 +52,7 @@ export function Today() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [rating, setRating] = useState(false);
-  const [shared, setShared] = useState<Post[] | undefined>(undefined);
-  useEffect(() => {
-    fetchFeed().then((posts) => setShared(posts.filter((post) => !post.mine).slice(0, 4)), () => setShared([]));
-  }, []);
+  const feed = useLoad(fetchShared);
 
   const today = isoDay(new Date());
   const yesterday = isoDay(new Date(Date.now() - 86_400_000));
@@ -101,11 +104,12 @@ export function Today() {
   }), [act, current, count]);
   const step = useCallback((by: number) => count > 1 && setIndex((value) => (Math.min(value, count - 1) + by + count) % count), [count]);
 
-  // ← previous, → next, Space wear this, X not for me. Not while typing.
+  // ← previous, → next, Space wear this, X not for me. Not while typing or while a dialog asks something.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (document.querySelector('dialog[open]')) return;
       if (event.key === 'ArrowRight') step(1);
       else if (event.key === 'ArrowLeft') step(-1);
       else if (event.key === 'x' || event.key === 'X') void reject();
@@ -118,10 +122,32 @@ export function Today() {
     return () => window.removeEventListener('keydown', onKey);
   }, [step, reject, wear]);
 
-  if (!closet) return <Loading />;
+  if (!closet) return <ClosetLoading />;
   const before = dayOf(closet, yesterday);
   const pieces = current ? sortItems(current.items).map((item) => closet.garments.get(item.garmentId)) : undefined;
   const isChosen = current?.outcome === 'chosen';
+  const shared = feed.data;
+
+  const noOutfit = () => {
+    if (chosen) return <EmptyState title="Nothing else for today" />;
+    if (planning.busy || (weather.weather && !planning.plan && !planning.failed)) return <Loading label="Making today’s outfits…" />;
+    if (!weather.weather) return <EmptyState title="What’s the weather?" body="Pick where you are in the Weather card, so outfits suit the day." />;
+    // Before the plan, which may be an older one.
+    if (planning.failed) {
+      return <EmptyState title="Your outfits could not be made" body="Check your connection and try again." action={{ label: 'Try again', onPress: planning.showOthers }} />;
+    }
+    const problem = planning.plan?.problem;
+    if (problem?.kind !== 'missing') {
+      return <EmptyState title="Nothing new for today" body={problem ? problemText(problem, 0) : 'You have seen every combination that fits the weather.'} />;
+    }
+    const needs = listOf(problem.needs.map((need) => NEED_WORDS[need] ?? need));
+    return planning.occasionsOn && planning.occasion ? (
+      <EmptyState title="Almost an outfit" body={`You need ${needs} tagged ${OCCASION_LABELS[planning.occasion]}. Tag pieces in your wardrobe, or see all your clothes.`}
+        action={{ label: 'Show all clothes', onPress: () => planning.setOccasion(null) }} />
+    ) : (
+      <EmptyState title="Almost an outfit" body={`Add ${needs} that you can wear today.`} action={{ label: 'Add a piece', onPress: () => navigate('/wardrobe/add') }} />
+    );
+  };
 
   return (
     <div className="page">
@@ -139,10 +165,8 @@ export function Today() {
               {planning.occasionsOn && (
                 <div className="chips" role="group" aria-label="Occasion">
                   {[null, ...OCCASIONS].map((value) => (
-                    <button key={value ?? 'all'} className={planning.occasion === value ? 'chip active' : 'chip'}
-                      aria-pressed={planning.occasion === value} onClick={() => planning.setOccasion(value)}>
-                      {value ? OCCASION_LABELS[value] : 'All'}
-                    </button>
+                    <Chip key={value ?? 'all'} label={value ? OCCASION_LABELS[value] : 'All'} selected={planning.occasion === value}
+                      onPress={() => planning.setOccasion(value)} />
                   ))}
                 </div>
               )}
@@ -152,7 +176,7 @@ export function Today() {
                   {planning.locks.map((lock) => {
                     const garment = closet.garments.get(lock.id);
                     return (
-                      <button key={lock.id} className="chip active" onClick={() => planning.unlock(lock.id)} disabled={planning.busy}
+                      <button key={lock.id} type="button" className="oev-chip oev-selected" onClick={() => planning.unlock(lock.id)} disabled={planning.busy}
                         aria-label={`Unlock ${garment ? displayName(garment) : 'piece'}`}>
                         {garment ? displayName(garment) : 'A piece'} <Icon name="close" size={12} />
                       </button>
@@ -162,7 +186,7 @@ export function Today() {
               )}
             </div>
           )}
-          <div className="card hero">
+          <Card className="hero">
             {current && pieces ? (
               <>
                 <div className="hero-pieces">
@@ -172,12 +196,10 @@ export function Today() {
                       <div key={garment?.id ?? i} className="piece-wrap">
                         <GarmentImage garment={garment} large />
                         {garment && !isChosen && (
-                          <button className={isLocked ? 'lock-toggle on' : 'lock-toggle'} aria-pressed={isLocked}
-                            aria-label={isLocked ? `Unlock ${displayName(garment)}` : `Lock in ${displayName(garment)}`}
+                          <IconButton className={isLocked ? 'lock-toggle on' : 'lock-toggle'} size={32} icon={<Icon name="lock" size={16} />}
+                            label={isLocked ? `Unlock ${displayName(garment)}` : `Lock in ${displayName(garment)}`}
                             title={isLocked ? 'Unlock' : 'Lock in: every outfit wears this'} disabled={planning.busy}
-                            onClick={() => (isLocked ? planning.unlock(garment.id) : planning.lock(garment))}>
-                            <Icon name="lock" size={16} />
-                          </button>
+                            onPress={() => (isLocked ? planning.unlock(garment.id) : planning.lock(garment))} />
                         )}
                       </div>
                     );
@@ -187,88 +209,46 @@ export function Today() {
                 {planning.plan?.why[current.id] && <p className="small">{planning.plan.why[current.id]}</p>}
                 {count > 1 && <p className="outfit-count" aria-live="polite">Outfit {Math.min(index, count - 1) + 1} of {count}</p>}
                 <div className="actions">
-                  <button className="round big-round" aria-label="Previous outfit" title="Previous outfit (←)" onClick={() => step(-1)} disabled={count < 2}>
-                    <Icon name="left" size={22} />
-                  </button>
+                  <IconButton size={56} label="Previous outfit" title="Previous outfit (←)" icon={<Icon name="left" size={22} />} onPress={() => step(-1)} disabled={count < 2} />
                   {isChosen ? (
-                    <button className="button big-button wearing" onClick={() => void act(() => undoChoice(today))} disabled={busy}>
-                      <Icon name="check" size={20} />Wearing this · Undo
-                    </button>
+                    <Button variant="soft" large className="grow" icon={<Icon name="check" size={20} />} label="Wearing this · Undo" loading={busy} onPress={() => void act(() => undoChoice(today))} />
                   ) : (
-                    <button className="button big-button" onClick={() => void wear()} disabled={busy}>
-                      <Icon name="check" size={20} />{busy ? 'Saving…' : chosen ? 'Wear this instead' : 'Wear this'}
-                    </button>
+                    <Button large className="grow" icon={<Icon name="check" size={20} />} label={chosen ? 'Wear this instead' : 'Wear this'} loading={busy} onPress={() => void wear()} />
                   )}
-                  <button className="round big-round" aria-label="Next outfit" title="Next outfit (→)" onClick={() => step(1)} disabled={count < 2}>
-                    <Icon name="right" size={22} />
-                  </button>
+                  <IconButton size={56} label="Next outfit" title="Next outfit (→)" icon={<Icon name="right" size={22} />} onPress={() => step(1)} disabled={count < 2} />
                 </div>
                 {isChosen && <ShareWithFriends date={today} weather={weather.weather} />}
                 <p className="keys small muted"><span><kbd>←</kbd> previous</span><span><kbd>Space</kbd> wear this</span><span><kbd>→</kbd> next</span><span><kbd>X</kbd> not for me</span></p>
-                {failed && <p className="error small">That didn't save. Check your connection and try again.</p>}
+                {failed && <Problem text="That was not saved. Check your connection and try again." />}
                 {!chosen && (
                   <div className="actions-row">
                     {!isChosen && (
-                      <button className="button ghost small-button" onClick={() => void reject()} disabled={busy} title="Not for me (X)">
-                        <Icon name="close" size={14} />Not for me
-                      </button>
+                      <Button variant="secondary" small icon={<Icon name="close" size={14} />} label="Not for me" title="Not for me (X)" disabled={busy} onPress={() => void reject()} />
                     )}
-                    <button className="button ghost small-button" onClick={planning.showOthers} disabled={busy || planning.busy || !weather.weather}>
-                      {planning.busy ? 'Making outfits…' : 'Show others'}
-                    </button>
+                    <Button variant="secondary" small label="Show others" loading={planning.busy} disabled={busy || !weather.weather} onPress={planning.showOthers} />
                     {planning.outdated && (
                       <>
                         <span className="small muted">The weather changed since these were made.</span>
-                        <button className="link small" onClick={planning.startAgain} disabled={planning.busy}>New outfits</button>
+                        <Button variant="quiet" small label="New outfits" disabled={planning.busy} onPress={planning.startAgain} />
                       </>
                     )}
                   </div>
                 )}
-                {planning.failed && <p className="error small">Couldn't make new outfits. Check your connection and try again.</p>}
+                {planning.failed && <Problem text="New outfits could not be made. Check your connection and try again." />}
                 {planning.plan?.problem && !chosen && <p className="small muted">{problemText(planning.plan.problem, count)}</p>}
                 <p className="small muted">Your phone picks it up the next time it syncs.</p>
               </>
-            ) : (
-              <div className="empty">
-                {chosen ? (
-                  <h2>Nothing else for today</h2>
-                ) : planning.busy || (weather.weather && !planning.plan && !planning.failed) ? (
-                  <><h2>Making today's outfits…</h2><p className="muted">Picking from your wardrobe for today's weather.</p></>
-                ) : !weather.weather ? (
-                  <><h2>What's the weather?</h2><p className="muted">Pick where you are in the Weather card, so outfits suit the day.</p></>
-                ) : planning.plan?.problem?.kind === 'missing' ? (
-                  <>
-                    <h2>Almost an outfit</h2>
-                    {planning.occasionsOn && planning.occasion ? (
-                      <>
-                        <p className="muted">You need {listOf(planning.plan.problem.needs.map((need) => NEED_WORDS[need] ?? need))} tagged {OCCASION_LABELS[planning.occasion]}. Tag pieces on your phone, or use All.</p>
-                        <button className="button" onClick={() => planning.setOccasion(null)}>Use All</button>
-                      </>
-                    ) : (
-                      <>
-                        <p className="muted">Add {listOf(planning.plan.problem.needs.map((need) => NEED_WORDS[need] ?? need))} that you can wear today.</p>
-                        <Link href="/wardrobe/add" className="button">Add a piece</Link>
-                      </>
-                    )}
-                  </>
-                ) : planning.failed ? (
-                  <><h2>Couldn't make outfits</h2><p className="muted">Check your connection and try again.</p>
-                    <button className="button" onClick={planning.showOthers}>Try again</button></>
-                ) : (
-                  <><h2>Nothing new for today</h2><p className="muted">{planning.plan?.problem ? problemText(planning.plan.problem, 0) : 'You have seen every combination that fits the weather.'}</p></>
-                )}
-              </div>
-            )}
-          </div>
+            ) : noOutfit()}
+          </Card>
           {count > 1 && (
             <div className="stack-s">
-              <h2 className="title-s">All of today's fits</h2>
+              <h2>All of today's fits</h2>
               <div className="next-fits">
                 {suggestions.map((outfit, i) => (
-                  <button key={outfit.id} className={`card next-fit${current?.id === outfit.id ? ' selected' : ''}`} onClick={() => setIndex(i)}
+                  <button key={outfit.id} type="button" className={`oev-card next-fit${current?.id === outfit.id ? ' selected' : ''}`} onClick={() => setIndex(i)}
                     aria-label={`Fit ${i + 1}${outfit.outcome === 'chosen' ? ', wearing' : ''}`} aria-pressed={current?.id === outfit.id}>
                     {sortItems(outfit.items).slice(0, 4).map((item) => <GarmentImage key={item.garmentId} garment={closet.garments.get(item.garmentId)} />)}
-                    {outfit.outcome === 'chosen' && <span className="badge corner">Wearing</span>}
+                    {outfit.outcome === 'chosen' && <Chip className="corner" label="Wearing" selected />}
                   </button>
                 ))}
               </div>
@@ -279,8 +259,7 @@ export function Today() {
         <aside className="side">
           <WeatherCard state={weather} />
 
-          <section className="card stack-s">
-            <h2 className="title-s">Yesterday</h2>
+          <Card title="Yesterday">
             {before ? (
               <>
                 <div className="outfit-strip">{before.garments.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} />)}</div>
@@ -289,15 +268,14 @@ export function Today() {
                 ) : (
                   <div className="actions-row">
                     <span className="small muted">{before.rating ? `Rated ${stars(scoreOf(before.rating))}` : 'Not rated yet.'}</span>
-                    <button className="link small" onClick={() => setRating(true)}>{before.rating ? 'Change' : 'Rate it'}</button>
+                    <Button variant="quiet" small label={before.rating ? 'Change' : 'Rate it'} aria-label={before.rating ? 'Change yesterday’s rating' : 'Rate yesterday'} onPress={() => setRating(true)} />
                   </div>
                 )}
               </>
             ) : <p className="small muted">No outfit logged.</p>}
-          </section>
+          </Card>
 
-          <section className="card stack-s">
-            <h2 className="title-s">This week</h2>
+          <Card title="This week">
             <div className="week">
               {week.map((day) => (
                 <div key={day.date} className="week-day">
@@ -306,14 +284,10 @@ export function Today() {
                 </div>
               ))}
             </div>
-          </section>
+          </Card>
 
-          <section className="card stack-s">
-            <div className="card-head">
-              <h2 className="title-s">Shared by friends</h2>
-              <Link href="/friends" className="link small">See all</Link>
-            </div>
-            {shared === undefined && <p className="small muted">Loading…</p>}
+          <Card title="Shared by friends" action={<Link href="/friends" className="link small">See all</Link>}>
+            {feed.error ? <Problem text="Your friends’ fits could not be loaded." onRetry={feed.reload} /> : !shared && <Loading />}
             {shared?.length === 0 && <p className="small muted">No fit checks from friends yet.</p>}
             {shared?.map((post) => (
               <Link key={post.id} href={`/friends/${post.id}`} className="person">
@@ -322,7 +296,7 @@ export function Today() {
                 <span className="small muted">{post.date === today ? 'Today' : longDate(post.date)}</span>
               </Link>
             ))}
-          </section>
+          </Card>
         </aside>
       </div>
     </div>

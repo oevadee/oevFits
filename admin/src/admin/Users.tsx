@@ -1,7 +1,9 @@
+import { Card, EmptyState, Loading, TextField } from 'oev-design-system/web';
 import { useMemo, useState } from 'react';
 
 import { fetchUsers, type User } from './api';
 import { ago, formatDate } from '../format';
+import { Failed } from '../ui/Problem';
 import { useLoad } from '../useLoad';
 
 type Sort = 'joined' | 'active' | 'garments';
@@ -23,21 +25,25 @@ export function Users() {
       .sort(SORTS[sort]);
   }, [users, query, sort]);
 
-  if (error) return <p className="error">Couldn't load the users. <button className="link" onClick={reload}>Retry</button></p>;
-  if (!users) return <p className="muted">Loading…</p>;
+  if (error) return <Failed title="The users could not be loaded" onRetry={reload} />;
+  if (!users) return <Loading />;
 
   return (
     <div className="stack">
       <div className="toolbar">
-        <input className="search" placeholder="Search by name, username or email" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        <TextField className="search" type="search" aria-label="Search users" placeholder="Search by name, username or email" value={query} onChangeText={setQuery} />
+        <select className="oev-input sort" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="joined">Newest first</option>
           <option value="active">Recently active</option>
           <option value="garments">Most garments</option>
         </select>
         <span className="muted">{shown.length} of {users.length}</span>
       </div>
-      <div className="card flush scroll-x">
+      {shown.length === 0 ? (
+        <Card>
+          <EmptyState title="Nobody matches" body="No name, username or email has that in it." action={query ? { label: 'Clear the search', onPress: () => setQuery('') } : undefined} />
+        </Card>
+      ) : <Card className="flush scroll-x">
         <table className="table">
           <thead>
             <tr>
@@ -63,7 +69,7 @@ export function Users() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>}
     </div>
   );
 }

@@ -1,9 +1,12 @@
+import { Button, Chip } from 'oev-design-system/web';
 import { useState } from 'react';
 
 import type { RatingInput, Score, WarmthFelt } from '@/ratings/types';
 import { SCALES, SCORES, WARMTH } from '@/ratings/ui/words';
 
 import { deleteRating, NOTE_MAX, saveRating } from '../cloud/rate';
+import { Confirm } from '../ui/Confirm';
+import { Problem } from '../ui/Problem';
 import type { Day } from './days';
 
 type Draft = { look?: Score; feel?: Score; comfort?: Score; warmth?: WarmthFelt; note: string };
@@ -53,20 +56,20 @@ export function RateForm({ day, onDone }: { day: Day; onDone: (changed: boolean)
         <legend className="label">Warmth</legend>
         <div className="chips">
           {WARMTH.map((option) => (
-            <button key={option.value} type="button" className={draft.warmth === option.value ? 'chip active' : 'chip'}
-              aria-pressed={draft.warmth === option.value} onClick={() => setDraft({ ...draft, warmth: option.value })}>{option.label}</button>
+            <Chip key={option.value} label={option.label} selected={draft.warmth === option.value} disabled={busy}
+              onPress={() => setDraft({ ...draft, warmth: option.value })} />
           ))}
         </div>
       </fieldset>
-      <textarea value={draft.note} maxLength={NOTE_MAX} placeholder="Note, optional" aria-label="Note, optional" disabled={busy}
+      <textarea className="oev-input area" value={draft.note} maxLength={NOTE_MAX} placeholder="Note, optional" aria-label="Note, optional" disabled={busy}
         onChange={(event) => setDraft({ ...draft, note: event.target.value })} rows={2} />
-      {problem && <p className="small error">{problem}</p>}
+      {problem && <Problem text={problem} />}
       <div className="actions-row">
-        <button className="button small-button" type="submit" disabled={!complete || busy}>{busy ? 'Saving…' : 'Save rating'}</button>
-        <button className="link small" type="button" onClick={() => onDone(false)} disabled={busy}>Cancel</button>
+        <Button small type="submit" label="Save rating" loading={busy} disabled={!complete} />
+        <Button variant="quiet" small label="Cancel" disabled={busy} onPress={() => onDone(false)} />
         {saved && (
-          <button className="link small danger" type="button" disabled={busy}
-            onClick={() => void run(() => deleteRating(day.wearId), 'Your rating was not removed. Try again.')}>Remove rating</button>
+          <Confirm label="Remove rating" title="Remove this rating?" message="The outfit stays in your history. Its note goes too." yes="Remove rating" disabled={busy}
+            onConfirm={() => void run(() => deleteRating(day.wearId), 'Your rating was not removed. Try again.')} />
         )}
       </div>
     </form>

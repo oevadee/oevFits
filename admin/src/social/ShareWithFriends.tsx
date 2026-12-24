@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Button } from 'oev-design-system/web';
+import { useEffect, useState } from 'react';
 
 import type { DayWeather } from '@/weather/types';
 
@@ -6,7 +7,9 @@ import { fetchSharedDay, type SharedDay } from '../cloud/social';
 import { useCloset } from '../closet';
 import { Link } from '../router';
 import { Confirm } from '../ui/Confirm';
+import { FileButton } from '../ui/FileButton';
 import { Icon } from '../ui/icons';
+import { Problem } from '../ui/Problem';
 import { shareDay, shareWords, unshareDay } from './share';
 
 /**
@@ -19,7 +22,6 @@ export function ShareWithFriends({ date, weather = null }: { date: string; weath
   const [shared, setShared] = useState<SharedDay | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const wear = closet?.wears.get(date);
 
   useEffect(() => {
@@ -58,24 +60,15 @@ export function ShareWithFriends({ date, weather = null }: { date: string; weath
     <div className="share-box">
       {shared ? (
         <div className="actions-row small">
-          <Link href={`/friends/${shared.postId}`} className="link">{busy ? 'Saving…' : 'Shared with friends'}</Link>
-          <button type="button" className="link" disabled={busy} onClick={() => picker.current?.click()}>
-            {shared.photoPath ? 'Change photo' : 'Add a photo'}
-          </button>
-          {shared.photoPath && <button type="button" className="link" disabled={busy} onClick={() => void share(null)}>Remove photo</button>}
-          <Confirm label="Unshare" question="Friends stop seeing it, with its hearts and comments." yes="Unshare" disabled={busy} onConfirm={() => void unshare()} />
+          <Link href={`/friends/${shared.postId}`} className="link">Shared with friends</Link>
+          <FileButton variant="quiet" small label={shared.photoPath ? 'Change photo' : 'Add a photo'} loading={busy} onFile={(file) => void share(file)} />
+          {shared.photoPath && <Button variant="quiet" small label="Remove photo" disabled={busy} onPress={() => void share(null)} />}
+          <Confirm label="Unshare" title="Take this fit back?" message="Friends stop seeing it, with its hearts and comments." yes="Unshare" disabled={busy} onConfirm={() => void unshare()} />
         </div>
       ) : (
-        <button type="button" className="button ghost with-icon" disabled={busy || shared === undefined} onClick={() => void share()}>
-          <Icon name="friends" size={18} />{busy ? 'Sharing…' : 'Share with friends'}
-        </button>
+        <Button variant="secondary" icon={<Icon name="friends" size={18} />} label="Share with friends" loading={busy} disabled={shared === undefined} onPress={() => void share()} />
       )}
-      <input ref={picker} type="file" accept="image/*" hidden aria-label="Photo of the outfit" onChange={(event) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (file) void share(file);
-      }} />
-      {problem && <p className="error small" role="alert">{problem}</p>}
+      {problem && <Problem text={problem} />}
     </div>
   );
 }

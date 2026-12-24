@@ -1,3 +1,4 @@
+import { Button, Card, TextField } from 'oev-design-system/web';
 import { type FormEvent, useState } from 'react';
 
 import { cleanUsername, USERNAME_MAX, usernameProblem } from '@/social/username';
@@ -30,20 +31,13 @@ export function ChooseUsername({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="center">
-      <form className="card narrow" onSubmit={submit}>
+      <Card className="narrow"><form className="form" onSubmit={submit}>
         <h1>Pick a username</h1>
         <p className="muted">Friends find you by it. You can change it later in your profile.</p>
-        <label>
-          Username
-          <input
-            value={typed} onChange={(event) => setTyped(event.target.value)} maxLength={USERNAME_MAX + 1}
-            autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="e.g. adi.fits" required autoFocus
-          />
-        </label>
-        {error && <p className="error">{error}</p>}
-        <button className="button" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Continue'}</button>
-        <button className="link" type="button" onClick={signOut}>Sign out</button>
-      </form>
+        <TextField label="Username" value={typed} onChangeText={setTyped} maxLength={USERNAME_MAX + 1} placeholder="adi.fits" error={error} required autoFocus />
+        <Button type="submit" label="Save username" loading={busy} />
+        <Button variant="quiet" label="Sign out" onPress={signOut} />
+      </form></Card>
     </div>
   );
 }

@@ -1,14 +1,16 @@
+import { Button, Card, EmptyState, Loading, TextField } from 'oev-design-system/web';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
   type Activity, answerRequest, FEED_PAGE, fetchActivity, fetchFeed, fetchFriends, type Friend, markActivitySeen, nameOf, type Person, removeFriend, requestFriend,
   searchAccounts, type SearchHit, sentenceOf,
 } from '../cloud/social';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { PostCard } from '../social/PostCard';
 import { Avatar } from '../ui/Avatar';
 import { Confirm } from '../ui/Confirm';
 import { Icon } from '../ui/icons';
+import { Failed, Problem } from '../ui/Problem';
 import { ago } from '../format';
 
 function useAsync<T>(load: () => Promise<T>) {
@@ -68,7 +70,7 @@ export function Friends() {
     <div className="page">
       <header className="page-head">
         <div>
-          <span className="eyebrow">{accepted.length} {accepted.length === 1 ? 'friend' : 'friends'}</span>
+          <span className="eyebrow">{friends.data ? `${accepted.length} ${accepted.length === 1 ? 'friend' : 'friends'}` : 'You and your friends'}</span>
           <h1>Friends</h1>
         </div>
       </header>
@@ -77,25 +79,25 @@ export function Friends() {
       <div className="row">
         <div className="feed-col">
           <section className="feed" aria-label="Shared fit checks">
-            {feed.error && <p className="error">Couldn't load fit checks. <button className="link" onClick={feed.reload}>Retry</button></p>}
-            {!feed.data && !feed.error && <p className="muted">Loading…</p>}
+            {feed.error && !feed.data && <Failed title="Fit checks could not be loaded" onRetry={feed.reload} />}
+            {!feed.data && !feed.error && <Loading />}
             {feed.data?.length === 0 && (
-              <div className="card empty">
-                <h2>No fit checks yet</h2>
-                <p className="muted">When you or your friends share an outfit, it shows up here. Wear one on Today, then share it.</p>
-              </div>
+              <Card className="wide">
+                <EmptyState title="No fit checks yet" body="When you or your friends share an outfit, it shows up here. Wear one on Today, then share it."
+                  action={{ label: 'Go to Today', onPress: () => navigate('/') }} />
+              </Card>
             )}
             {feed.data?.map((post) => <PostCard key={post.id} post={post} />)}
           </section>
           {(feed.data?.length ?? 0) >= FEED_PAGE && !ended && (
-            <button className="button ghost" onClick={() => void loadMore()} disabled={more === 'busy'}>{more === 'busy' ? 'Loading…' : 'Show older'}</button>
+            <Button variant="secondary" label="Show older" loading={more === 'busy'} onPress={() => void loadMore()} />
           )}
-          {more === 'failed' && <p className="small error">Couldn't load more. Try again.</p>}
+          {more === 'failed' && <Problem text="Older ones could not be loaded. Try again." />}
         </div>
 
         <aside className="side">
-          <section className="card stack-s">
-            <h2 className="title-s">Activity</h2>
+          <Card title="Activity">
+            {!activity.data && (activity.error ? <Problem text="Activity could not be loaded." onRetry={activity.reload} /> : <Loading />)}
             {activity.data?.length === 0 && <p className="small muted">Nothing new.</p>}
             {activity.data?.slice(0, 12).map((item, index) => (
               <div key={`${item.kind}-${item.at}-${index}`} className="activity">
@@ -105,18 +107,18 @@ export function Friends() {
                   <span className="small muted">{ago(item.at)}</span>
                   {item.kind === 'request' && (
                     <div className="request-actions">
-                      <button className="button small-button" onClick={() => void answer(item.actor, true)} disabled={busy !== null}>Accept</button>
-                      <button className="button ghost small-button" onClick={() => void answer(item.actor, false)} disabled={busy !== null}>Decline</button>
+                      <Button variant="soft" small label="Accept" disabled={busy !== null} onPress={() => void answer(item.actor, true)} />
+                      <Button variant="secondary" small label="Decline" disabled={busy !== null} onPress={() => void answer(item.actor, false)} />
                     </div>
                   )}
                 </div>
               </div>
             ))}
-          </section>
-          <section className="card stack-s">
-            <h2 className="title-s">Your friends</h2>
+          </Card>
+          <Card title="Your friends">
             <FindFriends onChange={friends.reload} version={version} />
-            {failed && <p className="small error" role="alert">That did not work. Try again.</p>}
+            {failed && <Problem text="That did not work. Try again." />}
+            {!friends.data && (friends.error ? <Problem text="Your friends could not be loaded." onRetry={friends.reload} /> : <Loading />)}
             {friends.data?.length === 0 && <p className="small muted">No friends yet. Search for their username above.</p>}
             {friends.data?.map((friend) => (
               <div key={friend.userId} className="person friend">
@@ -128,22 +130,22 @@ export function Friends() {
                   </span>
                 </span>
                 {friend.state === 'friend' && (
-                  <Confirm label="Remove" question={`Remove ${nameOf(friend)}? You stop seeing each other’s fit checks. They are not told.`} yes="Remove"
+                  <Confirm label="Remove" about={`Remove ${nameOf(friend)}`} title={`Remove ${nameOf(friend)}?`} message={`You stop seeing each other’s fit checks. They are not told.`} yes="Remove"
                     disabled={busy !== null} onConfirm={() => void change(friend, () => removeFriend(friend.userId))} />
                 )}
                 {friend.state === 'sent' && (
-                  <button className="link small" aria-label={`Cancel the request to ${nameOf(friend)}`} disabled={busy !== null}
-                    onClick={() => void change(friend, () => removeFriend(friend.userId))}>Cancel</button>
+                  <Button variant="quiet" small label="Cancel" aria-label={`Cancel the request to ${nameOf(friend)}`} disabled={busy !== null}
+                    onPress={() => void change(friend, () => removeFriend(friend.userId))} />
                 )}
                 {friend.state === 'received' && (
                   <div className="request-actions">
-                    <button className="button small-button" disabled={busy !== null} onClick={() => void answer(friend, true)}>Accept</button>
-                    <button className="button ghost small-button" disabled={busy !== null} onClick={() => void answer(friend, false)}>Decline</button>
+                    <Button variant="soft" small label="Accept" disabled={busy !== null} onPress={() => void answer(friend, true)} />
+                    <Button variant="secondary" small label="Decline" disabled={busy !== null} onPress={() => void answer(friend, false)} />
                   </div>
                 )}
               </div>
             ))}
-          </section>
+          </Card>
         </aside>
       </div>
     </div>
@@ -154,6 +156,7 @@ export function Friends() {
 function FindFriends({ onChange, version }: { onChange: () => void; version: number }) {
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -161,11 +164,13 @@ function FindFriends({ onChange, version }: { onChange: () => void; version: num
     const typed = query.trim().replace(/^@+/, '');
     if (typed.length < 3) {
       setHits(null);
+      setSearching(false);
       return;
     }
     let live = true;
+    setSearching(true);
     const timer = setTimeout(() => {
-      searchAccounts(typed).then((found) => live && setHits(found), () => live && setFailed(true));
+      searchAccounts(typed).then((found) => live && setHits(found), () => live && setFailed(true)).finally(() => live && setSearching(false));
     }, 250);
     return () => { live = false; clearTimeout(timer); };
   }, [query, version]);
@@ -187,8 +192,10 @@ function FindFriends({ onChange, version }: { onChange: () => void; version: num
 
   return (
     <div className="stack-s">
-      <input type="search" placeholder="Find friends by username" value={query} onChange={(event) => { setQuery(event.target.value); setFailed(false); }} />
-      {hits?.length === 0 && <p className="small muted">Nobody with that username.</p>}
+      <TextField type="search" aria-label="Find friends by username" placeholder="Find friends by username" value={query}
+        onChangeText={(text) => { setQuery(text); setFailed(false); }} />
+      {searching && !hits?.length && <Loading label="Searching…" />}
+      {!searching && !failed && hits?.length === 0 && <p className="small muted">Nobody with that username.</p>}
       {hits?.map((hit) => (
         <div key={hit.userId} className="person">
           <Avatar person={hit} size={32} />
@@ -196,13 +203,12 @@ function FindFriends({ onChange, version }: { onChange: () => void; version: num
           {hit.relation === 'friend' && <span className="small muted">Friends</span>}
           {hit.relation === 'sent' && <span className="small muted">Request sent</span>}
           {(hit.relation === 'none' || hit.relation === 'received') && (
-            <button className="button small-button" disabled={busy === hit.userId} onClick={() => void add(hit)}>
-              {hit.relation === 'received' ? 'Accept' : 'Add'}
-            </button>
+            <Button variant="soft" small label={hit.relation === 'received' ? 'Accept' : 'Add'} aria-label={`${hit.relation === 'received' ? 'Accept' : 'Add'} ${nameOf(hit)}`}
+              loading={busy === hit.userId} onPress={() => void add(hit)} />
           )}
         </div>
       ))}
-      {failed && <p className="small error">That did not work. Try again.</p>}
+      {failed && <Problem text="That did not work. Try again." />}
     </div>
   );
 }

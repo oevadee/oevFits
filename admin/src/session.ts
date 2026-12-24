@@ -14,4 +14,5 @@ export function useSession(): Session | null | undefined {
   return session;
 }
 
-export const signOut = () => void supabase.auth.signOut();
+/** Only in this browser. Without a scope Supabase ends every session of the login, so on the iPhone and in the other oev apps too. */
+export const signOut = () => void supabase.auth.signOut({ scope: 'local' });

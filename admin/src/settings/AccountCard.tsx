@@ -1,3 +1,4 @@
+import { Button, Card, TextField } from 'oev-design-system/web';
 import { type FormEvent, useEffect, useState } from 'react';
 
 import { cleanUsername, USERNAME_MAX, usernameProblem } from '@/social/username';
@@ -7,6 +8,9 @@ import { claimUsername, removeAvatar, setAvatar, type AvatarResult } from '../cl
 import { fetchFriends } from '../cloud/social';
 import { useProfile } from '../profile';
 import { Avatar } from '../ui/Avatar';
+import { Confirm } from '../ui/Confirm';
+import { FileButton } from '../ui/FileButton';
+import { Problem } from '../ui/Problem';
 
 /** As on the phone (src/profile/name.ts). */
 const NAME_MAX = 40;
@@ -44,7 +48,7 @@ export function AccountCard() {
   ];
 
   return (
-    <section className="card stack-s profile-card" aria-label="Your profile">
+    <Card className="profile-card" aria-label="Your profile">
       <span className="profile-ring"><Avatar person={{ ...account, userId, displayName }} size={96} /></span>
       <div>
         <h2 className="title">{displayName || `@${account.username}`}</h2>
@@ -54,20 +58,15 @@ export function AccountCard() {
         {stats.map(({ label, value }) => <div key={label} className="stat"><strong>{value ?? '–'}</strong><span>{label}</span></div>)}
       </div>
       <div className="actions-row">
-        <label className={busy ? 'button small-button file-button busy' : 'button small-button file-button'}>
-          {busy ? 'Saving…' : account.avatarPath ? 'Change photo' : 'Add photo'}
-          <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(event) => {
-            const file = event.target.files?.[0];
-            // So that choosing the same file again counts too.
-            event.target.value = '';
-            if (file) void run(() => setAvatar(userId, file));
-          }} />
-        </label>
-        {account.avatarPath && <button className="link small" disabled={busy} onClick={() => void run(removeAvatar)}>Remove photo</button>}
+        <FileButton variant="soft" small label={account.avatarPath ? 'Change photo' : 'Add photo'} loading={busy} onFile={(file) => void run(() => setAvatar(userId, file))} />
+        {account.avatarPath && (
+          <Confirm label="Remove photo" title="Remove your photo?" message="Friends see the first letter of your name instead." yes="Remove photo" disabled={busy}
+            onConfirm={() => void run(removeAvatar)} />
+        )}
       </div>
-      {problem && <p className="error small" role="alert">{problem}</p>}
+      {problem && <Problem text={problem} />}
       <NameForm />
-    </section>
+    </Card>
   );
 }
 
@@ -93,16 +92,13 @@ function NameForm() {
 
   return (
     <form className="profile-form" onSubmit={submit}>
-      <label>
-        Name
-        <span className="input-row">
-          <input value={typed} maxLength={NAME_MAX} placeholder="What should we call you?" autoComplete="given-name"
-            onChange={(event) => { setTyped(event.target.value); setState('idle'); }} />
-          <button className="button small-button" disabled={state === 'saving' || name === saved}>{state === 'saving' ? 'Saving…' : 'Save'}</button>
-        </span>
-      </label>
+      <div className="input-row">
+        <TextField className="grow" label="Name" value={typed} maxLength={NAME_MAX} placeholder="What should we call you?" autoComplete="given-name" autoCapitalize="words"
+          onChangeText={(text) => { setTyped(text); setState('idle'); }} />
+        <Button type="submit" variant="secondary" label="Save" loading={state === 'saving'} disabled={name === saved} />
+      </div>
       {state === 'saved' && <p className="small muted" role="status">Saved.</p>}
-      {state === 'failed' && <p className="error small" role="alert">That was not saved. Check your connection and try again.</p>}
+      {state === 'failed' && <Problem text="That was not saved. Check your connection and try again." />}
     </form>
   );
 }
@@ -133,16 +129,15 @@ export function UsernameCard() {
   const shown = message ?? (invalid ? { text: invalid, problem: true } : { text: '3 to 20 letters, digits, _ or . Friends find you by it.', problem: false });
 
   return (
-    <section className="card stack-s">
-      <h2 className="title-s">Username</h2>
+    <Card title="Username">
       <form className="profile-form" onSubmit={submit}>
-        <span className="input-row">
-          <input aria-label="Username" value={typed} maxLength={USERNAME_MAX + 1} autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            onChange={(event) => { setTyped(event.target.value); setMessage(null); }} />
-          <button className="button small-button" disabled={busy || !name || !!invalid || unchanged}>{busy ? 'Saving…' : 'Change'}</button>
-        </span>
-        <p className={shown.problem ? 'error small' : 'small muted'} role={shown.problem ? 'alert' : 'status'}>{shown.text}</p>
+        <div className="input-row">
+          <TextField className="grow" aria-label="Username" value={typed} maxLength={USERNAME_MAX + 1}
+            onChangeText={(text) => { setTyped(text); setMessage(null); }} />
+          <Button type="submit" variant="secondary" label="Change" loading={busy} disabled={!name || !!invalid || unchanged} />
+        </div>
+        <p className={shown.problem ? 'oev-error' : 'small muted'} role={shown.problem ? 'alert' : 'status'}>{shown.text}</p>
       </form>
-    </section>
+    </Card>
   );
 }

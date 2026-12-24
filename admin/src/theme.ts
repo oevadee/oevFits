@@ -30,15 +30,8 @@ const call: SettingsCall = async (name, args) => {
 export const theme = createThemeStore({
   storageKey: KEY,
   call,
-  // The names that styles.css uses.
-  variables: (accentTheme, scheme) => {
-    const colors = paletteFor(accentTheme, scheme);
-    return {
-      '--bg': colors.background, '--surface': colors.surface, '--text': colors.text, '--muted': colors.textMuted,
-      '--line': colors.line, '--accent': colors.accent, '--on-accent': colors.onAccent, '--accent-text': colors.accentText,
-      '--accent-soft': colors.accentSoft, '--danger': colors.danger, '--tile': colors.garmentTile,
-    };
-  },
+  // The only colour that is not in the design system: what lies behind a garment.
+  variables: (accentTheme, scheme) => ({ '--tile': paletteFor(accentTheme, scheme).garmentTile }),
 });
 
 supabase.auth.onAuthStateChange((_event, session) => theme.setUser(session?.user.id ?? null));
