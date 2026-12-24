@@ -112,9 +112,9 @@ function FriendsList({ username, friends, loading, problem, header }: {
     const loadingThis = busy === person.userId;
     switch (relation) {
       case 'none':
-        return <Button label="Add" accessibilityLabel={`Add ${nameOf(person)}`} onPress={() => void run(person.userId, sendRequest)} loading={loadingThis} />;
+        return <Button label="Add" variant="soft" accessibilityLabel={`Add ${nameOf(person)}`} onPress={() => void run(person.userId, sendRequest)} loading={loadingThis} />;
       case 'received':
-        return <Button label="Accept" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={loadingThis} />;
+        return <Button label="Accept" variant="soft" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={loadingThis} />;
       case 'sent':
         return <Text variant="caption" color="textMuted">Requested</Text>;
       case 'friend':
@@ -168,7 +168,7 @@ function FriendsList({ username, friends, loading, problem, header }: {
         <Section title="Requests">
           {received.map((person) => (
             <PersonRow key={person.userId} person={person} note="wants to be friends">
-              <Button label="Accept" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={busy === person.userId} />
+              <Button label="Accept" variant="soft" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={busy === person.userId} />
               <Button label="Decline" accessibilityLabel={`Decline ${nameOf(person)}`} variant="quiet" onPress={() => void run(person.userId, declineRequest)} disabled={busy === person.userId} />
             </PersonRow>
           ))}

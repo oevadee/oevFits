@@ -83,7 +83,7 @@ export function SuggestCategory() {
           editable={!sending}
           style={styles.grow}
         />
-        <Button label="Send" onPress={() => void submit()} loading={sending} disabled={!sending && (tooShort || !!already)} />
+        <Button label="Send" variant="soft" onPress={() => void submit()} loading={sending} disabled={!sending && (tooShort || !!already)} />
       </View>
       {already ? (
         <Text variant="caption" color="textMuted">{already} is here already. Switch it on above.</Text>

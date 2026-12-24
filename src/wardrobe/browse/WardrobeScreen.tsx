@@ -162,7 +162,7 @@ export function WardrobeScreen() {
       />
       {noClothes ? (
         <SafeAreaView edges={['bottom']} style={styles.footer}>
-          <Button label="Add garment" onPress={add} />
+          <Button label="Add garment" variant={isWaitingForCloud(sync) ? 'secondary' : 'primary'} onPress={add} />
           {sync.configured && needsSignIn(sync) ? (
             <Button
               label="Already have a wardrobe? Sign in"
@@ -181,11 +181,14 @@ export function WardrobeScreen() {
   );
 }
 
+/** A new phone that has not heard from the cloud yet. Its wardrobe only looks empty. */
+const isWaitingForCloud = (sync: ReturnType<typeof useSyncStatus>) =>
+  sync.configured && !needsSignIn(sync) && sync.lastSyncedAt === null;
+
 function NoClothes() {
   const { colors } = useTheme();
   const sync = useSyncStatus();
-  // A new phone that has not heard from the cloud yet. Its wardrobe only looks empty.
-  if (sync.configured && !needsSignIn(sync) && sync.lastSyncedAt === null) {
+  if (isWaitingForCloud(sync)) {
     if (sync.problem && !sync.running) {
       return (
         <EmptyState

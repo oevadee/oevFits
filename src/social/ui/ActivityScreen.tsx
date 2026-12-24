@@ -119,7 +119,7 @@ export function ActivityScreen() {
                 <Text numberOfLines={2}>{sentenceOf(item)}</Text>
                 <Text variant="caption" color="textMuted">{ago(item.at, now)}</Text>
               </View>
-              <Button label="Accept" accessibilityLabel={`Accept ${nameOf(item.actor)}`} onPress={() => void answer(item, true)} loading={busy === item.actor.userId} />
+              <Button label="Accept" variant="soft" accessibilityLabel={`Accept ${nameOf(item.actor)}`} onPress={() => void answer(item, true)} loading={busy === item.actor.userId} />
               <Button label="Decline" accessibilityLabel={`Decline ${nameOf(item.actor)}`} variant="quiet" onPress={() => void answer(item, false)} disabled={busy === item.actor.userId} />
             </View>
           ))}
