@@ -35,7 +35,9 @@ which only lays things out. Up to 640px wide the sidebar is behind a menu button
 
 Profile and settings (`/profile`, from the name at the bottom of the sidebar) holds the phone's Profile and
 Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
-occasions, your taste and deleting the account (`src/cloud/account.ts`, the same `delete-account` function as the phone). The account's settings live in its one `profiles` row, which the phone syncs too:
+occasions, your taste and deleting the account (the same `delete-account` function as the phone). Name, username and
+picture belong to the login and are the same in every oev app: `src/cloud/account.ts` reads and saves them with
+`my_profile`, `save_profile` and `set_avatar` of oevDB. The account's settings live in its one `profiles` row, which the phone syncs too:
 change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`) belongs to
 the login and is the same in every oev app. Reminders, backup and the app icon are phone-only.
 

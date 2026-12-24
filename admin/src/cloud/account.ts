@@ -1,25 +1,33 @@
-import { cleanUsername } from '@/social/username';
+import type { SaveProfileResult } from 'oev-design-system/tokens';
 
 import { supabase } from '../supabase';
 import { createId } from './wear';
 
-/** The username and picture that friends see, through the same calls as the phone (src/social). */
-export type Account = { username: string; displayName: string; avatarPath: string | null };
+/** The name, username and picture of the login, the same in every oev app. Null is never chosen. */
+export type Me = { name: string | null; username: string | null; avatarPath: string | null };
 
-export async function fetchAccount(): Promise<Account | null> {
-  const { data, error } = await supabase.rpc('my_account');
+export async function fetchMe(): Promise<Me> {
+  const { data, error } = await supabase.rpc('my_profile');
   if (error) throw new Error(error.message);
-  const row = (data as { username: string; display_name: string | null; avatar_path: string | null }[] | null)?.[0];
-  return row ? { username: row.username, displayName: row.display_name ?? '', avatarPath: row.avatar_path || null } : null;
+  const { displayName, username, avatarPath } = data as { displayName: string | null; username: string | null; avatarPath: string | null };
+  return { name: displayName, username, avatarPath };
 }
 
-/** Null when it worked, or else why not. */
-export async function claimUsername(typed: string): Promise<string | null> {
-  const name = cleanUsername(typed);
-  const { data, error } = await supabase.rpc('claim_username', { p_username: name });
-  if (error) return 'Could not save it. Try again.';
-  if (data === 'taken') return `@${name} is taken. Try another.`;
-  return data === 'ok' ? null : 'Only letters a to z, digits, _ and .';
+/**
+ * Somebody who chose a username in another oev app has none of the rows that friends in oevFits go by: nobody finds
+ * them, and nobody sees what they share. Claiming the same username makes that row, and changes nothing when it is there.
+ */
+export async function joinWith(username: string): Promise<void> {
+  const { error } = await supabase.rpc('claim_username', { p_username: username });
+  if (error) throw new Error(error.message);
+}
+
+const RESULTS: readonly SaveProfileResult[] = ['ok', 'taken', 'bad-username', 'bad-name'];
+
+export async function saveMe({ name, username }: { name: string; username: string }): Promise<SaveProfileResult> {
+  const { data, error } = await supabase.rpc('save_profile', { p_username: username, p_display_name: name });
+  if (error) return navigator.onLine ? 'unavailable' : 'offline';
+  return RESULTS.find((result) => result === data) ?? 'unavailable';
 }
 
 /** Square, and small: as on the phone (src/social/account/avatar.ts). */

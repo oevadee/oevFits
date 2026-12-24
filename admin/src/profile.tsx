@@ -1,41 +1,75 @@
+import type { SaveProfileResult } from 'oev-design-system/tokens';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { categoriesFrom, enabledCategories } from '@/profile/categoryRules';
 import { CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { useCloset } from './closet';
-import { type Account, fetchAccount } from './cloud/account';
+import { fetchMe, joinWith, type Me, saveMe } from './cloud/account';
 import { changeProfile, fetchProfile, type ProfileChange, type ProfileRow } from './cloud/profile';
 
 type State = {
-  /** Undefined while loading. */
-  account: Account | null | undefined;
+  /** Name, username and picture. Undefined while loading. */
+  me: Me | undefined;
+  /** The settings of oevFits. Undefined while loading. */
   profile: ProfileRow | undefined;
+  /** True once the first answer came, also when that was no answer. */
+  isReady: boolean;
   failed: boolean;
   reload: () => Promise<void>;
+  /** Saves the name and username, for every oev app. */
+  save: (next: { name: string; username: string }) => Promise<SaveProfileResult>;
   /** Shows the change at once and saves it. Rejects, with the old value back, when it was not saved. */
   change: (change: ProfileChange) => Promise<void>;
 };
 const Context = createContext<State | null>(null);
 
-/** The account and its settings, loaded once for every page. */
+/** Who is signed in and their settings, loaded once for every page. */
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [account, setAccount] = useState<Account | null | undefined>(undefined);
+  const [me, setMe] = useState<Me | undefined>(undefined);
   const [profile, setProfile] = useState<ProfileRow | undefined>(undefined);
+  const [isReady, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const saving = useRef(0);
+  /** Counts what was asked and saved, so that a late answer never undoes something newer. */
+  const turn = useRef(0);
+  const joined = useRef(false);
 
   const reload = useCallback(async () => {
+    const mine = ++turn.current;
     setFailed(false);
     try {
-      const [nextAccount, nextProfile] = await Promise.all([fetchAccount(), fetchProfile()]);
-      setAccount(nextAccount);
+      const [nextMe, nextProfile] = await Promise.all([fetchMe(), fetchProfile()]);
+      if (nextMe.username && !joined.current) {
+        joined.current = true;
+        // Tried again with the next load. Everything but friends works without it.
+        joinWith(nextMe.username).catch(() => (joined.current = false));
+      }
+      if (mine !== turn.current) return;
+      setMe(nextMe);
       if (saving.current === 0) setProfile(nextProfile);
     } catch {
-      setFailed(true);
+      if (mine === turn.current) setFailed(true);
     }
+    setReady(true);
   }, []);
-  useEffect(() => void reload(), [reload]);
+  useEffect(() => {
+    void reload();
+    // The name, the picture or a setting may have changed in another app meanwhile.
+    const onShow = () => document.visibilityState === 'visible' && void reload();
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, [reload]);
+
+  const save = useCallback(async (next: { name: string; username: string }) => {
+    const result = await saveMe(next);
+    if (result === 'ok') {
+      joined.current = true;
+      setMe((now) => ({ avatarPath: null, ...now, ...next }));
+      void reload();
+    }
+    return result;
+  }, [reload]);
 
   const change = useCallback(async (patchOf: ProfileChange) => {
     saving.current += 1;
@@ -53,7 +87,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
   }, [reload]);
 
-  const state = useMemo(() => ({ account, profile, failed, reload, change }), [account, profile, failed, reload, change]);
+  const state = useMemo(
+    () => ({ me, profile, isReady, failed, reload, save, change }),
+    [me, profile, isReady, failed, reload, save, change],
+  );
   return <Context.Provider value={state}>{children}</Context.Provider>;
 }
 
