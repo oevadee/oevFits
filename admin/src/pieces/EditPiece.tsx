@@ -1,3 +1,4 @@
+import { Button, Card, EmptyState } from 'oev-design-system/web';
 import { useEffect, useRef, useState } from 'react';
 
 import { displayName } from '@/wardrobe/categories';
@@ -9,9 +10,11 @@ import { loadPhoto, type PhotoFiles } from '../add/photoFiles';
 import { useCloset } from '../closet';
 import type { Garment } from '../cloud/closet';
 import { downloadOriginal, updatePiece, updatePieceAndPhoto } from '../cloud/editPiece';
-import { guardLeaving, Link, navigate } from '../router';
+import { guardLeaving, navigate } from '../router';
 import { GarmentImage } from '../ui/GarmentImage';
-import { Loading } from '../ui/Loading';
+import { BackLink } from '../ui/BackLink';
+import { ClosetLoading } from '../ui/ClosetLoading';
+import { Problem } from '../ui/Problem';
 import { PieceForm } from './PieceForm';
 
 type Shot = { photo: HTMLCanvasElement; preview: string };
@@ -19,16 +22,15 @@ type Shot = { photo: HTMLCanvasElement; preview: string };
 /** /wardrobe/edit/<id>: the details and the photo of a piece. */
 export function EditPiece({ id }: { id: string }) {
   const { closet } = useCloset();
-  if (!closet) return <Loading />;
+  if (!closet) return <ClosetLoading />;
   const garment = closet.garments.get(id);
   if (garment) return <Editor key={id} garment={garment} />;
   return (
     <div className="page">
-      <div className="card empty">
-        <h2>This piece is gone</h2>
-        <p className="muted">It was deleted from your wardrobe.</p>
-        <Link href="/wardrobe" className="link">Back to your wardrobe</Link>
-      </div>
+      <Card>
+        <EmptyState title="This piece is gone" body="It was deleted from your wardrobe."
+          action={{ label: 'Go to your wardrobe', onPress: () => navigate('/wardrobe') }} />
+      </Card>
     </div>
   );
 }
@@ -95,7 +97,7 @@ function Editor({ garment }: { garment: Garment }) {
     <div className="page">
       <header className="page-head">
         <div>
-          <Link href="/wardrobe" className="link small">← Wardrobe</Link>
+          <BackLink href="/wardrobe" label="Wardrobe" />
           <h1>Edit {displayName(garment)}</h1>
         </div>
       </header>
@@ -122,22 +124,19 @@ function Editor({ garment }: { garment: Garment }) {
         />
       )}
       {replacing === null && (
-        <div className="card add-details">
+        <Card className="add-details">
           <div className="stack-s">
             {photo
               ? <div className="garment detail-image"><img src={photo.image} alt="New photo" /></div>
               : <GarmentImage garment={garment} large className="detail-image" />}
             <div className="toolbar">
-              <button className="link small" disabled={saving} onClick={() => setReplacing('photo')}>Replace photo</button>
+              <Button variant="secondary" small label="Replace photo" disabled={saving} onPress={() => setReplacing('photo')} />
               {garment.original && (
-                <button className="link small" disabled={saving || opening} onClick={() => void improveLight()}>
-                  {opening ? 'Opening the photo…' : 'Improve light'}
-                </button>
+                <Button variant="secondary" small label="Improve light" loading={opening} disabled={saving} onPress={() => void improveLight()} />
               )}
               {photo && (
-                <button className="link small" disabled={saving} onClick={() => { setPhoto(null); setEdits((current) => withoutEdit(current, 'colors')); }}>
-                  Keep the old photo
-                </button>
+                <Button variant="quiet" small label="Keep the old photo" disabled={saving}
+                  onPress={() => { setPhoto(null); setEdits((current) => withoutEdit(current, 'colors')); }} />
               )}
             </div>
           </div>
@@ -148,13 +147,13 @@ function Editor({ garment }: { garment: Garment }) {
               onResetColors={changes.colors ? () => setEdits((current) => withoutEdit(current, 'colors')) : undefined}
               disabled={saving}
             />
-            {error && <p className="error small" role="alert">{error}</p>}
+            {error && <Problem text={error} />}
             <div className="toolbar">
-              <button className="button" disabled={saving || !changed} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</button>
-              <button className="button ghost" disabled={saving} onClick={() => navigate('/wardrobe')}>Cancel</button>
+              <Button label="Save" loading={saving} disabled={!changed} onPress={() => void save()} />
+              <Button variant="secondary" label="Cancel" disabled={saving} onPress={() => navigate('/wardrobe')} />
             </div>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   );

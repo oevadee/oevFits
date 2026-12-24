@@ -1,3 +1,4 @@
+import { Button, buttonClass, Loading, TextField } from 'oev-design-system/web';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { CATEGORY_INFO } from '@/wardrobe/categories';
@@ -9,6 +10,7 @@ import { Link } from '../router';
 import { Avatar } from '../ui/Avatar';
 import { Confirm } from '../ui/Confirm';
 import { Icon } from '../ui/icons';
+import { Problem } from '../ui/Problem';
 
 function Comments({ post, onCount }: { post: Post; onCount: (count: number) => void }) {
   const [comments, setComments] = useState<Comment[] | undefined>(undefined);
@@ -23,7 +25,7 @@ function Comments({ post, onCount }: { post: Post; onCount: (count: number) => v
   }, [post.id, onCount]);
   const start = useCallback(() => {
     setProblem(null);
-    load().catch(() => setProblem("Couldn't load the comments."));
+    load().catch(() => setProblem("The comments could not be loaded."));
   }, [load]);
   useEffect(start, [start]);
 
@@ -39,35 +41,33 @@ function Comments({ post, onCount }: { post: Post; onCount: (count: number) => v
       return;
     }
     // The change went through: only showing it can still fail.
-    await load().catch(() => setProblem("Couldn't load the comments."));
+    await load().catch(() => setProblem("The comments could not be loaded."));
     setBusy(false);
   };
   const send = (event: FormEvent) => {
     event.preventDefault();
-    if (body.trim()) void change(() => addComment(post.id, body).then(() => setBody('')), "Your comment wasn't sent. Try again.");
+    if (body.trim()) void change(() => addComment(post.id, body).then(() => setBody('')), 'Your comment was not sent. Try again.');
   };
 
   return (
     <div className="comments">
-      {comments === undefined && !problem && <p className="small muted">Loading…</p>}
+      {comments === undefined && !problem && <Loading />}
       {comments?.length === 0 && <p className="small muted">No comments yet.</p>}
       {comments?.map((comment) => (
         <div key={comment.id} className="comment">
           <Avatar person={comment} size={26} />
           <p className="small grow"><strong>{nameOf(comment)}</strong> {comment.body}</p>
           {comment.canDelete && (
-            <Confirm label="Delete" question="Delete this comment?" yes="Delete" disabled={busy}
-              onConfirm={() => void change(() => deleteComment(comment.id), "The comment wasn't deleted. Try again.")} />
+            <Confirm label="Delete" about="Delete this comment" title="Delete this comment?" yes="Delete" disabled={busy}
+              onConfirm={() => void change(() => deleteComment(comment.id), 'The comment was not deleted. Try again.')} />
           )}
         </div>
       ))}
-      {problem && (
-        <p className="small error" role="alert">{problem}{comments === undefined && <> <button className="link" onClick={start}>Retry</button></>}</p>
-      )}
+      {problem && <Problem text={problem} onRetry={comments === undefined ? start : undefined} />}
       <form className="comment-form" onSubmit={send}>
-        <label className="sr-only" htmlFor={`c-${post.id}`}>Add a comment</label>
-        <input id={`c-${post.id}`} value={body} maxLength={COMMENT_MAX} placeholder="Add a comment" onChange={(event) => setBody(event.target.value)} />
-        <button className="button small-button" disabled={busy || !body.trim()}>Send</button>
+        <TextField className="grow" aria-label="Add a comment" placeholder="Add a comment" value={body} maxLength={COMMENT_MAX} onChangeText={setBody}
+          autoCapitalize="sentences" autoCorrect="on" spellCheck />
+        <Button type="submit" variant="secondary" label="Send" loading={busy} disabled={!body.trim()} />
       </form>
     </div>
   );
@@ -110,7 +110,7 @@ export function PostCard({ post, full = false, steal = true }: { post: Post; ful
   );
 
   return (
-    <article className="card post">
+    <article className="oev-card post">
       {full ? <header className="post-head">{head}</header> : <Link href={`/friends/${post.id}`} className="post-head">{head}</Link>}
       <div className="post-items" style={{ gridTemplateColumns: `repeat(${Math.min(Math.max(items.length + (post.photoPath ? 1 : 0), 3), 4)}, minmax(0, 1fr))` }}>
         {post.photoPath && <div className="garment photo">{urlOf(post.photoPath) && <img src={urlOf(post.photoPath)} alt={`${nameOf(post)} wearing it`} />}</div>}
@@ -121,18 +121,16 @@ export function PostCard({ post, full = false, steal = true }: { post: Post; ful
         ))}
       </div>
       <div className="post-actions">
-        <button className={hearts.on ? 'pill-button on' : 'pill-button'} onClick={() => void toggle()} aria-pressed={hearts.on} aria-label={`Heart, ${hearts.count}`}>
-          <Icon name="heart" size={16} fill={hearts.on ? 'currentColor' : 'none'} />{hearts.count}
-        </button>
+        <Button variant={hearts.on ? 'soft' : 'secondary'} small icon={<Icon name="heart" size={16} fill={hearts.on ? 'currentColor' : 'none'} />}
+          label={String(hearts.count)} aria-label={`Heart, ${hearts.count}`} aria-pressed={hearts.on} onPress={() => void toggle()} />
         {!full && (
-          <button className="pill-button" onClick={() => setOpen(!open)} aria-expanded={open}>
-            <Icon name="comment" size={16} />{comments === 1 ? '1 comment' : `${comments} comments`}
-          </button>
+          <Button variant="secondary" small icon={<Icon name="comment" size={16} />} label={comments === 1 ? '1 comment' : `${comments} comments`}
+            aria-expanded={open} onPress={() => setOpen(!open)} />
         )}
-        {steal && !post.mine && <Link href={`/friends/${post.id}/steal`} className="pill-button"><Icon name="hanger" size={16} />Steal the look</Link>}
+        {steal && !post.mine && <Link href={`/friends/${post.id}/steal`} className={buttonClass({ variant: 'secondary', small: true })}><span className="oev-button-content"><Icon name="hanger" size={16} />Steal the look</span></Link>}
       </div>
-      {failed && <p className="small error" role="alert">Your heart wasn't saved. Try again.</p>}
-      {full && <h2 className="title-s">Comments</h2>}
+      {failed && <Problem text="Your heart was not saved. Try again." />}
+      {full && <h2>Comments</h2>}
       {open && <Comments post={post} onCount={setComments} />}
     </article>
   );

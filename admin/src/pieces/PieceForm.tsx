@@ -1,3 +1,4 @@
+import { Button, Chip, Switch, TextField } from 'oev-design-system/web';
 import type { ReactNode } from 'react';
 
 import { CATEGORY_INFO, isAllYear } from '@/wardrobe/categories';
@@ -29,11 +30,11 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
   const categories = CATEGORIES.filter((category) => category === value.category || enabled.includes(category));
   return (
     <fieldset className="piece-form" disabled={disabled}>
-      <label>Name (optional)
-        <input value={value.name} placeholder={CATEGORY_INFO[value.category].label} maxLength={80} onChange={(event) => onChange({ name: event.target.value })} />
-      </label>
-      <label>Category
-        <select value={value.category} onChange={(event) => onChange({ category: event.target.value as Category })}>
+      <TextField label="Name (optional)" value={value.name} placeholder={CATEGORY_INFO[value.category].label} maxLength={80}
+        autoCapitalize="sentences" autoCorrect="on" spellCheck onChangeText={(name) => onChange({ name })} />
+      <label className="oev-field">
+        <span className="oev-field-label">Category</span>
+        <select className="oev-input" value={value.category} onChange={(event) => onChange({ category: event.target.value as Category })}>
           {categories.map((category) => <option key={category} value={category}>{CATEGORY_INFO[category].label}</option>)}
         </select>
       </label>
@@ -47,12 +48,12 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
               <span className="grow">{name}</span>
               {index === 0
                 ? <span className="muted small">Main</span>
-                : <button type="button" className="link small" aria-label={`Make ${name} the main colour`} onClick={() => onChange({ colors: makeMain(value.colors, index) })}>Make main</button>}
-              <button type="button" className="link small" aria-label={`Remove ${name}`} onClick={() => onChange({ colors: value.colors.filter((_, other) => other !== index) })}>Remove</button>
+                : <Button variant="quiet" small label="Make main" aria-label={`Make ${name} the main colour`} onPress={() => onChange({ colors: makeMain(value.colors, index) })} />}
+              <Button variant="quiet" small label="Remove" aria-label={`Remove ${name}`} onPress={() => onChange({ colors: value.colors.filter((_, other) => other !== index) })} />
             </div>
           );
         })}
-        {onResetColors && <button type="button" className="link small color-reset" onClick={onResetColors}>Undo colour changes</button>}
+        {onResetColors && <Button className="start" variant="quiet" small label="Undo colour changes" onPress={onResetColors} />}
       </Field>
       {!isAllYear(value.category) && (
         <Field title="Seasons">
@@ -70,12 +71,10 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
           <Choices options={OCCASIONS} labels={OCCASION_LABELS} selected={value.occasions} onPick={(occasion) => onChange({ occasions: toggled(OCCASIONS, value.occasions, occasion) })} />
         </Field>
       )}
-      <label className="check">
-        <input type="checkbox" checked={value.rainOk} onChange={(event) => onChange({ rainOk: event.target.checked })} />
-        Fine in rain
-      </label>
-      <label>Note (optional)
-        <textarea value={value.note} rows={3} maxLength={500} placeholder="Anything worth remembering" onChange={(event) => onChange({ note: event.target.value })} />
+      <Switch label="Fine in rain" value={value.rainOk} disabled={disabled} onChange={(rainOk) => onChange({ rainOk })} />
+      <label className="oev-field">
+        <span className="oev-field-label">Note (optional)</span>
+        <textarea className="oev-input area" value={value.note} rows={3} maxLength={500} placeholder="Anything worth remembering" onChange={(event) => onChange({ note: event.target.value })} />
       </label>
     </fieldset>
   );
@@ -84,7 +83,7 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
 function Field({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="stack-s" role="group" aria-label={title}>
-      <span className="label">{title}</span>
+      <span className="oev-field-label">{title}</span>
       {children}
     </div>
   );
@@ -94,11 +93,9 @@ function Choices<T extends string | number>({ options, labels, selected, onPick 
   options: readonly T[]; labels: Record<T, string>; selected: readonly T[]; onPick: (option: T) => void;
 }) {
   return (
-    <div className="add-categories">
+    <div className="chips">
       {options.map((option) => (
-        <button key={option} type="button" className={selected.includes(option) ? 'seg active' : 'seg'} aria-pressed={selected.includes(option)} onClick={() => onPick(option)}>
-          {labels[option]}
-        </button>
+        <Chip key={option} label={labels[option]} selected={selected.includes(option)} onPress={() => onPick(option)} />
       ))}
     </div>
   );

@@ -80,3 +80,18 @@ export async function setAvatar(userId: string, file: Blob): Promise<AvatarResul
 
 /** Back to the first letter of the name. */
 export const removeAvatar = (): Promise<AvatarResult> => setPath(null).then(() => 'ok' as const, () => 'failed' as const);
+
+/** The other apps that this login is for, such as oevPets. Null when there was no answer. */
+export async function otherApps(): Promise<string[] | null> {
+  const { data, error } = await supabase.rpc('my_other_apps');
+  return error ? null : (data as string[]);
+}
+
+/**
+ * Deletes everything oevFits has in the cloud. The login goes too when no other app uses it, or when the person leaves
+ * `everywhere`. False when nothing says that it worked.
+ */
+export async function deleteAccount(everywhere: boolean): Promise<boolean> {
+  const { error } = await supabase.functions.invoke('delete-account', { body: { app: 'fits', everywhere } });
+  return !error;
+}

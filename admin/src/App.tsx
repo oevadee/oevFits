@@ -1,3 +1,4 @@
+import { Loading } from 'oev-design-system/web';
 import { useEffect, useState } from 'react';
 
 import { AddPiece } from './add/AddPiece';
@@ -63,13 +64,13 @@ export function App() {
     if (page === null || refused) navigate('/', true);
   }, [page, refused]);
 
-  if (session === undefined) return <div className="center muted">Loading…</div>;
+  if (session === undefined) return <div className="center"><Loading /></div>;
   if (!session || !userId) return <SignIn />;
   if (resetting) return <NewPassword email={session.user.email ?? ''} onDone={() => setResetting(false)} />;
-  if (named === undefined) return <div className="center muted">Loading…</div>;
+  if (named === undefined) return <div className="center"><Loading /></div>;
   if (!named) return <ChooseUsername onDone={() => setNamed(true)} />;
   if (page === null || refused) return null;
-  if (page === 'admin' && admin === undefined) return <div className="center muted">Checking access…</div>;
+  if (page === 'admin' && admin === undefined) return <div className="center"><Loading /></div>;
 
   return (
     <ClosetProvider userId={userId}><ProfileProvider>

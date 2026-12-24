@@ -1,13 +1,15 @@
+import { Button, Card, EmptyState, IconButton } from 'oev-design-system/web';
 import { useMemo, useState } from 'react';
 
 import { displayName } from '@/wardrobe/categories';
 
 import { type Closet, dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { useCloset } from '../closet';
+import { navigate } from '../router';
 import { ShareWithFriends } from '../social/ShareWithFriends';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
-import { Loading } from '../ui/Loading';
+import { ClosetLoading } from '../ui/ClosetLoading';
 import { dayOf, longDate, stars } from './days';
 import { RateForm } from './RateForm';
 
@@ -78,7 +80,7 @@ export function History() {
   }, [closet, month, today]);
   const year = useMemo(() => (closet ? yearCells(closet) : []), [closet]);
 
-  if (!closet || !summary) return <Loading />;
+  if (!closet || !summary) return <ClosetLoading />;
   const selected = picked ? dayOf(closet, picked) : undefined;
   const yearCount = year.filter((cell) => cell.level > 0).length;
 
@@ -90,14 +92,21 @@ export function History() {
           <h1>History</h1>
         </div>
         <div className="month-switch">
-          <button className="round" aria-label="Previous month" onClick={() => setOffset(offset - 1)}><Icon name="left" /></button>
+          <IconButton label="Previous month" icon={<Icon name="left" />} onPress={() => setOffset(offset - 1)} />
           <span className="month-label">{month.label}</span>
-          <button className="round" aria-label="Next month" onClick={() => setOffset(offset + 1)} disabled={offset >= 0}><Icon name="right" /></button>
+          <IconButton label="Next month" icon={<Icon name="right" />} disabled={offset >= 0} onPress={() => setOffset(offset + 1)} />
         </div>
       </header>
 
+      {closet.wears.size === 0 && (
+        <Card>
+          <EmptyState title="No outfits yet" body="What you wear shows up here, day by day. Pick today’s outfit to start."
+            action={{ label: 'Pick today’s outfit', onPress: () => navigate('/') }} />
+        </Card>
+      )}
+
       <div className="row">
-        <section className="card calendar" aria-label={month.label}>
+        <Card className="calendar" aria-label={month.label}>
           <div className="cal-grid cal-head">{WEEKDAYS.map((day) => <span key={day}>{day}</span>)}</div>
           <div className="cal-grid">
             {month.days.map((date, index) => {
@@ -121,15 +130,11 @@ export function History() {
               );
             })}
           </div>
-        </section>
+        </Card>
 
         <aside className="side">
           {selected ? (
-            <section className="card stack-s">
-              <div className="card-head">
-                <h2 className="title-s">{longDate(selected.date)}</h2>
-                <button className="round small-round" aria-label="Close" onClick={() => setPicked(null)}><Icon name="close" size={16} /></button>
-              </div>
+            <Card title={longDate(selected.date)} action={<IconButton size={32} label="Close" icon={<Icon name="close" size={16} />} onPress={() => setPicked(null)} />}>
               <div className="outfit-strip">
                 {selected.garments.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} />)}
               </div>
@@ -141,21 +146,20 @@ export function History() {
                   {selected.rating ? (
                     <p className="small">Rated {stars(scoreOf(selected.rating))} · {WARMTH[selected.rating.warmth]}{selected.rating.note && ` · “${selected.rating.note}”`}</p>
                   ) : <p className="small muted">Not rated</p>}
-                  <button className="link small" onClick={() => setRating(true)}>{selected.rating ? 'Change rating' : 'Rate this day'}</button>
+                  <Button className="start" variant="quiet" small label={selected.rating ? 'Change rating' : 'Rate this day'} onPress={() => setRating(true)} />
                 </>
               )}
               <ShareWithFriends key={selected.date} date={selected.date} />
-            </section>
+            </Card>
           ) : null}
           <div className="stats2">
-            <div className="card stat"><strong>{summary.streak}</strong><span>Day streak</span></div>
-            <div className="card stat"><strong>{summary.rating === null ? '-' : stars(summary.rating)}</strong><span>Avg rating</span></div>
-            <div className="card stat"><strong>{summary.pieces}</strong><span>Pieces worn</span></div>
-            <div className="card stat"><strong>{summary.logged}</strong><span>Fits logged</span></div>
+            <div className="oev-card stat"><strong>{summary.streak}</strong><span>Day streak</span></div>
+            <div className="oev-card stat"><strong>{summary.rating === null ? '-' : stars(summary.rating)}</strong><span>Avg rating</span></div>
+            <div className="oev-card stat"><strong>{summary.pieces}</strong><span>Pieces worn</span></div>
+            <div className="oev-card stat"><strong>{summary.logged}</strong><span>Fits logged</span></div>
           </div>
           {summary.top.length > 0 && (
-            <section className="card stack-s">
-              <h2 className="title-s">Most worn this month</h2>
+            <Card title="Most worn this month">
               {summary.top.map(({ garment, count }, i) => (
                 <div key={garment?.id ?? i} className="top-row">
                   <GarmentImage garment={garment} className="mini" />
@@ -163,22 +167,22 @@ export function History() {
                   <span className="muted">{count}×</span>
                 </div>
               ))}
-            </section>
+            </Card>
           )}
         </aside>
       </div>
 
-      <section className="card stack-s" aria-label="The last year">
-        <div className="card-head">
-          <h2 className="title-s">The last 12 months</h2>
-          <span className="small muted">Stronger colour = better rated · {yearCount} fits logged</span>
-        </div>
-        <div className="scroll-x">
+      <Card title="The last 12 months">
+        <p className="small muted">{yearCount} {yearCount === 1 ? 'fit' : 'fits'} logged. A stronger colour means a better rating.</p>
+        <div className="scroll-x" ref={showLatest}>
           <div className="heatmap">
             {year.map((cell) => <span key={cell.date} className={`heat l${cell.level}`} title={cell.date} />)}
           </div>
         </div>
-      </section>
+      </Card>
     </div>
   );
 }
+
+/** A phone fits only part of the year: start at today, not at a year ago. */
+const showLatest = (element: HTMLDivElement | null) => { if (element) element.scrollLeft = element.scrollWidth; };

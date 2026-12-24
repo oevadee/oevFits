@@ -1,3 +1,4 @@
+import { Button, Card, TextField } from 'oev-design-system/web';
 import { type FormEvent, useRef, useState } from 'react';
 
 import { openedDeadLink, supabase } from './supabase';
@@ -73,28 +74,18 @@ export function SignIn() {
 
   return (
     <div className="center">
-      <form className="card narrow" onSubmit={submit}>
+      <Card className="narrow"><form className="form" onSubmit={submit}>
         <h1>oevFits</h1>
         <p className="muted">{creating ? 'Create your oevFits account. It works in the iPhone app too.' : 'Sign in with your oevFits account.'}</p>
-        <label>
-          Email
-          <input ref={emailInput} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
-        <label>
-          Password
-          <input
-            type="password" autoComplete={creating ? 'new-password' : 'current-password'} minLength={creating ? 8 : undefined}
-            value={password} onChange={(e) => setPassword(e.target.value)} required
-          />
-        </label>
-        {notice && <p className="muted">{notice}</p>}
-        {error && <p className="error">{error}</p>}
-        <button className="button" type="submit" disabled={busy}>
-          {busy ? (creating ? 'Creating…' : 'Signing in…') : creating ? 'Create account' : 'Sign in'}
-        </button>
-        {!creating && <button className="link" type="button" disabled={busy} onClick={() => void forgot()}>Forgot password?</button>}
-        <button className="link" type="button" onClick={flip}>{creating ? 'I have an account' : 'Create an account'}</button>
-      </form>
+        <TextField ref={emailInput} label="Email" type="email" autoComplete="email" value={email} onChangeText={setEmail} required />
+        <TextField label="Password" type="password" autoComplete={creating ? 'new-password' : 'current-password'} minLength={creating ? 8 : undefined}
+          note={creating ? 'At least 8 characters.' : undefined} value={password} onChangeText={setPassword} required />
+        {notice && <p className="muted" role="status">{notice}</p>}
+        {error && <p className="oev-error" role="alert">{error}</p>}
+        <Button type="submit" label={creating ? 'Create account' : 'Sign in'} loading={busy} />
+        {!creating && <Button variant="quiet" label="Forgot password?" disabled={busy} onPress={() => void forgot()} />}
+        <Button variant="quiet" label={creating ? 'I have an account' : 'Create an account'} onPress={flip} />
+      </form></Card>
     </div>
   );
 }
