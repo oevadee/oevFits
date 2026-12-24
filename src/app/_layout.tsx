@@ -1,16 +1,11 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  Stack,
-  ThemeProvider as NavigationThemeProvider,
-} from 'expo-router';
+import { Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo } from 'react';
+import { useHeaderOptions, useNavigationTheme } from 'oev-design-system/navigation';
+import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { useHeaderOptions } from '@/navigation/headerOptions';
 import { useReminders } from '@/reminders/useReminders';
 import { startSync } from '@/sync';
 import { themeSync, useThemeSync } from '@/sync/theme';
@@ -36,25 +31,11 @@ export default function RootLayout() {
 }
 
 function Navigation() {
-  const { colors, scheme } = useTheme();
+  const { scheme } = useTheme();
   const headerOptions = useHeaderOptions();
+  const navigationTheme = useNavigationTheme();
   useReminders();
   useThemeSync();
-
-  const navigationTheme = useMemo(() => {
-    const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-    return {
-      ...base,
-      colors: {
-        primary: colors.accentText,
-        background: colors.background,
-        card: colors.background,
-        text: colors.text,
-        border: colors.line,
-        notification: colors.danger,
-      },
-    };
-  }, [colors, scheme]);
 
   useEffect(() => {
     SplashScreen.hide();

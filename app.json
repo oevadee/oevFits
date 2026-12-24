@@ -27,7 +27,7 @@
         "expo-build-properties",
         {
           "ios": {
-            "deploymentTarget": "17.0"
+            "deploymentTarget": "27.0"
           }
         }
       ],

@@ -18,7 +18,7 @@ export function ActivityButton() {
       onPress={() => router.push('/activity')}
       style={({ pressed }) => [styles.button, pressed && styles.pressed]}
     >
-      <Image source="sf:heart" tintColor={colors.accentText} style={styles.icon} />
+      <Image source="sf:heart" tintColor={colors.text} style={styles.icon} />
       {unseen > 0 ? <View testID="activity-dot" style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
     </Pressable>
   );

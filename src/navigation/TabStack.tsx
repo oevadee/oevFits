@@ -1,5 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { useHeaderOptions } from 'oev-design-system/navigation';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,8 +10,6 @@ import { Avatar } from '@/social/ui/Avatar';
 import { useSyncStatus } from '@/sync';
 import { needsOwner, needsSignIn } from '@/sync/ui/words';
 import { minTouch, radius, useTheme } from '@/theme';
-
-import { useHeaderOptions } from './headerOptions';
 
 /** Native tabs have no header of their own, so each tab is a small stack with one screen. */
 export function TabStack({ title, extra }: { title: string; extra?: () => ReactNode }) {
@@ -55,7 +54,7 @@ function ProfileButton() {
       {signedIn && account ? (
         <Avatar person={{ ...account, displayName: displayName || account.displayName }} size={28} />
       ) : (
-        <Image source="sf:person.crop.circle" tintColor={colors.accentText} style={styles.icon} />
+        <Image source="sf:person.crop.circle" tintColor={colors.text} style={styles.icon} />
       )}
       {attention ? <View style={[styles.dot, { backgroundColor: colors.danger }]} /> : null}
     </Pressable>

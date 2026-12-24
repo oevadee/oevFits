@@ -1,6 +1,6 @@
 # oevFits
 
-iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 17+. Offline first.
+iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 27+. Offline first.
 
 - Expo APIs change every release. Check `node_modules/<package>/build/*.d.ts` or https://docs.expo.dev/versions/v58.0.0/ before using one.
 - Use pnpm, never npm or yarn. Add Expo packages with `pnpm expo install`.
