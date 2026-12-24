@@ -52,7 +52,7 @@ jest.mock('../../activity/api', () => ({
 }));
 jest.mock('../../friends/api', () => ({
   ...jest.requireActual('../../friends/api'),
-  fetchMyAccount: async () => ({ username: 'adi', displayName: 'Adi', avatarPath: null }),
+  fetchMyAccount: async () => ({ username: 'adi' }),
   fetchFriends: async () => [],
   answerRequest: jest.fn(async (userId: string) => {
     cloud.items = cloud.items.filter((item) => !(item.kind === 'request' && item.actor.userId === userId));

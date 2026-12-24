@@ -24,7 +24,7 @@ const FIRST_RETRY = 5 * SECOND;
 const LAST_RETRY = 15 * 60 * SECOND;
 
 let status: SyncStatus = {
-  configured: false, checked: false, email: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
+  configured: false, checked: false, email: null, userId: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
 const listeners = new Set<() => void>();
 
@@ -72,13 +72,15 @@ async function refresh(db: Db): Promise<{ refused: number }> {
   const { waiting, refused, downloading } = await countWork(db);
   const account = await getAccount(db);
   const lastSyncedAt = await getState(db, 'last_synced_at');
+  const isSignedIn = account?.signedIn && status.problem !== 'signed-out';
   setStatus({
     waiting,
     downloading,
     lastSyncedAt: lastSyncedAt === null ? null : Number(lastSyncedAt),
     knownEmail: account?.email ?? null,
     checked: true,
-    email: account?.signedIn && status.problem !== 'signed-out' ? account.email : null,
+    email: isSignedIn ? account.email : null,
+    userId: isSignedIn ? account.id : null,
   });
   return { refused };
 }
@@ -443,7 +445,7 @@ export async function deleteAccount(everywhere = false): Promise<DeleteResult> {
     await setState(db, 'account', null);
     await activeCloud.signOut();
     failures = 0;
-    setStatus({ problem: null, email: null, knownEmail: null, lastSyncedAt: null });
+    setStatus({ problem: null, email: null, userId: null, knownEmail: null, lastSyncedAt: null });
     await refresh(db);
     isNotifying = true;
     try {

@@ -1,6 +1,7 @@
 /** The shared components come from the design system; only the ones about clothes live here. */
 export {
   AccentThemePicker,
+  Avatar,
   Button,
   Chip,
   confirmDeleteAccount,
@@ -9,11 +10,15 @@ export {
   EmptyState,
   Glass,
   IconButton,
+  Profile,
+  ProfileForm,
   Screen,
   Segmented,
   Settings,
   SettingsCard,
+  SignIn,
   StepHeader,
+  Switch,
   Text,
   TextField,
   ThemedInput,

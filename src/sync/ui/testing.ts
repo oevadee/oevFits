@@ -4,7 +4,7 @@ import type { ResetResult, SignInResult, SignUpResult, SyncStatus } from '../typ
 
 // An in-memory stand-in for '@/sync'. The test says what the cloud is doing.
 const SIGNED_OUT: SyncStatus = {
-  configured: true, checked: false, email: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
+  configured: true, checked: false, email: null, userId: null, knownEmail: null, running: false, waiting: 0, downloading: 0, lastSyncedAt: null, problem: null,
 };
 // Until `resetSync`, as in a build without cloud settings.
 let status: SyncStatus = { ...SIGNED_OUT, configured: false };
@@ -14,6 +14,8 @@ export const OWNER = { email: 'me@example.com', password: 'correct horse' };
 
 export function setSync(patch: Partial<SyncStatus>) {
   status = { ...status, ...patch };
+  // The id comes and goes with the email.
+  if ('email' in patch) status.userId = patch.email ? (patch.userId ?? 'me') : null;
   listeners.forEach((listener) => listener());
 }
 
@@ -47,6 +49,7 @@ export const sync = {
     setSync({ ...SIGNED_OUT, checked: status.checked });
     return 'ok';
   }),
+  avatarUrl: (path: string) => `https://cloud.example/${path}`,
   getSyncStatus: () => status,
   useSyncStatus: () =>
     useSyncExternalStore(

@@ -1,4 +1,5 @@
 import { removeStoredDir } from '@/db/files';
+import { PROFILE_KEY, removeKv } from '@/db/kv';
 import type { Db } from '@/db/sql';
 import { setLocksFromCloud } from '@/outfits/lock/store';
 import { DEFAULT_OUTFIT_COUNT, setOutfitCount } from '@/outfits/today/count';
@@ -22,4 +23,5 @@ export async function erasePhone(db: Db): Promise<void> {
   setLocksFromCloud([]);
   setOutfitCount(DEFAULT_OUTFIT_COUNT, { fromCloud: true });
   forgetProfile();
+  removeKv(PROFILE_KEY);
 }

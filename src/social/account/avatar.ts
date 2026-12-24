@@ -4,10 +4,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
 
 import { createId } from '@/db/id';
-import { avatarFiles, callCloud, type CloudCallProblem } from '@/sync';
+import { avatarFiles, callCloud, getSyncStatus, type CloudCallProblem } from '@/sync';
 
-import { refreshFriends } from '../friends/store';
 import { problemOf } from '../problems';
+
+import { avatarChanged } from './profile';
 
 /** Square, and small: a picture is never shown larger than this. */
 const SIZE = 512;
@@ -69,12 +70,14 @@ const removeQuietly = (paths: (string | null)[]): Promise<void> =>
 export async function pickAndSetAvatar(source: AvatarSource = 'library'): Promise<AvatarResult> {
   const picked = await pick(source);
   if (!picked) return 'cancelled';
+  const asker = getSyncStatus().userId;
   let made: string | null = null;
   let uploaded: string | null = null;
   try {
     made = await square(picked);
     uploaded = await avatarFiles.upload(`${createId(Date.now())}.jpg`, new File(made));
     const old = await callCloud<string | null>('set_avatar', { p_path: uploaded });
+    avatarChanged(asker, uploaded);
     uploaded = null;
     if (old) void removeQuietly([old]);
   } catch (error) {
@@ -84,18 +87,18 @@ export async function pickAndSetAvatar(source: AvatarSource = 'library'): Promis
   } finally {
     if (made) discard(made);
   }
-  await refreshFriends();
   return 'ok';
 }
 
 /** Back to the first letter of the name. */
 export async function removeAvatar(): Promise<Exclude<AvatarResult, 'cancelled'>> {
+  const asker = getSyncStatus().userId;
   try {
     const old = await callCloud<string | null>('set_avatar', { p_path: null });
+    avatarChanged(asker, null);
     if (old) void removeQuietly([old]);
   } catch (error) {
     return problemOf(error);
   }
-  await refreshFriends();
   return 'ok';
 }

@@ -16,7 +16,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 jest.mock('../api', () => ({
   ...jest.requireActual('../api'),
-  fetchMyAccount: jest.fn(async () => ({ username: 'adi', displayName: '' })),
+  fetchMyAccount: jest.fn(async () => ({ username: 'adi' })),
   fetchFriends: jest.fn(async () => []),
 }));
 

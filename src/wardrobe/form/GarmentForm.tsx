@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Text, ThemedInput, type ThemedInputProps } from '@/components';
+import { Button, Switch, Text, ThemedInput, type ThemedInputProps } from '@/components';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 
 import { CATEGORY_INFO, isAllYear } from '../categories';
 import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
@@ -27,7 +27,6 @@ type Props = {
 
 /** Shared by adding and editing. Nothing in it is required. */
 export function GarmentForm({ value, onChange, onResetColors, disabled = false }: Props) {
-  const { colors } = useTheme();
   const [choosingCategory, setChoosingCategory] = useState(false);
   const enabled = useEnabledCategories();
   const occasionsOn = useOccasionsEnabled();
@@ -132,21 +131,7 @@ export function GarmentForm({ value, onChange, onResetColors, disabled = false }
         </Field>
       ) : null}
 
-      <View style={styles.row}>
-        <Text variant="heading" style={styles.grow}>
-          Fine in rain
-        </Text>
-        <Switch
-          accessibilityLabel="Fine in rain"
-          accessibilityRole="switch"
-          accessibilityState={{ checked: value.rainOk, disabled }}
-          value={value.rainOk}
-          onValueChange={(rainOk) => onChange({ rainOk })}
-          disabled={disabled}
-          trackColor={{ true: colors.accent, false: colors.line }}
-          ios_backgroundColor={colors.line}
-        />
-      </View>
+      <Switch label="Fine in rain" value={value.rainOk} onChange={(rainOk) => onChange({ rainOk })} disabled={disabled} />
 
       <Field title="Note">
         <Input

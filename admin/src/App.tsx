@@ -11,7 +11,7 @@ import { Today } from './app/Today';
 import { Wardrobe } from './app/Wardrobe';
 import { ClosetProvider } from './closet';
 import { NewPassword } from './NewPassword';
-import { ProfileProvider } from './profile';
+import { ProfileProvider, useProfile } from './profile';
 import { navigate, usePath } from './router';
 import { useSession } from './session';
 import { ProfilePage } from './settings/ProfilePage';
@@ -19,7 +19,7 @@ import { Shell } from './Shell';
 import { SignIn } from './SignIn';
 import { PostPage } from './social/PostPage';
 import { StealPage } from './social/StealPage';
-import { openedResetLink, supabase } from './supabase';
+import { openedResetLink } from './supabase';
 
 export type Page = 'today' | 'wardrobe' | 'friends' | 'history' | 'profile' | 'admin';
 
@@ -33,24 +33,21 @@ function pageOf(path: string): Page | null {
 
 export function App() {
   const session = useSession();
-  const path = usePath();
-  const [admin, setAdmin] = useState<boolean | undefined>(undefined);
-  // Undefined while checking. An account without a username picks one first, like in the app.
-  const [named, setNamed] = useState<boolean | undefined>(undefined);
-
   const [resetting, setResetting] = useState(openedResetLink);
 
-  const userId = session?.user.id;
-  useEffect(() => {
-    setAdmin(undefined);
-    if (!userId) return;
-    isAdmin().then(setAdmin, () => setAdmin(false));
-    setNamed(undefined);
-    supabase.rpc('my_account').then(
-      ({ data, error }) => setNamed(error ? true : Array.isArray(data) && data.length > 0),
-      () => setNamed(true),
-    );
-  }, [userId]);
+  if (session === undefined) return <div className="center"><Loading /></div>;
+  if (!session) return <SignIn />;
+  const email = session.user.email ?? '';
+  if (resetting) return <NewPassword email={email} onDone={() => setResetting(false)} />;
+  // Starts from nothing for another account.
+  return <ProfileProvider key={session.user.id}><Site userId={session.user.id} email={email} /></ProfileProvider>;
+}
+
+function Site({ userId, email }: { userId: string; email: string }) {
+  const path = usePath();
+  const { isNew, isReady } = useProfile();
+  const [admin, setAdmin] = useState<boolean | undefined>(undefined);
+  useEffect(() => void isAdmin().then(setAdmin, () => setAdmin(false)), []);
 
   const page = pageOf(path);
   // Only an admin may stay on /admin. The database refuses everyone else anyway.
@@ -64,17 +61,15 @@ export function App() {
     if (page === null || refused) navigate('/', true);
   }, [page, refused]);
 
-  if (session === undefined) return <div className="center"><Loading /></div>;
-  if (!session || !userId) return <SignIn />;
-  if (resetting) return <NewPassword email={session.user.email ?? ''} onDone={() => setResetting(false)} />;
-  if (named === undefined) return <div className="center"><Loading /></div>;
-  if (!named) return <ChooseUsername onDone={() => setNamed(true)} />;
+  if (!isReady) return <div className="center"><Loading /></div>;
+  // Without an answer the site opens anyway, and each page says what it could not load.
+  if (isNew) return <ChooseUsername userId={userId} />;
   if (page === null || refused) return null;
   if (page === 'admin' && admin === undefined) return <div className="center"><Loading /></div>;
 
   return (
-    <ClosetProvider userId={userId}><ProfileProvider>
-      <Shell page={page} admin={admin === true} email={session.user.email ?? ''}>
+    <ClosetProvider userId={userId}>
+      <Shell page={page} admin={admin === true} email={email}>
         {page === 'today' && <Today />}
         {page === 'wardrobe' && (adding ? <AddPiece /> : <Wardrobe editingId={editingId} />)}
         {page === 'friends' && (postId ? (stealing ? <StealPage key={postId} id={postId} /> : <PostPage key={postId} id={postId} />) : <Friends />)}
@@ -82,6 +77,6 @@ export function App() {
         {page === 'profile' && <ProfilePage />}
         {page === 'admin' && <AdminPanel path={path} />}
       </Shell>
-    </ProfileProvider></ClosetProvider>
+    </ClosetProvider>
   );
 }

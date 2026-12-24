@@ -2,7 +2,7 @@
 
 The website of oevFits, on the same Vercel address for everyone. Sign in with your oevFits
 account and you get Today, Wardrobe, Friends and History, read from what your iPhone synced to
-Supabase. Accounts listed in `public.admins` also get **Admin** in the sidebar (`/admin`): every
+Supabase. Accounts listed in `public.admins` also get **Admin** in the bar (`/admin`): every
 account, totals across everyone, and the category requests people send from Settings > Categories.
 Anyone else who opens `/admin` is sent back to Today, and the database refuses the admin calls anyway.
 
@@ -31,11 +31,13 @@ plain TypeScript from the app's `src/` through the `@/` alias (category names, t
 React Native.
 
 The look comes from `oev-design-system/web`: its components, and its `--oev-*` variables in `src/styles.css`,
-which only lays things out. Up to 640px wide the sidebar is behind a menu button.
+which only lays things out. Up to 640px wide the places are behind a menu button.
 
-Profile and settings (`/profile`, from the name at the bottom of the sidebar) holds the phone's Profile and
+Profile and settings (`/profile`, from the picture at the top right) holds the phone's Profile and
 Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
-occasions, your taste and deleting the account (`src/cloud/account.ts`, the same `delete-account` function as the phone). The account's settings live in its one `profiles` row, which the phone syncs too:
+occasions, your taste and deleting the account (the same `delete-account` function as the phone). Name, username and
+picture belong to the login and are the same in every oev app: `src/cloud/account.ts` reads and saves them with
+`my_profile`, `save_profile` and `set_avatar` of oevDB. The account's settings live in its one `profiles` row, which the phone syncs too:
 change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`) belongs to
 the login and is the same in every oev app. Reminders, backup and the app icon are phone-only.
 

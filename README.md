@@ -68,7 +68,7 @@ From your ratings the app learns which garments you like, which ones you like to
 
 ## Cloud sync
 
-Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, the categories, the occasions switch, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name, a preset (Menswear, Womenswear or Everything), the categories, occasions, the weather, reminders and the first clothes. Every step can be skipped.
+Without these steps the app works the same, and shows nothing about sync. With them, the app asks to sign in before anything else, and works offline after that. Your name, username, photo and theme are the same in every oev app. The categories, the occasions switch, the number of outfits and what is locked in follow the account to a new phone. A new account starts with a short onboarding: a name and username, a preset (Menswear, Womenswear or Everything), the categories, occasions, the weather, reminders and the first clothes. Every step can be skipped.
 
 1. The database is in [oevDB](https://github.com/oevadee/oevDB), which oevPets and oevBody use too. One account works in all of them. Follow its README to put it into a Supabase project. Every change to the database goes there: `supabase/` in this repository is only the history up to December 2026.
    **Settings > Account > Delete account** uses its function `delete-account`. It deletes what oevFits has, and the login only when no other app uses it.
