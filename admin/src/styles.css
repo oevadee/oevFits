@@ -112,6 +112,11 @@ kbd { font: inherit; font-size: 13px; padding: 0 var(--oev-spacing-sm); border-r
 .catlist { display: flex; flex-direction: column; }
 .cat { font: inherit; display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--oev-radius-md); border: 0; background: transparent; color: var(--oev-text-muted); cursor: pointer; text-align: left; }
 .cat.active { background: var(--oev-accent-soft); color: var(--oev-text); }
+@media (max-width: 640px) {
+  .filters { flex-basis: 100%; max-width: none; }
+  .catlist { flex-direction: row; overflow-x: auto; }
+  .cat { flex: none; gap: var(--oev-spacing-sm); }
+}
 .grid-pieces { flex: 3 1 420px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--oev-spacing-md); }
 .wide { grid-column: 1 / -1; }
 .piece { font: inherit; display: flex; flex-direction: column; gap: var(--oev-spacing-sm); min-width: 0; padding: 0; border: 0; background: none; color: var(--oev-text); text-align: left; cursor: pointer; }
@@ -199,7 +204,9 @@ kbd { font: inherit; font-size: 13px; padding: 0 var(--oev-spacing-sm); border-r
 .next-fits { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--oev-spacing-md); }
 .next-fit { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--oev-spacing-sm); padding: 12px; font: inherit; cursor: pointer; position: relative; text-align: left; }
 .next-fit.selected { border-color: var(--oev-accent-text); }
-.corner { position: absolute; top: -14px; right: 12px; background: linear-gradient(var(--oev-accent-soft), var(--oev-accent-soft)), var(--oev-surface); }
+.corner { position: absolute; top: -14px; right: 12px; }
+/* Solid under the soft accent, or the card's outline shows through the tag. */
+.corner.oev-selected { background: linear-gradient(var(--oev-accent-soft) 0 0) var(--oev-surface); }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--oev-spacing-sm); text-align: center; }
 .week-day { display: flex; flex-direction: column; align-items: center; gap: var(--oev-spacing-xs); }
 .week-box { width: 100%; aspect-ratio: 1; border-radius: var(--oev-radius-sm); background: var(--oev-line); }

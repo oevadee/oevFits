@@ -174,7 +174,7 @@ export function History() {
 
       <Card title="The last 12 months">
         <p className="small muted">{yearCount} {yearCount === 1 ? 'fit' : 'fits'} logged. A stronger colour means a better rating.</p>
-        <div className="scroll-x">
+        <div className="scroll-x" ref={showLatest}>
           <div className="heatmap">
             {year.map((cell) => <span key={cell.date} className={`heat l${cell.level}`} title={cell.date} />)}
           </div>
@@ -183,3 +183,6 @@ export function History() {
     </div>
   );
 }
+
+/** A phone fits only part of the year: start at today, not at a year ago. */
+const showLatest = (element: HTMLDivElement | null) => { if (element) element.scrollLeft = element.scrollWidth; };
