@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components';
+import { Button, Text } from '@/components';
 import { daysBetween } from '@/outfits/engine';
 import { useWearsOf } from '@/ratings/storage';
 import { scoreOf, scoreText } from '@/ratings/ui/month';
@@ -22,8 +22,16 @@ export function shortDay(date: string, today: string): string {
 export function GarmentStats({ garmentId }: { garmentId: string }) {
   const { colors } = useTheme();
   const today = useCalendarDate();
-  const { days, loading } = useWearsOf(garmentId);
+  const { days, loading, error, retry } = useWearsOf(garmentId);
   if (loading && days.length === 0) return null;
+  if (error && days.length === 0) {
+    return (
+      <>
+        <Text color="danger">How often you wore it could not be loaded.</Text>
+        <Button label="Try again" variant="secondary" onPress={retry} />
+      </>
+    );
+  }
   const scores = days.flatMap(({ rating }) => (rating ? [scoreOf(rating)] : []));
   const average = scores.length > 0 ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
   const last = days[0];

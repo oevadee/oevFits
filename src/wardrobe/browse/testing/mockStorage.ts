@@ -7,11 +7,20 @@ import type { Garment, GarmentDetails } from '../../types';
 // An in-memory wardrobe with the same hooks as the real storage.
 let garments: Garment[] = [];
 const listeners = new Set<() => void>();
+let failing = false;
+/** Until this is off and somebody tries again, nothing can be read. */
+export function setFailing(next: boolean) {
+  failing = next;
+}
+let failed = false;
 
 export function setGarments(next: Garment[]) {
   garments = next;
+  failed = failing;
   listeners.forEach((listener) => listener());
 }
+
+const retry = () => setGarments([...garments]);
 
 function useAll() {
   return useSyncExternalStore(
@@ -33,14 +42,14 @@ export function useGarments(filter: GarmentFilter = {}) {
       (!filter.category || item.category === filter.category) &&
       createMatcher(filter)(item),
   );
-  return { garments: matching, loading: false, error: null };
+  return { garments: failed ? [] : matching, loading: false, error: failed ? 'disk' : null, retry };
 }
 
 export function useGarmentCounts(filter: GarmentFilter = {}) {
   const { garments: matching } = useGarments(filter);
   const counts = emptyCounts();
   for (const item of matching) counts[item.category] += 1;
-  return { counts, total: matching.length, loading: false, error: null };
+  return { counts, total: matching.length, loading: false, error: failed ? 'disk' : null, retry };
 }
 
 export function useCategoryCounts(filter: GarmentFilter = {}) {

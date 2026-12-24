@@ -85,6 +85,14 @@ function Overview({ days, today, onOpen }: { days: readonly WornDay[]; today: st
         <Stat value={stats.average === null ? '\u2013' : scoreText(stats.average)} label="average score" spoken={stats.average === null ? 'no average score yet' : undefined} />
         <Stat value={String(streak)} label={streak === 1 ? 'day streak' : 'days streak'} strong icon={streak > 0 ? 'flame' : undefined} />
       </View>
+      {shown.error ? (
+        <>
+          <Text color="danger" accessibilityRole="alert">
+            This month could not be loaded.
+          </Text>
+          <Button label="Try again" variant="secondary" onPress={shown.retry} />
+        </>
+      ) : null}
       <MonthCalendar
         month={month}
         days={inMonth}

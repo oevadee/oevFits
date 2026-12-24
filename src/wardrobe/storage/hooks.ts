@@ -25,9 +25,9 @@ export function useGarments(
 /** `garment` is null while loading and when there is no such garment. */
 export function useGarment(
   id: string,
-): { garment: Garment | null; loading: boolean; error: string | null } {
-  const { data, current, loading, error } = useLive<Garment | null>(subscribe, getGarment, id, null);
-  return { garment: current ? data : null, loading, error };
+): { garment: Garment | null; loading: boolean; error: string | null; retry: () => void } {
+  const { data, current, loading, error, retry } = useLive<Garment | null>(subscribe, getGarment, id, null);
+  return { garment: current ? data : null, loading, error, retry };
 }
 
 type CountFilter = Pick<GarmentFilter, 'seasons' | 'statuses' | 'search' | 'occasion'>;
@@ -38,12 +38,12 @@ type CountFilter = Pick<GarmentFilter, 'seasons' | 'statuses' | 'search' | 'occa
  */
 export function useGarmentCounts(
   filter: CountFilter = {},
-): { counts: Record<Category, number>; total: number; loading: boolean; error: string | null } {
+): { counts: Record<Category, number>; total: number; loading: boolean; error: string | null; retry: () => void } {
   const { seasons, statuses, search, occasion } = filter;
   const key = JSON.stringify({ seasons, statuses, search, occasion });
-  const { data, loading, error } = useLive(subscribe, loadCounts, key, NO_COUNTS);
+  const { data, loading, error, retry } = useLive(subscribe, loadCounts, key, NO_COUNTS);
   const total = useMemo(() => Object.values(data).reduce((sum, count) => sum + count, 0), [data]);
-  return { counts: data, total, loading, error };
+  return { counts: data, total, loading, error, retry };
 }
 
 /** Just the counts of `useGarmentCounts`. */

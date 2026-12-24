@@ -45,7 +45,7 @@ export function WardrobeScreen() {
     // With occasions off there is no way to see or clear that filter.
     return occasionsOn ? shown : { ...shown, occasion: null };
   }, [chosen, categoryGone, occasionsOn]);
-  const { garments: filtered, loading, error } = useGarments(toQuery(filter));
+  const { garments: filtered, loading, error, retry } = useGarments(toQuery(filter));
   const [typed, setTyped] = useState('');
   const garments = useMemo(() => searchGarments(filtered, typed), [filtered, typed]);
   const locks = useLocks();
@@ -83,6 +83,11 @@ export function WardrobeScreen() {
   const sync = useSyncStatus();
   const busy = loading || everything.loading;
   const failed = !!error || !!everything.error;
+  const { retry: recount } = everything;
+  const tryAgain = useCallback(() => {
+    retry();
+    recount();
+  }, [retry, recount]);
   const noClothes = !busy && !failed && everything.total === 0;
   const unfiltered = filter.category === null && activeFilters(filter) === 0;
 
@@ -90,7 +95,7 @@ export function WardrobeScreen() {
     if (busy) {
       return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your wardrobe" style={styles.spinner} />;
     }
-    if (failed) return undefined;
+    if (failed) return <EmptyState title="Your wardrobe could not be loaded" action={{ label: 'Try again', onPress: tryAgain }} />;
     if (noClothes) return <NoClothes />;
     if (typed.trim() && filtered.length > 0) {
       return (
@@ -116,7 +121,7 @@ export function WardrobeScreen() {
         action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER) }}
       />
     );
-  }, [busy, failed, noClothes, unfiltered, colors.textMuted, typed, filtered.length]);
+  }, [busy, failed, noClothes, unfiltered, colors.textMuted, typed, filtered.length, tryAgain]);
 
   return (
     // Not clear of the tab bar, so that the clothes scroll under its glass.
@@ -138,10 +143,13 @@ export function WardrobeScreen() {
           <FilterBar filter={filter} counts={counts} onChange={changeFilter} />
         </>
       ) : null}
-      {failed ? (
-        <Text color="danger" accessibilityRole="alert" style={styles.error}>
-          Your wardrobe could not be loaded. Close the app and open it again.
-        </Text>
+      {failed && garments.length > 0 ? (
+        <View style={styles.error}>
+          <Text color="danger" accessibilityRole="alert">
+            Your wardrobe could not be loaded. This may be out of date.
+          </Text>
+          <Button label="Try again" variant="secondary" onPress={tryAgain} />
+        </View>
       ) : null}
       <FlatList
         ref={list}
@@ -222,6 +230,6 @@ const styles = StyleSheet.create({
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
   spinner: { flex: 1 },
   getting: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
 });

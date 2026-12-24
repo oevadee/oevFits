@@ -5,7 +5,7 @@ import { ThemeProvider } from '@/theme';
 
 import { GarmentScreen } from '../GarmentScreen';
 import { garment } from '../testing/fixtures';
-import { setGarments } from '../testing/mockStorage';
+import { setFailing, setGarments } from '../testing/mockStorage';
 
 let mockParams: Record<string, string> = {};
 const mockRouter = { canGoBack: () => true, back: jest.fn(), replace: jest.fn(), navigate: jest.fn() };
@@ -117,4 +117,14 @@ test('locks a garment in for Today, and moves the lock to another of the same ki
   expect(screen.getByText(/^Locked in .+ instead of .+\.$/)).toBeTruthy();
   await again.press(screen.getByRole('button', { name: 'Unlock' }));
   expect(getLocks()).toEqual([]);
+});
+
+test('reads the garment again after it could not be loaded', async () => {
+  setFailing(true);
+  const user = await open('tee');
+  expect(screen.getByText('This garment could not be loaded')).toBeTruthy();
+  expect(screen.queryByText('This garment is gone')).toBeNull();
+  setFailing(false);
+  await user.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(title('tee')).toBeTruthy();
 });

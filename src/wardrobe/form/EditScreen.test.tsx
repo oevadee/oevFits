@@ -14,7 +14,7 @@ const garment: Garment = {
   photo: { cutoutPath: 'c.webp', thumbnailPath: 't.png', originalPath: 'o.jpg', width: 900, height: 1000 },
 };
 
-let mockLive: { garment: Garment | null; loading: boolean; error: string | null };
+let mockLive: { garment: Garment | null; loading: boolean; error: string | null; retry?: () => void };
 const mockUpdate = jest.fn();
 const mockReplace = jest.fn();
 const mockRouter = { canGoBack: () => true, back: jest.fn(), replace: jest.fn() };
@@ -139,4 +139,14 @@ it('handles a missing garment', async () => {
   expect(screen.getByText('This garment is gone')).toBeTruthy();
   await user.press(button('Go back'));
   expect(mockRouter.back).toHaveBeenCalled();
+});
+
+it('can be tried again when the garment could not be loaded', async () => {
+  const retry = jest.fn();
+  mockLive = { garment: null, loading: false, error: 'disk', retry };
+  const user = await open();
+  expect(screen.getByText('This garment could not be loaded')).toBeTruthy();
+  await user.press(button('Try again'));
+  expect(retry).toHaveBeenCalled();
+  expect(mockRouter.back).not.toHaveBeenCalled();
 });

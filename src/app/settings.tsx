@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Settings, SettingsCard, Text } from '@/components';
+import { Button, Settings, SettingsCard, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
@@ -65,6 +65,7 @@ function DataCheck() {
   const wardrobe = useGarmentCounts({ statuses: ANY_STATUS });
   const { colors } = useTheme();
   const [missing, setMissing] = useState<number | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -78,12 +79,25 @@ function DataCheck() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setMissing(null);
+    setAttempt((count) => count + 1);
+    wardrobe.retry();
+  };
 
   if (missing === null || wardrobe.loading) {
     return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Checking your data" />;
   }
-  if (missing === 'failed' || wardrobe.error) return <Text color="danger">Your saved data could not be read.</Text>;
+  if (missing === 'failed' || wardrobe.error) {
+    return (
+      <>
+        <Text color="danger">Your saved data could not be read.</Text>
+        <Button label="Try again" accessibilityLabel="Check your data again" variant="secondary" onPress={retry} />
+      </>
+    );
+  }
 
   return (
     <View style={styles.rows}>

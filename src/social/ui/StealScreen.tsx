@@ -72,6 +72,14 @@ export function StealScreen() {
     );
   }
 
+  if (wardrobe.error && wardrobe.garments.length === 0) {
+    return (
+      <Screen>
+        <EmptyState title="Your clothes could not be loaded" action={{ label: 'Try again', onPress: wardrobe.retry }} />
+      </Screen>
+    );
+  }
+
   const outfit = result.outfits.length > 0 ? result.outfits[index % result.outfits.length]! : null;
   const garments = outfit ? outfit.items.flatMap(({ garmentId }) => byId.get(garmentId) ?? []) : [];
   const missing = missingLine(result.missing);

@@ -13,6 +13,7 @@ type Pages = {
   show: (id: string) => void;
   loading: boolean;
   error: string | null;
+  retry: () => void;
 };
 
 type Opened = { order: string[]; showArchived: boolean };
@@ -51,5 +52,9 @@ export function usePages(openedId: string, filter: WardrobeFilter): Pages {
     show: setCurrentId,
     loading: pages.length === 0 && (matching.loading || live.loading),
     error: live.error ?? (opened ? null : matching.error),
+    retry: () => {
+      matching.retry();
+      live.retry();
+    },
   };
 }
