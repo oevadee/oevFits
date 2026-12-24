@@ -267,3 +267,14 @@ it('never calls clothes deleted when they could not be loaded', async () => {
   await user.press(screen.getAllByRole('button', { name: 'Try again' }).at(-1)!);
   expect(mockClothes.retry).toHaveBeenCalled();
 });
+
+it('shares a day as a picture from its header', async () => {
+  resetRatings([wornDay(yesterday, clothes)]);
+  await start();
+  await act(async () => router.push(`/day/${yesterday}`));
+  // iOS draws the header, so the button is a prop of it and not a view.
+  const headers = screen.container.queryAll(({ props }) => Array.isArray(props.headerRightBarButtonItems));
+  const [button] = headers.at(-1)!.props.headerRightBarButtonItems;
+  expect(button).toMatchObject({ accessibilityLabel: 'Share as picture' });
+  expect(button.disabled).not.toBe(true);
+});

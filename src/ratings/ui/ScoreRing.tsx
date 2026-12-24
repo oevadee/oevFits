@@ -22,7 +22,7 @@ export function ScoreRing({ score }: { score: number }) {
           cx={SIZE / 2}
           cy={SIZE / 2}
           r={R}
-          stroke={colors.accent}
+          stroke={colors.accentText}
           strokeWidth={STROKE}
           strokeLinecap="round"
           strokeDasharray={`${(score / 5) * LENGTH} ${LENGTH}`}

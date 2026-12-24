@@ -21,7 +21,7 @@ export function LockPicker() {
   const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const locks = useLocks();
-  const { garments, loading, error } = useGarments(AVAILABLE);
+  const { garments, loading, error, retry } = useGarments(AVAILABLE);
   const byId = useMemo(() => new Map(garments.map((garment) => [garment.id, garment])), [garments]);
 
   const columns = width < 360 || fontScale > 1.3 ? 2 : 3;
@@ -39,13 +39,14 @@ export function LockPicker() {
       </Screen>
     );
   }
-  if (error || garments.length === 0) {
+  if (garments.length === 0) {
     return (
       <Screen>
-        <EmptyState
-          title={error ? 'Your clothes could not be loaded' : 'Nothing to lock in'}
-          body={error ? 'Go back and try again.' : 'Clothes that are not in the laundry show up here.'}
-        />
+        {error ? (
+          <EmptyState title="Your clothes could not be loaded" action={{ label: 'Try again', onPress: retry }} />
+        ) : (
+          <EmptyState title="Nothing to lock in" body="Clothes that are not in the laundry show up here." />
+        )}
       </Screen>
     );
   }

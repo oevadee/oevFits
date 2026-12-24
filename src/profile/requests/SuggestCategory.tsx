@@ -48,7 +48,7 @@ export function SuggestCategory() {
       const result = await requestCategory(name);
       if (result === 'sent') {
         setTyped('');
-        setMessage({ text: `Thanks! “${name}” is on its way.`, problem: false });
+        setMessage({ text: `“${name}” is on its way.`, problem: false });
         load();
       } else {
         setMessage({
@@ -83,7 +83,7 @@ export function SuggestCategory() {
           editable={!sending}
           style={styles.grow}
         />
-        <Button label="Send" onPress={() => void submit()} loading={sending} disabled={!sending && (tooShort || !!already)} />
+        <Button label="Send" variant="soft" onPress={() => void submit()} loading={sending} disabled={!sending && (tooShort || !!already)} />
       </View>
       {already ? (
         <Text variant="caption" color="textMuted">{already} is here already. Switch it on above.</Text>

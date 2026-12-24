@@ -7,7 +7,7 @@ import { recallList } from '../lastList';
 import { NO_FILTER } from '../filter';
 import { WardrobeScreen } from '../WardrobeScreen';
 import { garment } from '../testing/fixtures';
-import { setGarments } from '../testing/mockStorage';
+import { setFailing, setGarments } from '../testing/mockStorage';
 
 const mockNavigate = jest.fn();
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
@@ -114,4 +114,13 @@ test('counts and chips follow season and status', async () => {
   await user.press(button('Any season'));
   await user.press(button('Archived'));
   expect(button('Jackets, 1 garment')).toBeTruthy();
+});
+
+test('reads the wardrobe again after it could not be loaded', async () => {
+  setFailing(true);
+  const user = await open();
+  expect(screen.getByText('Your wardrobe could not be loaded')).toBeTruthy();
+  setFailing(false);
+  await user.press(button('Try again'));
+  expect(cell('White tee')).toBeTruthy();
 });

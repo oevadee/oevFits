@@ -107,7 +107,7 @@ export const PostCard = memo(function PostCard({ post, width, onOpen: openId, on
 
 const styles = StyleSheet.create({
   card: { gap: spacing.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: minTouch },
   grow: { flex: 1 },
   name: { fontWeight: '600' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: -spacing.sm },

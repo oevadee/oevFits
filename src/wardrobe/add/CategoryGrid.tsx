@@ -47,6 +47,6 @@ export function CategoryGrid({ categories, onChoose }: {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', gap: spacing.sm },
-  tile: { alignItems: 'center', padding: spacing.sm, borderRadius: radius.md },
+  tile: { alignItems: 'center', padding: spacing.sm, borderRadius: radius.lg, borderCurve: 'continuous' },
   drawing: { pointerEvents: 'none' },
 });

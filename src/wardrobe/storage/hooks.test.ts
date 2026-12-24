@@ -70,9 +70,9 @@ it('never shows the previous garment under a new id', async () => {
   let answer!: (value: Garment | null) => void;
   mockStore.getGarment.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
   await rerender({ id: 'b' });
-  expect(result.current).toEqual({ garment: null, loading: true, error: null });
+  expect(result.current).toEqual({ garment: null, loading: true, error: null, retry: expect.any(Function) });
   await act(async () => answer(null));
-  expect(result.current).toEqual({ garment: null, loading: false, error: null });
+  expect(result.current).toEqual({ garment: null, loading: false, error: null, retry: expect.any(Function) });
 });
 
 it('counts every category', async () => {

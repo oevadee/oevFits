@@ -2,7 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
 import { garment } from '@/wardrobe/browse/testing/fixtures';
-import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
+import { setFailing, setGarments } from '@/wardrobe/browse/testing/mockStorage';
 
 import { LockPicker } from './LockPicker';
 import { getLocks, lockIn, unlockAll } from './store';
@@ -45,4 +45,14 @@ test('a tap on what is locked already keeps the lock', async () => {
   await render(<LockPicker />, { wrapper: ThemeProvider });
   await userEvent.setup().press(await screen.findByRole('button', { name: /^White/ }));
   expect(getLocks()).toEqual([{ id: 'white', slot: 'shoes' }]);
+});
+
+test('reads the clothes again after they could not be loaded', async () => {
+  setFailing(true);
+  setGarments([garment('white', { category: 'shoes', name: 'White' })]);
+  await render(<LockPicker />, { wrapper: ThemeProvider });
+  expect(screen.getByText('Your clothes could not be loaded')).toBeTruthy();
+  setFailing(false);
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
+  expect(screen.getByRole('button', { name: /^White/ })).toBeTruthy();
 });

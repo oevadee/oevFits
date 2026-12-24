@@ -110,7 +110,7 @@ export function OutfitTile({
 
 const styles = StyleSheet.create({
   tile: { overflow: 'hidden' },
-  rounded: { borderRadius: radius.xl },
+  rounded: { borderRadius: radius.xl, borderCurve: 'continuous' },
   piece: { position: 'absolute' },
   badge: {
     position: 'absolute', width: BADGE, height: BADGE, borderRadius: radius.full,

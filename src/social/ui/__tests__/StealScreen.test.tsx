@@ -9,6 +9,7 @@ import { resetFeed } from '../../posts/feed';
 import { StealScreen } from '../StealScreen';
 
 const mockNavigate = jest.fn();
+const mockClothes = { failed: false, retry: jest.fn() };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mockNavigate }),
   useLocalSearchParams: () => ({ id: 'post-1' }),
@@ -22,7 +23,9 @@ jest.mock('@/wardrobe/storage', () => {
     make('jeans', 'pants', { colors: [{ hex: '#3B5B8C', share: 1 }] }),
     make('sneakers', 'shoes', { colors: [{ hex: '#FFFFFF', share: 1 }] }),
   ];
-  return { resolveUri: (path: string) => `file:///documents/${path}`, useGarments: () => ({ garments: mine, loading: false, error: null }) };
+  return { resolveUri: (path: string) => `file:///documents/${path}`, useGarments: () => mockClothes.failed
+    ? { garments: [], loading: false, error: 'disk', retry: mockClothes.retry }
+    : { garments: mine, loading: false, error: null, retry: mockClothes.retry } };
 });
 jest.mock('@/profile/useCategories', () => ({ useEnabledCategories: () => jest.requireActual('@/wardrobe/types').CATEGORIES }));
 jest.mock('@/weather', () => ({ useDayWeather: () => ({ date: '2026-12-18', weather: null }) }));
@@ -93,4 +96,14 @@ test('tries again when the fit could not be loaded', async () => {
   expect(await screen.findByText('This fit could not be loaded')).toBeTruthy();
   await user.press(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText(/closest you have to Maja/)).toBeTruthy();
+});
+
+test('never says that nothing is close when the clothes could not be loaded', async () => {
+  mockClothes.failed = true;
+  await render(<StealScreen />, { wrapper: ThemeProvider });
+  expect(await screen.findByText('Your clothes could not be loaded')).toBeTruthy();
+  expect(screen.queryByText('Nothing close in your wardrobe')).toBeNull();
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
+  expect(mockClothes.retry).toHaveBeenCalled();
+  mockClothes.failed = false;
 });

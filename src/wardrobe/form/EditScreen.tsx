@@ -15,7 +15,7 @@ import { GarmentForm } from './GarmentForm';
 
 export function EditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { garment, loading, error } = useGarment(id);
+  const { garment, loading, error, retry } = useGarment(id);
   const { colors } = useTheme();
   const leave = useLeave();
 
@@ -30,10 +30,12 @@ export function EditScreen() {
       <Screen>
         {loading ? (
           <ActivityIndicator color={colors.accentText} accessibilityLabel="Loading" />
+        ) : error ? (
+          <EmptyState title="This garment could not be loaded" action={{ label: 'Try again', onPress: retry }} />
         ) : (
           <EmptyState
-            title={error ? 'This garment could not be loaded' : 'This garment is gone'}
-            body={error ? 'Go back and open it again.' : 'It was deleted from your wardrobe.'}
+            title="This garment is gone"
+            body="It was deleted from your wardrobe."
             action={{ label: 'Go back', onPress: leave }}
           />
         )}

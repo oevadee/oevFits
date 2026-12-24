@@ -85,6 +85,14 @@ function Overview({ days, today, onOpen }: { days: readonly WornDay[]; today: st
         <Stat value={stats.average === null ? '\u2013' : scoreText(stats.average)} label="average score" spoken={stats.average === null ? 'no average score yet' : undefined} />
         <Stat value={String(streak)} label={streak === 1 ? 'day streak' : 'days streak'} strong icon={streak > 0 ? 'flame' : undefined} />
       </View>
+      {shown.error ? (
+        <>
+          <Text color="danger" accessibilityRole="alert">
+            This month could not be loaded.
+          </Text>
+          <Button label="Try again" variant="secondary" onPress={shown.retry} />
+        </>
+      ) : null}
       <MonthCalendar
         month={month}
         days={inMonth}
@@ -130,7 +138,7 @@ const styles = StyleSheet.create({
   gap: { height: spacing.sm + 2 },
   overview: { paddingHorizontal: spacing.md, gap: spacing.sm + 4, paddingBottom: spacing.sm + 2 },
   stats: { flexDirection: 'row', gap: spacing.sm + 2 },
-  stat: { flex: 1, borderRadius: radius.lg, padding: spacing.sm + 4, gap: spacing.xs, justifyContent: 'space-between' },
+  stat: { flex: 1, borderRadius: radius.lg, borderCurve: 'continuous', padding: spacing.sm + 4, gap: spacing.xs, justifyContent: 'space-between' },
   statTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   statValue: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
   statIcon: { width: 18, height: 20 },

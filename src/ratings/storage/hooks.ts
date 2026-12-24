@@ -36,9 +36,9 @@ export function useWornCount(): number | null {
 const loadCount = (): Promise<number | null> => countWornDays();
 
 /** The days a garment was worn, newest first. */
-export function useWearsOf(garmentId: string): { days: WornDay[]; loading: boolean; error: string | null } {
-  const { data, current, loading, error } = useLive<WornDay[]>(subscribe, listWornDaysWith, garmentId, NO_DAYS);
-  return { days: current ? data : NO_DAYS, loading, error };
+export function useWearsOf(garmentId: string): { days: WornDay[]; loading: boolean; error: string | null; retry: () => void } {
+  const { data, current, loading, error, retry } = useLive<WornDay[]>(subscribe, listWornDaysWith, garmentId, NO_DAYS);
+  return { days: current ? data : NO_DAYS, loading, error, retry };
 }
 
 /** The worn days of one month ('YYYY-MM'), newest first. */

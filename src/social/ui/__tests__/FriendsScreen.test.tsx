@@ -8,6 +8,8 @@ import type { Account, FriendEntry, SearchHit } from '../../friends/api';
 import { resetFriends } from '../../friends/store';
 import { FriendsScreen } from '../FriendsScreen';
 
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/wardrobe/storage', () => ({ resolveUri: (path: string) => `file:///documents/${path}` }));
 jest.mock('../../posts/api', () => ({ ...jest.requireActual('../../posts/api'), fetchFeed: async () => [] }));
@@ -134,6 +136,8 @@ test('asks to sign in without an account', async () => {
   resetSync({ email: null, checked: true });
   await open({ friends: false });
   expect(screen.getByText('Sign in to add friends')).toBeTruthy();
+  await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(screen.getByRole('button', { name: 'Sign in' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/sign-in');
 });
 
 test('shows how many requests wait, on the Friends switch', async () => {

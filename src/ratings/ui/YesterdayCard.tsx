@@ -22,9 +22,9 @@ export function YesterdayCard({ onRate, onSkip }: Props) {
       </View>
       <Button
         label="Rate"
+        variant="soft"
         accessibilityLabel={'Rate yesterday\u2019s outfit'}
         onPress={onRate}
-        style={styles.rate}
       />
       <Pressable
         accessibilityRole="button"
@@ -45,14 +45,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
     paddingLeft: spacing.sm + 2,
     paddingVertical: spacing.sm,
   },
-  badge: { width: 36, height: 36, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 20, height: 20 },
+  badge: { width: 34, height: 34, borderRadius: radius.md - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 19, height: 19 },
   words: { flex: 1 },
   question: { fontWeight: '700' },
-  rate: { borderRadius: radius.full },
   skip: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
   skipIcon: { width: 14, height: 14 },
   pressed: { opacity: 0.6 },

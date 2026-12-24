@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
     minHeight: minTouch,
     marginTop: spacing.md,
     paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',

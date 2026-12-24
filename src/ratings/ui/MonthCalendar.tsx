@@ -126,7 +126,7 @@ function Arrow({ icon, label, disabled = false, onPress }: { icon: string; label
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, padding: spacing.sm + 4, gap: spacing.xs },
+  card: { borderRadius: radius.lg, borderCurve: 'continuous', padding: spacing.sm + 4, gap: spacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.xs },
   title: { flex: 1, fontWeight: '700' },
   arrow: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   week: { flexDirection: 'row', gap: spacing.xs },
   weekday: { flex: 1, textAlign: 'center', fontWeight: '700' },
   cell: { flex: 1, minHeight: minTouch },
-  day: { borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  day: { borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 15 },
   bold: { fontWeight: '700' },
   ahead: { opacity: 0.5 },

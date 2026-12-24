@@ -5,13 +5,15 @@ import { ThemeProvider } from '@/theme';
 
 const mockExport = jest.fn();
 const mockShare = jest.fn(async () => {});
+const mockMissing = jest.fn(async () => 2);
+const mockRecount = jest.fn();
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn() }) }));
 jest.mock('expo-sharing', () => ({ shareAsync: () => mockShare() }));
 jest.mock('@/wardrobe/storage', () => ({
   exportBackup: () => mockExport(),
-  getMissingPhotoCount: async () => 2,
-  useGarmentCounts: () => ({ counts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts(), total: 2, loading: false, error: null }),
+  getMissingPhotoCount: () => mockMissing(),
+  useGarmentCounts: () => ({ counts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts(), total: 2, loading: false, error: null, retry: () => mockRecount() }),
   useCategoryCounts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts,
 }));
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -55,5 +57,16 @@ test('says when the backup failed', async () => {
   await exportWith(async () => Promise.reject(new Error('disk full')));
   expect(screen.getByRole('alert')).toHaveTextContent(/was not exported/);
   expect(mockShare).not.toHaveBeenCalled();
+  log.mockRestore();
+});
+
+test('checks the saved data again after it could not be read', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  mockMissing.mockRejectedValueOnce(new Error('disk'));
+  await render(<Settings />, { wrapper: ThemeProvider });
+  expect(await screen.findByText('Your saved data could not be read.')).toBeTruthy();
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Check your data again' }));
+  expect(await screen.findByLabelText('Missing photos: 2')).toBeTruthy();
+  expect(mockRecount).toHaveBeenCalled();
   log.mockRestore();
 });

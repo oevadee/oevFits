@@ -141,7 +141,7 @@ function Confirm({ preview, onRestore, onCancel }: ConfirmProps) {
   const gaps = describeGaps(preview);
   const useful = changesAnything(preview);
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <View style={[styles.card, { backgroundColor: colors.background }]}>
       <Text>{describePreview(preview)}</Text>
       {gaps ? (
         <Text color="danger" accessibilityRole="alert">
@@ -186,5 +186,5 @@ function Finished({ result }: { result: RestoreResult }) {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md },
+  card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderCurve: 'continuous' },
 });

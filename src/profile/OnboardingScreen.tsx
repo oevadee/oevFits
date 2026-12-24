@@ -201,6 +201,6 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, gap: spacing.lg },
   label: { fontWeight: '600' },
   input: { padding: spacing.md },
-  card: { padding: spacing.md, borderRadius: radius.md, gap: spacing.xs },
+  card: { padding: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous', gap: spacing.xs },
   footer: { padding: spacing.md, gap: spacing.sm },
 });

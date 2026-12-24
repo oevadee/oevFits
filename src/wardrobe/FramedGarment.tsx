@@ -70,7 +70,7 @@ export function GarmentTile() {
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: radius.md },
+  tile: { borderRadius: radius.md, borderCurve: 'continuous' },
   garment: { position: 'absolute' },
   dimmed: { opacity: 0.45 },
 });
