@@ -48,7 +48,7 @@ export function SuggestCategory() {
       const result = await requestCategory(name);
       if (result === 'sent') {
         setTyped('');
-        setMessage({ text: `Thanks! “${name}” is on its way.`, problem: false });
+        setMessage({ text: `“${name}” is on its way.`, problem: false });
         load();
       } else {
         setMessage({
