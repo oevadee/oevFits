@@ -1,6 +1,6 @@
 # oevFits on the web
 
-The desktop site for oevFits, on the same Vercel address for everyone. Sign in with your oevFits
+The website of oevFits, on the same Vercel address for everyone. Sign in with your oevFits
 account and you get Today, Wardrobe, Friends and History, read from what your iPhone synced to
 Supabase. Accounts listed in `public.admins` also get **Admin** in the sidebar (`/admin`): every
 account, totals across everyone, and the category requests people send from Settings > Categories.
@@ -22,7 +22,7 @@ It opens http://localhost:5174. (`pnpm admin` still works and starts the same si
 On Today you can pick what you wear (Wear this, Not for me, Undo) from the suggestions your phone
 planned. The site writes the same `outfits` and `wears` rows as the phone (`src/cloud/wear.ts`, after
 `src/outfits/storage/store.ts`), each with a newer version, and the phone pulls them like a change
-from another phone. Pieces can be added on the web too (Wardrobe → Add a piece: MediaPipe cut-out in the browser, same files and rows as the phone). Rating still happens in the iPhone app.
+from another phone. Pieces can be added on the web too (Wardrobe → Add a piece: MediaPipe cut-out in the browser, same files and rows as the phone). What you wore can be rated on Today and in History.
 What you wore can be shared as a fit check from Today or a day in History (`src/social/share.ts`, after the
 app's `src/social/posts/shared.ts`: smaller copies of the cutouts go to the `posts` bucket), and
 `/friends/<post>` shows one fit check with its comments, `/friends/<post>/steal` the closest outfit from
@@ -30,9 +30,12 @@ your own clothes. The site imports
 plain TypeScript from the app's `src/` through the `@/` alias (category names, types); nothing from
 React Native.
 
+The look comes from `oev-design-system/web`: its components, and its `--oev-*` variables in `src/styles.css`,
+which only lays things out. Up to 640px wide the sidebar is behind a menu button.
+
 Profile and settings (`/profile`, from the name at the bottom of the sidebar) holds the phone's Profile and
 Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
-occasions and your taste. The account's settings live in its one `profiles` row, which the phone syncs too:
+occasions, your taste and deleting the account (`src/cloud/account.ts`, the same `delete-account` function as the phone). The account's settings live in its one `profiles` row, which the phone syncs too:
 change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`) belongs to
 the login and is the same in every oev app. Reminders, backup and the app icon are phone-only.
 
