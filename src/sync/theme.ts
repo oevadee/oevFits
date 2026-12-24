@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { readKv, writeKv } from '@/db/kv';
 import { themeStorage } from '@/theme/preference';
 
-import { callCloud, useSyncStatus } from '.';
+import { callCloud, CloudCallError, useSyncStatus } from '.';
 
 const PENDING = { key: 'theme.pending', what: 'the theme for the account' };
 
@@ -16,6 +16,11 @@ export const themeSync = createThemeSync({
     write: (text) => void writeKv(PENDING.key, text, PENDING.what),
   },
   call: (name, args) => callCloud(name, args),
+  // Offline is normal, and it is tried again by itself.
+  onError: (error) => {
+    if (error instanceof CloudCallError && error.problem === 'offline') return;
+    console.warn('The theme of the account', error instanceof Error ? error.message : 'unknown problem');
+  },
 });
 
 /** Follows who is signed in. Goes once in the root layout. */
