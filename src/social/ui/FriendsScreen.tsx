@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -19,16 +20,21 @@ import { useSearch } from './useSearch';
 
 export function FriendsScreen() {
   const { colors } = useTheme();
-  const signedIn = useSyncStatus().email !== null;
+  const router = useRouter();
+  const { configured, email } = useSyncStatus();
   const { account, friends, loading, problem } = useFriends();
   useEffect(() => {
     void refreshUnseen({ ifStale: true });
   }, []);
 
-  if (!signedIn) {
+  if (email === null) {
     return (
       <Screen>
-        <EmptyState title="Sign in to add friends" body="Friends find each other by username, which lives in your account." />
+        <EmptyState
+          title="Sign in to add friends"
+          body="Friends find each other by username, which lives in your account."
+          action={configured ? { label: 'Sign in', onPress: () => router.navigate('/sign-in') } : undefined}
+        />
       </Screen>
     );
   }

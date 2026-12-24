@@ -46,6 +46,7 @@ export function FeedView({ header }: { header: React.ReactElement }) {
           <EmptyState
             title="No fits yet"
             body="Wear an outfit on Today and tap Share with friends. Your friends' fits show up here too."
+            action={{ label: 'Go to Today', onPress: () => router.navigate('/') }}
           />
         )
       }

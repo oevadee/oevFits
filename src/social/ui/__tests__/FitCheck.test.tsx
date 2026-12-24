@@ -102,6 +102,8 @@ test('says what to do when there is nothing yet', async () => {
   cloud.posts = [];
   await render(<FeedView header={<Text>header</Text>} />, { wrapper: ThemeProvider });
   expect(await screen.findByText('No fits yet')).toBeTruthy();
+  await userEvent.setup().press(screen.getByRole('button', { name: 'Go to Today' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/');
 });
 
 test('comments on a fit, and deletes your own comment', async () => {
