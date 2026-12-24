@@ -4,8 +4,8 @@ import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GuidedCamera } from '@/camera';
-import { Button, Screen, Text } from '@/components';
-import { radius, spacing, useTheme } from '@/theme';
+import { Button, Glass, Screen, Text } from '@/components';
+import { palettes, radius, spacing, useTheme } from '@/theme';
 
 import { ObjectPicker } from '../photo/ObjectPicker';
 import type { Flow } from './controller';
@@ -174,7 +174,6 @@ const TOAST_MS = 2000;
 
 /** Never takes touches, so the next photo can be taken right through it. */
 function Toast({ text }: { text: string }) {
-  const { colors } = useTheme();
   const [visible, setVisible] = useState(true);
   useEffect(() => {
     const timer = setTimeout(() => setVisible(false), TOAST_MS);
@@ -183,9 +182,11 @@ function Toast({ text }: { text: string }) {
   if (!visible) return null;
   return (
     <SafeAreaView edges={['top']} pointerEvents="none" style={styles.toastArea}>
-      <View style={[styles.toast, { backgroundColor: colors.surface }]}>
-        <Text variant="caption">{text}</Text>
-      </View>
+      <Glass scheme="dark" style={styles.toast}>
+        <Text variant="caption" style={styles.toastText}>
+          {text}
+        </Text>
+      </Glass>
     </SafeAreaView>
   );
 }
@@ -197,6 +198,7 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
   status: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
   toastArea: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
+  toastText: { color: palettes.dark.text },
   // Below the camera's own top row.
   toast: {
     marginTop: spacing.xxl + spacing.lg,

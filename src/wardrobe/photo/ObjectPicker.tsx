@@ -98,14 +98,12 @@ export function ObjectPicker({ analysis, selected, onTap, onToggle }: Props) {
               <View
                 style={[
                   styles.check,
-                  { borderColor: on ? colors.accent : colors.textMuted },
+                  { borderColor: on ? colors.accentText : colors.textMuted },
                   on && { backgroundColor: colors.accent },
                 ]}
               >
                 {on ? (
-                  <Text variant="caption" color="onAccent" allowFontScaling={false}>
-                    ✓
-                  </Text>
+                  <Image source="sf:checkmark" tintColor={colors.onAccent} style={styles.checkIcon} />
                 ) : null}
               </View>
               <View style={styles.rowText}>
@@ -148,4 +146,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  checkIcon: { width: 14, height: 14 },
 });
