@@ -14,8 +14,8 @@ import {
 } from '../friends/store';
 import { PROBLEM_WORDS } from '../problems';
 import { FeedView } from './FeedView';
+import { OwnProfileForm } from './OwnProfileForm';
 import { PersonRow } from './PersonRow';
-import { UsernameForm } from './UsernameForm';
 import { useSearch } from './useSearch';
 
 export function FriendsScreen() {
@@ -54,9 +54,9 @@ export function FriendsScreen() {
       <Screen scroll style={styles.content}>
         <Text variant="title">Pick a username</Text>
         <Text color="textMuted">
-          Friends find you by it. They see only the outfits you choose to share, never your wardrobe.
+          Friends find you by it, and see your name. They see only the outfits you choose to share, never your wardrobe.
         </Text>
-        <UsernameForm />
+        <OwnProfileForm />
       </Screen>
     );
   }

@@ -48,6 +48,8 @@ const TABLES: Record<string, Record<string, (value: unknown) => boolean>> = {
   },
 };
 
+const DEFAULTS: Record<string, Json> = { profiles: { display_name: '' } };
+
 /** jsonb keeps no order of keys: it sorts them by length, then by name. */
 function toJsonb(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(toJsonb);
@@ -172,9 +174,11 @@ export class FakeCloud {
     if (request.headers.prefer.includes('return=representation')) throw new Error('Asks for the rows');
     const rows = JSON.parse(request.body) as Json[];
     for (const row of rows) {
+      // A column that is left out gets its default in a new row, and stays as it is in an old one.
+      const checked = { ...DEFAULTS[name], ...row };
       const unknown = Object.keys(row).find((column) => !checks[column]);
       if (unknown) return answer(400, { code: 'PGRST204', message: `Could not find the '${unknown}' column` });
-      const wrong = Object.keys(checks).find((column) => !checks[column]?.(row[column]));
+      const wrong = Object.keys(checks).find((column) => !checks[column]?.(checked[column]));
       if (wrong) return answer(400, { code: '23514', message: `violates check constraint on ${wrong}` });
     }
     if (new Set(rows.map(({ id }) => id)).size < rows.length) {
@@ -184,7 +188,7 @@ export class FakeCloud {
       const key = `${userId}/${row.id}`;
       const old = table.get(key);
       if (old && greatest(row) <= greatest(old)) continue;
-      table.set(key, { ...(toJsonb(row) as Json), user_id: userId, rev: ++this.rev });
+      table.set(key, { ...DEFAULTS[name], ...old, ...(toJsonb(row) as Json), user_id: userId, rev: ++this.rev });
     }
     return answer(201);
   }

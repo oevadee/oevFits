@@ -1,5 +1,7 @@
 import type { AppStateStatus } from 'react-native';
 
+import { PROFILE_KEY } from '@/db/kv';
+
 import { openApp, URL_AND_KEY, type App } from './testing/app';
 import { FakeCloud } from './testing/cloud';
 import { createPhoneModules, Phone } from './testing/phone';
@@ -28,6 +30,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   default: {
     getItemSync: (key: string) => mockCurrent.phone.settings.get(key) ?? null,
     setItemSync: (key: string, value: string) => void mockCurrent.phone.settings.set(key, value),
+    removeItemSync: (key: string) => void mockCurrent.phone.settings.delete(key),
   },
 }));
 
@@ -118,7 +121,7 @@ it('waits for the sign-in, then sends everything, and each later change after a 
   sync.startSync();
   await pass(60 * SECOND);
   expect(sync.getSyncStatus()).toEqual({
-    configured: true, checked: true, email: null, knownEmail: null, running: false, waiting: 2, downloading: 0, lastSyncedAt: null, problem: null,
+    configured: true, checked: true, email: null, userId: null, knownEmail: null, running: false, waiting: 2, downloading: 0, lastSyncedAt: null, problem: null,
   });
   expect(cloud.log).toEqual([]);
   expect(await sync.signIn('me@example.com', 'wrong')).toBe('wrong-password');
@@ -352,6 +355,7 @@ describe('deleting the account', () => {
     await pass(10 * SECOND);
     expect(cloud.rows('garments')).toHaveLength(1);
     expect(cloud.objects.size).toBe(3);
+    app.phone.settings.set(PROFILE_KEY, '{}');
 
     expect(await sync.deleteAccount()).toBe('ok');
     await pass();
@@ -360,7 +364,8 @@ describe('deleting the account', () => {
     expect(cloud.users.has('me@example.com')).toBe(false);
     expect(await app.rows('SELECT id FROM garments UNION ALL SELECT row_id FROM outbox UNION ALL SELECT key FROM sync_state')).toEqual([]);
     expect((require('@/outfits/today/count') as typeof import('@/outfits/today/count')).getOutfitCount()).toBe(4);
-    expect(sync.getSyncStatus()).toMatchObject({ email: null, knownEmail: null, problem: null });
+    expect(app.phone.settings.has(PROFILE_KEY)).toBe(false);
+    expect(sync.getSyncStatus()).toMatchObject({ email: null, userId: null, knownEmail: null, problem: null });
   });
 
   it('changes nothing while offline', async () => {

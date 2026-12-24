@@ -5,8 +5,8 @@ export type Person = { userId: string; username: string; displayName: string; av
 export type Relation = 'friend' | 'sent' | 'received' | 'none';
 export type FriendEntry = Person & { state: Exclude<Relation, 'none'>; since: string };
 export type SearchHit = Person & { relation: Relation };
-export type Account = { username: string; displayName: string; avatarPath: string | null };
-export type ClaimResult = 'ok' | 'taken' | 'invalid';
+/** How friends in oevFits find the owner. Name and picture are in ../account/profile. */
+export type Account = { username: string };
 
 type PersonRow = { user_id: string; username: string; display_name: string | null; avatar_path?: string | null };
 
@@ -39,11 +39,7 @@ export function storedFriends(value: unknown): { account: Account | undefined; f
   const saved = isObject(value) ? value : {};
   // No account kept is unknown, which asks the cloud again.
   const account = isObject(saved.account) && text(saved.account.username)
-    ? {
-      username: text(saved.account.username),
-      displayName: text(saved.account.displayName),
-      avatarPath: text(saved.account.avatarPath) || null,
-    }
+    ? { username: text(saved.account.username) }
     : undefined;
   const friends = (Array.isArray(saved.friends) ? saved.friends : []).flatMap((entry: unknown) => {
     if (!isObject(entry)) return [];
@@ -56,16 +52,11 @@ export function storedFriends(value: unknown): { account: Account | undefined; f
   return { account, friends };
 }
 
-/** Null until the owner chose a username. */
+/** Null until the owner saved a username in oevFits. One from another oev app is not enough: nobody can find them here yet. */
 export async function fetchMyAccount(): Promise<Account | null> {
-  const rows = await callCloud<{ username: string; display_name: string | null; avatar_path?: string | null }[]>('my_account');
+  const rows = await callCloud<{ username: string }[]>('my_account');
   const row = rows?.[0];
-  return row ? { username: row.username, displayName: row.display_name ?? '', avatarPath: text(row.avatar_path) || null } : null;
-}
-
-export async function claimUsername(username: string): Promise<ClaimResult> {
-  const result = await callCloud<string>('claim_username', { p_username: username });
-  return result === 'ok' || result === 'taken' ? result : 'invalid';
+  return row ? { username: row.username } : null;
 }
 
 export async function searchAccounts(query: string): Promise<SearchHit[]> {

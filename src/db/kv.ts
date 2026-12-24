@@ -11,6 +11,9 @@ import { createChanges } from './changes';
  * `what` names the value in the log, as in "Could not read <what>". It defaults to the key.
  */
 
+/** Name, username and picture of the account (src/social/account/profile.ts). Here, so that sync can take it off the phone. */
+export const PROFILE_KEY = 'social.profile';
+
 /** The saved text, or null when there is none or it could not be read. */
 export function readKv(key: string, what: string = key): string | null {
   try {

@@ -48,6 +48,7 @@ jest.mock('@/sync', () => {
   }
   return {
     CloudCallError,
+    getSyncStatus: () => ({ userId: 'me' }),
     avatarFiles: {
       upload: async (path: string) => {
         const full = `me/${path}`;
@@ -67,12 +68,14 @@ jest.mock('@/sync', () => {
     },
   };
 });
-jest.mock('../friends/store', () => ({ refreshFriends: jest.fn(async () => {}) }));
+const mockChanged = jest.fn();
+jest.mock('./profile', () => ({ avatarChanged: (...args: unknown[]) => mockChanged(...args) }));
 
 beforeEach(() => {
   mockCloud.current = 'me/old.jpg';
   mockCloud.calls = [];
   mockCloud.fail = false;
+  mockChanged.mockClear();
   mockUploads.length = 0;
   mockRemoved.length = 0;
   mockActions.length = 0;
@@ -91,6 +94,7 @@ test('mockUploads a 512 px square JPEG under a new name, and deletes the old pic
   expect(mockUploads).toHaveLength(1);
   expect(mockUploads[0]).toMatch(/^me\/[A-Za-z0-9_-]{8,64}\.jpg$/);
   expect(mockCloud.current).toBe(mockUploads[0]);
+  expect(mockChanged).toHaveBeenCalledWith('me', mockUploads[0]);
   await settle();
   expect(mockRemoved).toEqual([['me/old.jpg']]);
 });
@@ -105,6 +109,7 @@ test('does nothing when the owner cancels', async () => {
 test('takes the uploaded file away again when the picture could not be set', async () => {
   mockCloud.fail = true;
   expect(await pickAndSetAvatar()).toBe('offline');
+  expect(mockChanged).not.toHaveBeenCalled();
   await settle();
   expect(mockRemoved).toEqual([mockUploads]);
   expect(mockCloud.current).toBe('me/old.jpg');
@@ -113,6 +118,7 @@ test('takes the uploaded file away again when the picture could not be set', asy
 test('removing goes back to no picture and deletes the file', async () => {
   expect(await removeAvatar()).toBe('ok');
   expect(mockCloud.current).toBeNull();
+  expect(mockChanged).toHaveBeenCalledWith('me', null);
   await settle();
   expect(mockRemoved).toEqual([['me/old.jpg']]);
 });

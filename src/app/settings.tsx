@@ -7,10 +7,9 @@ import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
 import { RemindersSection } from '@/reminders/RemindersSection';
-import { UsernameSection } from '@/social/ui/UsernameSection';
-import { useSyncStatus } from '@/sync';
+import { usePerson } from '@/social/account/profile';
+import { OwnProfileForm } from '@/social/ui/OwnProfileForm';
 import { useAccountSettings } from '@/sync/ui/accountSettings';
-import { needsSignIn } from '@/sync/ui/words';
 import { TasteSection } from '@/taste/TasteSection';
 import { spacing, useTheme } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
@@ -18,14 +17,14 @@ import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
 export default function SettingsScreen() {
-  const status = useSyncStatus();
+  const person = usePerson();
   const account = useAccountSettings();
   return (
     <Settings
       profile={
-        status.configured && !needsSignIn(status) ? (
+        person !== null ? (
           <SettingsCard title="Profile" icon="person">
-            <UsernameSection />
+            {person ? <OwnProfileForm /> : <Text color="textMuted">Your profile loads when you are online.</Text>}
           </SettingsCard>
         ) : null
       }

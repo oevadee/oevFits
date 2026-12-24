@@ -117,16 +117,6 @@ async function act(task: () => Promise<unknown>): Promise<ActionResult> {
   return 'ok';
 }
 
-export async function claimUsername(username: string): Promise<api.ClaimResult | CloudCallProblem> {
-  try {
-    const result = await api.claimUsername(username);
-    if (result === 'ok') await refreshFriends();
-    return result;
-  } catch (error) {
-    return problemOf(error);
-  }
-}
-
 export const sendRequest = (userId: string) => act(() => api.requestFriend(userId));
 export const acceptRequest = (userId: string) => act(() => api.answerRequest(userId, true));
 export const declineRequest = (userId: string) => act(() => api.answerRequest(userId, false));

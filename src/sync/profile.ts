@@ -4,18 +4,20 @@ import { isLock, setLocksFromCloud, getLocks } from '@/outfits/lock/store';
 import { getOutfitCount, isOutfitCount, setOutfitCount } from '@/outfits/today/count';
 import { categoriesFrom, getChosenCategories, setCategories } from '@/profile/categories';
 import { isProfileDirty, markProfileSynced, profileUpdatedAt } from '@/profile/changes';
-import { getDisplayName, setDisplayName } from '@/profile/name';
+import { forgetLegacyName } from '@/profile/name';
 import { getOccasionsEnabled, setOccasionsEnabled } from '@/profile/occasions';
 
 import type { CloudRow } from './rows';
 import type { Run } from './run';
 
-/** The account's one row. Settings this app does not know yet are kept as the cloud had them. */
+/**
+ * The account's one row. Settings this app does not know yet are kept as the cloud had them. The row also has a name,
+ * which is never sent from here: it belongs to every oev app, and only `save_profile` changes it.
+ */
 const ROW_KEY = 'profile.row';
 const ID = 'me';
 const COLUMNS = [
-  'id', 'created_at', 'updated_at', 'deleted_at', 'display_name', 'outfit_count', 'locked', 'categories',
-  'occasions_enabled',
+  'id', 'created_at', 'updated_at', 'deleted_at', 'outfit_count', 'locked', 'categories', 'occasions_enabled',
 ] as const;
 
 function storedRow(): CloudRow {
@@ -43,7 +45,7 @@ export function forgetProfile(): void {
     // Nothing to forget.
   }
   setCategories(null, { fromCloud: true });
-  setDisplayName('', { fromCloud: true });
+  forgetLegacyName();
   setOccasionsEnabled(false, { fromCloud: true });
   markProfileSynced(0);
 }
@@ -51,7 +53,6 @@ export function forgetProfile(): void {
 function apply(row: CloudRow): void {
   if (isOutfitCount(row.outfit_count)) setOutfitCount(row.outfit_count, { fromCloud: true });
   if (Array.isArray(row.locked)) setLocksFromCloud(row.locked.filter(isLock));
-  if (typeof row.display_name === 'string') setDisplayName(row.display_name, { fromCloud: true });
   setCategories(categoriesFrom(row.categories), { fromCloud: true });
   setOccasionsEnabled(row.occasions_enabled === true, { fromCloud: true });
   storeRow(row);
@@ -65,7 +66,6 @@ function toRow(updatedAt: number): CloudRow {
     created_at: typeof stored.created_at === 'number' ? stored.created_at : updatedAt,
     updated_at: updatedAt,
     deleted_at: null,
-    display_name: getDisplayName(),
     outfit_count: getOutfitCount(),
     locked: getLocks().map(({ id, slot }) => ({ id, slot })),
     categories: mergeCategories(stored.categories),

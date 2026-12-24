@@ -13,8 +13,9 @@ import SignIn from '@/app/sign-in';
 import Onboarding from '@/app/onboarding';
 import Welcome from '@/app/welcome';
 import { getChosenCategories, PRESETS, resetCategories, setCategories, tidy } from '@/profile/categories';
-import { getDisplayName, resetDisplayName } from '@/profile/name';
 import { getOccasionsEnabled, resetOccasionsEnabled, setOccasionsEnabled } from '@/profile/occasions';
+import { resetProfile } from '@/social/account/profile';
+import { resetFriends } from '@/social/friends/store';
 import { OWNER, resetSync, setSync, sync } from '@/sync/ui/testing';
 
 // Signing in with the real navigator. Only the cloud, the phone and the database are stand-ins.
@@ -62,7 +63,8 @@ const routes = {
 beforeEach(() => {
   resetSync();
   resetCategories();
-  resetDisplayName();
+  resetProfile();
+  resetFriends();
   resetOccasionsEnabled();
   setOccasionsEnabled(false, { fromCloud: true });
 });
@@ -109,6 +111,28 @@ it('signs in from the profile and comes back to it', async () => {
   expect(screen).toHavePathname('/profile');
   expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+});
+
+it('shows who is signed in, and saves a new name from Settings', async () => {
+  const saved = { username: 'sam.k', displayName: 'Sam', avatarPath: null as string | null };
+  setSync({ email: OWNER.email });
+  sync.callCloud.mockImplementation((async (name: string, args: Record<string, string>) => {
+    if (name === 'my_profile') return { ...saved };
+    if (name !== 'save_profile') return null;
+    Object.assign(saved, { username: args.p_username, displayName: args.p_display_name });
+    return 'ok';
+  }) as never);
+  const user = await start();
+  await user.press((await screen.findAllByRole('button', { name: 'Profile' })).at(-1)!);
+  expect(await screen.findByText('Sam')).toBeTruthy();
+  expect(screen.getByText('@sam.k')).toBeTruthy();
+  await press(user, 'Settings');
+  await user.clear(await screen.findByLabelText('Name'));
+  await user.type(screen.getByLabelText('Name'), 'Samira');
+  await press(user, 'Save');
+  expect(await screen.findByRole('button', { name: 'Saved' })).toBeTruthy();
+  await act(async () => router.back());
+  expect(await screen.findByText('Samira')).toBeTruthy();
 });
 
 it('signs in from the empty wardrobe and waits for the clothes there', async () => {
@@ -168,10 +192,13 @@ describe('onboarding', () => {
 
   it('comes once after the first sign-in, and chooses the categories', async () => {
     setSync(synced);
+    sync.callCloud.mockImplementation((async (name: string) => (name === 'save_profile' ? 'ok' : null)) as never);
     const user = await start();
     expect(screen).toHavePathname('/onboarding');
-    await user.type(await screen.findByLabelText('Your name'), 'Sam');
+    await user.type(await screen.findByLabelText('Name'), 'Sam');
+    await user.type(screen.getByLabelText('Username'), 'Sam.K');
     await press(user, 'Next');
+    expect(sync.callCloud).toHaveBeenCalledWith('save_profile', { p_username: 'sam.k', p_display_name: 'Sam' });
     await press(user, 'Womenswear');
     expect(await screen.findByText('Your categories')).toBeTruthy();
     await act(async () => fireEvent(screen.getByLabelText('Handbag'), 'valueChange', false));
@@ -184,7 +211,6 @@ describe('onboarding', () => {
     await press(user, 'Next');
     await press(user, 'Later');
     expect(screen).toHavePathname('/');
-    expect(getDisplayName()).toBe('Sam');
     expect(getOccasionsEnabled()).toBe(true);
     expect(getChosenCategories()).toEqual(tidy(PRESETS.womenswear.filter((category) => category !== 'handbag')));
   });
@@ -194,7 +220,22 @@ describe('onboarding', () => {
     const user = await start();
     await press(user, 'Skip');
     await press(user, 'Back');
-    expect(await screen.findByLabelText('Your name')).toBeTruthy();
+    expect(await screen.findByLabelText('Name')).toBeTruthy();
+  });
+
+  it('shows what another oev app knows already, and goes on without an answer', async () => {
+    setSync(synced);
+    sync.callCloud.mockImplementation((async (name: string) => {
+      if (name === 'my_profile') return { username: 'sam.k', displayName: 'Sam', avatarPath: null };
+      throw new sync.CloudCallError('offline');
+    }) as never);
+    const user = await start();
+    expect(await screen.findByDisplayValue('sam.k')).toBeTruthy();
+    expect(screen.getByLabelText('Name').props.value).toBe('Sam');
+    await press(user, 'Next');
+    expect(await screen.findByText(/No connection/)).toBeTruthy();
+    await press(user, 'Skip');
+    expect(await screen.findByRole('button', { name: 'Womenswear' })).toBeTruthy();
   });
 
   it('is not shown to an account that already chose, or before the first sync', async () => {

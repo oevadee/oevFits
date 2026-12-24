@@ -19,6 +19,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   default: {
     getItemSync: (key: string) => mockCurrent.phone.settings.get(key) ?? null,
     setItemSync: (key: string, value: string) => void mockCurrent.phone.settings.set(key, value),
+    removeItemSync: (key: string) => mockCurrent.phone.settings.delete(key),
   },
 }));
 
@@ -614,23 +615,22 @@ describe('settings of the account', () => {
     expect(one.locks.getLocks()).toEqual([]);
   });
 
-  it('the name and the categories follow the account, and categories of a newer app stay on', async () => {
+  it('the categories follow the account, the name in the cloud is left alone, and categories of a newer app stay on', async () => {
     const first = await newPhone();
     const one = stores();
-    one.name.setDisplayName('Sam');
     one.categories.setCategories(['dress', 'top', 'heels']);
     one.occasions.setOccasionsEnabled(true);
     await first.sync();
-    expect(cloud.rows('profiles')).toEqual([
-      expect.objectContaining({ display_name: 'Sam', categories: ['top', 'dress', 'heels'], occasions_enabled: true }),
-    ]);
+    const sent = cloud.rows('profiles')[0]!;
+    expect(sent).toMatchObject({ display_name: '', categories: ['top', 'dress', 'heels'], occasions_enabled: true });
+    // The name comes from any oev app, through save_profile.
+    cloud.put('profiles', { ...sent, display_name: 'Sam' });
 
     // A newer app on another phone knows a category that this one does not.
     const second = await newPhone();
     const two = stores();
     expect(two.categories.getChosenCategories()).toBeNull();
     await second.sync();
-    expect(two.name.getDisplayName()).toBe('Sam');
     expect(two.occasions.getOccasionsEnabled()).toBe(true);
     expect(two.categories.getChosenCategories()).toEqual(['top', 'dress', 'heels']);
     const row = cloud.rows('profiles')[0]!;
@@ -639,6 +639,17 @@ describe('settings of the account', () => {
     two.categories.toggleCategory('skirt', true);
     await second.sync();
     expect(cloud.rows('profiles')[0]!.categories).toEqual(['top', 'dress', 'skirt', 'heels', 'kimono']);
+    expect(cloud.rows('profiles')[0]!.display_name).toBe('Sam');
+  });
+
+  it('a name of an older version stays until the phone goes to another account', async () => {
+    const app = await newPhone();
+    app.phone.settings.set('profile.name', ' Sam ');
+    const { name } = stores();
+    await app.sync();
+    expect(name.legacyName()).toBe('Sam');
+    await app.signIn('other@example.com');
+    expect(name.legacyName()).toBeNull();
   });
 
   it('a phone that changed nothing sends nothing', async () => {

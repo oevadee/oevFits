@@ -1,17 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, StepHeader, Text, ThemedInput } from '@/components';
+import { Button, StepHeader, Text } from '@/components';
 import { RemindersSection } from '@/reminders/RemindersSection';
 import { radius, spacing, useTheme } from '@/theme';
+import { OwnProfileForm } from '@/social/ui/OwnProfileForm';
 import { useDayWeather } from '@/weather/useDayWeather';
 import type { Category } from '@/wardrobe/types';
 
 import { PRESETS, setCategories, tidy, type Preset } from './categories';
 import { CategoryToggles } from './CategoryToggles';
-import { setDisplayName } from './name';
 import { setOccasionsEnabled } from './occasions';
 
 const STEPS = ['name', 'start', 'categories', 'occasions', 'weather', 'reminders', 'clothes'] as const;
@@ -41,7 +41,6 @@ export function OnboardingScreen() {
   const { colors } = useTheme();
   const { place } = useDayWeather();
   const [step, setStep] = useState<Step>('name');
-  const [name, setName] = useState('');
   const [categories, setDraft] = useState<readonly Category[]>(PRESETS.everything);
   const [occasions, setOccasions] = useState(false);
   const index = STEPS.indexOf(step);
@@ -49,7 +48,6 @@ export function OnboardingScreen() {
   const back = () => setStep(STEPS[Math.max(index - 1, 0)]!);
 
   const finish = (addClothes: boolean) => {
-    setDisplayName(name);
     // Choosing is what ends onboarding, so it never comes back for this account.
     setCategories(categories);
     setOccasionsEnabled(occasions);
@@ -73,18 +71,9 @@ export function OnboardingScreen() {
           <>
             <Text variant="title">Welcome to oevFits</Text>
             <Text color="textMuted">A few questions, and your wardrobe is ready for its first clothes. You can skip any of them.</Text>
-            <Text style={styles.label}>What should we call you?</Text>
-            <ThemedInput
-              accessibilityLabel="Your name"
-              placeholder="Your name"
-              textContentType="givenName"
-              returnKeyType="next"
-              maxLength={40}
-              value={name}
-              onChangeText={setName}
-              onSubmitEditing={next}
-              style={styles.input}
-            />
+            <Text color="textMuted">Your name and username are the same in every oev app.</Text>
+            {/* Its button saves both, and then goes on. */}
+            <OwnProfileForm submitLabel="Next" onSaved={next} />
           </>
         ) : null}
 
@@ -183,7 +172,7 @@ export function OnboardingScreen() {
             <Button label="Add your first garment" onPress={() => finish(true)} />
             <Button label="Later" variant="quiet" onPress={() => finish(false)} />
           </>
-        ) : step === 'start' || step === 'occasions' ? (
+        ) : step === 'name' || step === 'start' || step === 'occasions' ? (
           <Button label="Skip" variant="quiet" onPress={next} />
         ) : (
           <>
@@ -199,8 +188,6 @@ export function OnboardingScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { padding: spacing.md, gap: spacing.lg },
-  label: { fontWeight: '600' },
-  input: { padding: spacing.md },
   card: { padding: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous', gap: spacing.xs },
   footer: { padding: spacing.md, gap: spacing.sm },
 });

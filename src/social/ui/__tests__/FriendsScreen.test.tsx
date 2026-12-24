@@ -1,10 +1,11 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
-import { resetSync } from '@/sync/ui/testing';
+import { resetSync, sync } from '@/sync/ui/testing';
 import { ThemeProvider } from '@/theme';
 
 import type { Account, FriendEntry, SearchHit } from '../../friends/api';
+import { resetProfile } from '../../account/profile';
 import { resetFriends } from '../../friends/store';
 import { FriendsScreen } from '../FriendsScreen';
 
@@ -39,11 +40,6 @@ jest.mock('../../friends/api', () => {
     ...actual,
     fetchMyAccount: jest.fn(async () => cloud.account),
     fetchFriends: jest.fn(async () => cloud.friends),
-    claimUsername: jest.fn(async (name: string) => {
-      if (name === 'taken') return 'taken';
-      cloud.account = { username: name, displayName: '', avatarPath: null };
-      return 'ok';
-    }),
     searchAccounts: jest.fn(async (query: string): Promise<SearchHit[]> =>
       cloud.people
         .filter((person) => person.username.startsWith(query) || person.displayName.toLowerCase().startsWith(query))
@@ -68,7 +64,8 @@ beforeEach(() => {
   jest.useFakeTimers();
   resetSync({ email: 'me@example.com', checked: true });
   resetFriends();
-  cloud.account = { username: 'adi', displayName: 'Adi', avatarPath: null };
+  resetProfile();
+  cloud.account = { username: 'adi' };
   cloud.friends = [];
 });
 afterEach(() => jest.useRealTimers());
@@ -82,14 +79,24 @@ async function open({ friends = true } = {}) {
 
 test('asks for a username first, and says when one is taken', async () => {
   cloud.account = null;
+  sync.callCloud.mockImplementation((async (name: string, args: Record<string, string>) => {
+    if (name === 'my_profile') return { username: null, displayName: 'Adi', avatarPath: null };
+    if (name !== 'save_profile') return null;
+    if (args.p_username === 'taken') return 'taken';
+    cloud.account = { username: args.p_username! };
+    return 'ok';
+  }) as never);
   const user = await open({ friends: false });
   expect(await screen.findByText('Pick a username')).toBeTruthy();
+  // Known from another oev app already, but not to be found by friends here yet.
+  await waitFor(() => expect(screen.getByLabelText('Name').props.value).toBe('Adi'));
   await user.type(screen.getByLabelText('Username'), 'ab');
-  expect(screen.getByText('At least 3 characters.')).toBeTruthy();
+  await user.press(screen.getByRole('button', { name: 'Save' }));
+  expect(screen.getByText(/Use 3 to 20 letters/)).toBeTruthy();
   await user.clear(screen.getByLabelText('Username'));
   await user.type(screen.getByLabelText('Username'), 'Taken');
   await user.press(screen.getByRole('button', { name: 'Save' }));
-  expect(await screen.findByText('@taken is taken. Try another.')).toBeTruthy();
+  expect(await screen.findByText('Somebody already has this username.')).toBeTruthy();
   await user.clear(screen.getByLabelText('Username'));
   await user.type(screen.getByLabelText('Username'), 'Adi_O');
   await user.press(screen.getByRole('button', { name: 'Save' }));

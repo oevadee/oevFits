@@ -21,6 +21,8 @@ export type SyncStatus = {
   checked: boolean;
   /** Null when signed out. The app works the same either way. */
   email: string | null;
+  /** The id of the account, null whenever `email` is. */
+  userId: string | null;
   /** The account of this phone, also when its sign-in has ended. Only to fill in the form. */
   knownEmail: string | null;
   running: boolean;

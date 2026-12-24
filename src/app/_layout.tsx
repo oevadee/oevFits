@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useReminders } from '@/reminders/useReminders';
+import { useProfileUpdates } from '@/social/account/profile';
 import { startSync } from '@/sync';
 import { themeSync, useThemeSync } from '@/sync/theme';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -36,6 +37,7 @@ function Navigation() {
   const navigationTheme = useNavigationTheme();
   useReminders();
   useThemeSync();
+  useProfileUpdates();
 
   useEffect(() => {
     SplashScreen.hide();
