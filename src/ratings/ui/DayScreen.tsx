@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-
 
 import { Button, EmptyState, Screen, Text } from '@/components';
 import { OutfitTile } from '@/outfits/today/OutfitTile';
-import { cardDate, cardWeather, ShareButton, useShareOutfit } from '@/share';
+import { cardDate, cardWeather, useShareOutfit } from '@/share';
 import { ShareWithFriends } from '@/social/ui/ShareWithFriends';
 import { useWornDay } from '@/ratings/storage';
 import { spacing, useTheme } from '@/theme';
@@ -53,7 +53,15 @@ function Day({ day, title, today }: { day: WornDay; title: string; today: string
   return (
     <>
       {garments.length > 0 ? (
-        <Stack.Screen options={{ headerRight: () => <ShareButton busy={sharing.sharing} onPress={share} /> }} />
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button
+            icon="square.and.arrow.up"
+            accessibilityLabel="Share as picture"
+            accessibilityHint="Makes a picture of this outfit for Instagram Stories or Messages"
+            disabled={sharing.sharing}
+            onPress={share}
+          />
+        </Stack.Toolbar>
       ) : null}
       {sharing.card}
       {status === 'failed' ? (
