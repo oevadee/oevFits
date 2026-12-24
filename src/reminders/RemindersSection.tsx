@@ -1,8 +1,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useState } from 'react';
-import { Linking, StyleSheet, Switch, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, Switch, Text } from '@/components';
 import { minTouch, spacing, useTheme } from '@/theme';
 
 import { askPermission, usePermission } from './permission';
@@ -79,23 +78,7 @@ function ReminderRow({ label, about, reminder, blocked, onToggle, onTime }: RowP
   const name = `${label} reminder`;
   return (
     <View style={styles.reminder}>
-      <View style={styles.row}>
-        {/* The switch says the same. */}
-        <View style={styles.words} accessibilityElementsHidden>
-          <Text>{label}</Text>
-          <Text variant="caption" color="textMuted">
-            {about}
-          </Text>
-        </View>
-        <Switch
-          accessibilityLabel={name}
-          accessibilityHint={about}
-          value={active}
-          onValueChange={onToggle}
-          trackColor={{ true: colors.accent, false: colors.line }}
-          ios_backgroundColor={colors.line}
-        />
-      </View>
+      <Switch label={label} note={about} accessibilityLabel={name} value={active} onChange={onToggle} />
       {active ? (
         <View style={styles.row}>
           <Text color="textMuted" style={styles.words}>

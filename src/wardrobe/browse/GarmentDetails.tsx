@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Switch, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
-import { Button, IconButton, Text } from '@/components';
+import { Button, IconButton, Switch, Text } from '@/components';
 import { LockButton, useLockToggle } from '@/outfits/lock/LockButton';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
@@ -92,21 +92,14 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
             <Image source="sf:washer" tintColor={colors.accentText} style={styles.badgeIcon} />
           </View>
           <View style={styles.grow}>
-            <Text style={styles.label}>In laundry</Text>
-            <Text variant="caption" color="textMuted">
-              Left out of outfits until it is back
-            </Text>
+            <Switch
+              label="In laundry"
+              note="Left out of outfits until it is back"
+              value={inLaundry}
+              disabled={busy}
+              onChange={(on) => void setStatus(on ? 'laundry' : 'available', 'switch')}
+            />
           </View>
-          <Switch
-            accessibilityRole="switch"
-            accessibilityLabel="In laundry"
-            accessibilityState={{ checked: inLaundry, disabled: busy }}
-            value={inLaundry}
-            disabled={busy}
-            onValueChange={(on) => void setStatus(on ? 'laundry' : 'available', 'switch')}
-            trackColor={{ true: colors.accent, false: colors.line }}
-            ios_backgroundColor={colors.line}
-          />
         </View>
       )}
       {problemAfter('switch')}
@@ -195,7 +188,6 @@ const styles = StyleSheet.create({
   badge: { width: 34, height: 34, borderRadius: radius.md - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { width: 19, height: 19 },
   grow: { flex: 1 },
-  label: { fontWeight: '700' },
   actionsBox: { gap: spacing.sm },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },
   details: { padding: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous' },

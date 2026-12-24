@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Text, TextField } from '@/components';
+import { Button, Screen, Switch, Text, TextField } from '@/components';
 import { minTouch, spacing, useTheme } from '@/theme';
 
 import { Attribution } from './Attribution';
@@ -43,8 +43,9 @@ export function WeatherScreen() {
         <ManualPicker weather={weather} />
         {manual ? (
           <>
-            <WetSwitch
-              wet={manual.wet}
+            <Switch
+              label="Rain or snow"
+              value={manual.wet}
               onChange={(wet) => {
                 const kind = MANUAL_WEATHER.find(({ feels }) => feels === manual.feelsDay);
                 if (kind) setManualWeather(kind.value, wet);
@@ -195,29 +196,10 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
   );
 }
 
-function WetSwitch({ wet, onChange }: { wet: boolean; onChange: (wet: boolean) => void }) {
-  const { colors } = useTheme();
-  return (
-    <View style={styles.row}>
-      <Text style={styles.fill} accessible={false}>
-        Rain or snow
-      </Text>
-      <Switch
-        accessibilityLabel="Rain or snow"
-        value={wet}
-        onValueChange={onChange}
-        trackColor={{ true: colors.accent, false: colors.line }}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   section: { gap: spacing.md },
   search: { gap: spacing.sm },
   result: { minHeight: minTouch, justifyContent: 'center', paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
-  fill: { flex: 1 },
   pressed: { opacity: 0.6 },
 });
