@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { Button, Screen, Text } from '@/components';
-import { minTouch, radius, spacing, type, useTheme } from '@/theme';
+import { Button, Screen, Text, TextField } from '@/components';
+import { minTouch, spacing, useTheme } from '@/theme';
 
 import { Attribution } from './Attribution';
 import { locate } from './locate';
@@ -155,17 +155,14 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
   const result = ready && search?.name === name ? search.places : null;
   return (
     <View style={styles.search}>
-      <TextInput
+      <TextField
         accessibilityLabel="Search for a city"
         placeholder="Search for a city"
-        placeholderTextColor={colors.textMuted}
         value={text}
         onChangeText={setText}
-        autoCorrect={false}
         autoCapitalize="words"
         clearButtonMode="while-editing"
         returnKeyType="search"
-        style={[styles.input, { color: colors.text, backgroundColor: colors.surface }]}
       />
       {ready && result === null ? (
         <ActivityIndicator color={colors.textMuted} accessibilityLabel="Searching" />
@@ -219,7 +216,6 @@ const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   section: { gap: spacing.md },
   search: { gap: spacing.sm },
-  input: { fontSize: type.body.fontSize, minHeight: minTouch, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   result: { minHeight: minTouch, justifyContent: 'center', paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
   fill: { flex: 1 },
