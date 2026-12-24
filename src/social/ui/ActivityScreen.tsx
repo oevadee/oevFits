@@ -3,17 +3,16 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
+import { Avatar, Button, EmptyState, Screen, Text } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
 import type { ActivityItem } from '../activity/api';
 import { loadActivity } from '../activity/store';
 import { ago, sentenceOf } from '../activity/words';
-import { nameOf } from '../friends/names';
+import { avatarOf, nameOf } from '../friends/names';
 import { acceptRequest, declineRequest } from '../friends/store';
 import { useSignedUrls } from '../posts/signed';
 import { PROBLEM_WORDS } from '../problems';
-import { Avatar } from './Avatar';
 
 const THUMB = 44;
 
@@ -114,7 +113,7 @@ export function ActivityScreen() {
           <Text variant="heading">Friend requests</Text>
           {requests.map((item) => (
             <View key={`request-${item.actor.userId}`} style={styles.row}>
-              <Avatar person={item.actor} />
+              <Avatar {...avatarOf(item.actor)} size={40} />
               <View style={styles.grow} accessible accessibilityLabel={`${sentenceOf(item)}, ${ago(item.at, now)}`}>
                 <Text numberOfLines={2}>{sentenceOf(item)}</Text>
                 <Text variant="caption" color="textMuted">{ago(item.at, now)}</Text>
@@ -141,7 +140,7 @@ export function ActivityScreen() {
                 onPress={() => open(item)}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
-                <Avatar person={item.actor} />
+                <Avatar {...avatarOf(item.actor)} size={40} />
                 <View style={styles.grow}>
                   <Text numberOfLines={2}>{sentenceOf(item)}</Text>
                   <Text variant="caption" color="textMuted">{ago(item.at, now)}</Text>

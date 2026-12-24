@@ -5,17 +5,16 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { Avatar, Button, EmptyState, Screen, Text, TextField } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
-import { nameOf } from '../friends/names';
+import { avatarOf, nameOf } from '../friends/names';
 import * as api from '../posts/api';
 import type { Comment } from '../posts/api';
 import { removePost, toggleHeart } from '../posts/feed';
 import { unshareDay } from '../posts/shared';
 import { usePost } from '../posts/usePost';
 import { PROBLEM_WORDS, wordsFor } from '../problems';
-import { Avatar } from './Avatar';
 import { PostCard } from './PostCard';
 
 /** One post with its comments. */
@@ -159,7 +158,7 @@ export function PostScreen() {
                 onLongPress={comment.canDelete ? () => remove(comment) : undefined}
                 style={styles.comment}
               >
-                <Avatar person={comment} size={28} />
+                <Avatar {...avatarOf(comment)} size={28} />
                 <Text style={styles.commentText}>
                   <Text style={styles.bold}>{nameOf(comment)}</Text> {comment.body}
                 </Text>

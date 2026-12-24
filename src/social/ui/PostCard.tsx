@@ -3,16 +3,15 @@ import { useRouter } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Avatar, Button, Text } from '@/components';
 import { dateInWords } from '@/ratings/ui/dates';
 import { minTouch, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
 
-import { nameOf } from '../friends/names';
+import { avatarOf, nameOf } from '../friends/names';
 import type { Post } from '../posts/api';
 import { toggleHeart } from '../posts/feed';
 import { PROBLEM_WORDS } from '../problems';
-import { Avatar } from './Avatar';
 import { PostCollage } from './PostCollage';
 
 type Props = {
@@ -51,7 +50,7 @@ export const PostCard = memo(function PostCard({ post, width, onOpen: openId, on
         onPress={onOpen}
         style={styles.header}
       >
-        <Avatar person={post} size={32} />
+        <Avatar {...avatarOf(post)} size={32} />
         <View style={styles.grow}>
           <Text numberOfLines={1} style={styles.name}>{who}</Text>
           <Text variant="caption" color="textMuted" numberOfLines={1}>

@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components';
+import { Avatar, Text } from '@/components';
 import { spacing } from '@/theme';
 
 import type { Person } from '../friends/api';
-import { nameOf } from '../friends/names';
-import { Avatar } from './Avatar';
+import { avatarOf, nameOf } from '../friends/names';
 
 /** A person with their name and username, and buttons at the end. */
 export function PersonRow({ person, note, children }: { person: Person; note?: string; children?: ReactNode }) {
@@ -14,7 +13,7 @@ export function PersonRow({ person, note, children }: { person: Person; note?: s
   const handle = `@${person.username}`;
   return (
     <View style={styles.row}>
-      <Avatar person={person} />
+      <Avatar {...avatarOf(person)} size={40} />
       <View style={styles.names} accessible accessibilityLabel={[name, name === handle ? '' : handle, note ?? ''].filter(Boolean).join(', ')}>
         <Text numberOfLines={1} style={styles.name}>
           {name}
