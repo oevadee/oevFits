@@ -1,17 +1,15 @@
 import { Redirect } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
+import { AppTabs } from 'oev-design-system/navigation';
 
 import { useChosenCategories } from '@/profile/categories';
 import { useUnseen, useUnseenUpdates } from '@/social/activity/store';
 import { needsOnboarding } from '@/profile/onboarding';
 import { useSyncStatus } from '@/sync';
 import { mustSignIn } from '@/sync/ui/words';
-import { useTheme } from '@/theme';
 import { useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
   const sync = useSyncStatus();
   const chosen = useChosenCategories();
   const wardrobe = useGarmentCounts({ statuses: ANY_STATUS });
@@ -21,26 +19,13 @@ export default function TabsLayout() {
   const garments = wardrobe.loading || wardrobe.error ? null : wardrobe.total;
   if (needsOnboarding({ sync, chosen, garments })) return <Redirect href="/onboarding" />;
   return (
-    // From iOS 26 the system draws the bar itself and ignores the two backgrounds.
-    <NativeTabs tintColor={colors.accentText} backgroundColor={colors.background} shadowColor={colors.line}>
-      <NativeTabs.Trigger name="(today)">
-        <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="wardrobe">
-        <NativeTabs.Trigger.Label>Wardrobe</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'tshirt', selected: 'tshirt.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="friends">
-        <NativeTabs.Trigger.Label>Friends</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} />
-        {/* A plain dot when something is new, nothing otherwise. A Badge with text ignores `hidden`, so it is left out. */}
-        {unseen > 0 ? <NativeTabs.Trigger.Badge /> : null}
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="history">
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'clock', selected: 'clock.fill' }} />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <AppTabs
+      tabs={[
+        { name: '(today)', label: 'Today', icon: 'sun.max', selectedIcon: 'sun.max.fill' },
+        { name: 'wardrobe', label: 'Wardrobe', icon: 'tshirt', selectedIcon: 'tshirt.fill' },
+        { name: 'friends', label: 'Friends', icon: 'person.2', selectedIcon: 'person.2.fill', hasNews: unseen > 0 },
+        { name: 'history', label: 'History', icon: 'clock', selectedIcon: 'clock.fill' },
+      ]}
+    />
   );
 }

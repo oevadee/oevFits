@@ -6,7 +6,7 @@ import { initialWindowMetrics } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 
-import { Button, Confetti, EmptyState, Screen, Text } from '@/components';
+import { Button, Confetti, EmptyState, Glass, Screen, Text } from '@/components';
 import { OCCASION_LABELS } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
@@ -175,12 +175,12 @@ export function TodayScreen() {
           <OccasionBar date={today.date} occasion={today.occasion} lead={weatherPill} showOccasions={false} />
           <View style={styles.padded}>
             <OutfitTile garments={worn} width={tileWidth} height={tileHeight} title={'Today\u2019s outfit'} onOpen={open}>
-              <View style={[styles.wearing, { backgroundColor: colors.accent }]}>
+              <Glass accent style={styles.wearing}>
                 <Image source="sf:checkmark" tintColor={colors.onAccent} style={styles.wearingIcon} />
                 <Text variant="caption" color="onAccent" style={styles.bold}>
                   Wearing today
                 </Text>
-              </View>
+              </Glass>
             </OutfitTile>
             {sentence ? <WhyLine>{sentence}</WhyLine> : null}
             <RateCard

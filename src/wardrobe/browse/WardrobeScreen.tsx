@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Image } from 'expo-image';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, EmptyState, Screen, Text, TextField } from '@/components';
 import { useLocks } from '@/outfits/lock/store';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
-import { minTouch, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
 import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
@@ -119,7 +119,8 @@ export function WardrobeScreen() {
   }, [busy, failed, noClothes, unfiltered, colors.textMuted, typed, filtered.length]);
 
   return (
-    <Screen padded={false}>
+    // Not clear of the tab bar, so that the clothes scroll under its glass.
+    <Screen padded={false} edges={['top', 'left', 'right']}>
       {everything.total > 0 ? (
         <>
           <View style={styles.search}>
@@ -155,11 +156,12 @@ export function WardrobeScreen() {
         columnWrapperStyle={styles.row}
         contentContainerStyle={styles.list}
         ListEmptyComponent={empty}
+        contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
       />
       {noClothes ? (
-        <View style={styles.footer}>
+        <SafeAreaView edges={['bottom']} style={styles.footer}>
           <Button label="Add garment" onPress={add} />
           {sync.configured && needsSignIn(sync) ? (
             <Button
@@ -168,32 +170,14 @@ export function WardrobeScreen() {
               onPress={() => router.navigate('/sign-in')}
             />
           ) : null}
-        </View>
+        </SafeAreaView>
       ) : (
-        <AddButton onPress={add} />
+        // Floats over the grid, so the clothes get the whole screen.
+        <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={styles.floating}>
+          <Button label="Add" accessibilityLabel="Add garment" icon="camera" large floating onPress={add} />
+        </SafeAreaView>
       )}
     </Screen>
-  );
-}
-
-/** Floats over the grid, so the clothes get the whole screen. */
-function AddButton({ onPress }: { onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Add garment"
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.fab,
-        { backgroundColor: colors.accent, shadowColor: '#000', opacity: pressed ? 0.8 : 1 },
-      ]}
-    >
-      <Image source="sf:camera" tintColor={colors.onAccent} style={styles.fabIcon} />
-      <Text color="onAccent" style={styles.fabLabel}>
-        Add
-      </Text>
-    </Pressable>
   );
 }
 
@@ -231,13 +215,7 @@ const styles = StyleSheet.create({
   list: { flexGrow: 1, paddingTop: GAP, paddingBottom: 88 },
   search: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   searchField: { borderRadius: radius.full, paddingHorizontal: spacing.md + 2 },
-  fab: {
-    position: 'absolute', right: spacing.md, bottom: spacing.md, minHeight: 54, minWidth: minTouch,
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg - 2,
-    borderRadius: radius.full, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 },
-  },
-  fabIcon: { width: 22, height: 20 },
-  fabLabel: { fontWeight: '800' },
+  floating: { position: 'absolute', right: 0, bottom: 0, margin: spacing.md },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
   spinner: { flex: 1 },
   getting: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },

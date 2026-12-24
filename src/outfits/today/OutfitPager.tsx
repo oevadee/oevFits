@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { Button, IconButton, Text } from '@/components';
-import { radius, spacing, useTheme } from '@/theme';
+import { Button, Glass, IconButton, Text } from '@/components';
+import { radius, spacing } from '@/theme';
 import type { Garment } from '@/wardrobe/types';
 
 import type { DayOutfit } from '../types';
@@ -33,7 +33,6 @@ type Props = {
 export function OutfitPager({
   outfits, garmentsOf, sentenceOf, width, tileHeight, busy, onOpen, locked, onLock, onWear, onReject, onMore,
 }: Props) {
-  const { colors } = useTheme();
   const list = useRef<FlatList<DayOutfit>>(null);
   const offset = useRef(0);
   const dragging = useRef(false);
@@ -138,14 +137,16 @@ export function OutfitPager({
       />
       {/* Over the bottom of the card on screen. It stays put while the cards slide below it. */}
       {outfits.length > 1 ? (
-        <View pointerEvents="box-none" style={[styles.position, { top: tileHeight - 46, backgroundColor: colors.glass }]}>
-          {/* With many outfits the dots turn into the same words. */}
-          {outfits.length <= 8 ? (
-            <Text variant="caption" style={styles.count} accessibilityElementsHidden importantForAccessibility="no">
-              {`Outfit ${index + 1} of ${outfits.length}`}
-            </Text>
-          ) : null}
-          <PageDots index={index} count={outfits.length} onChange={show} />
+        <View pointerEvents="box-none" style={[styles.position, { top: tileHeight - 46 }]}>
+          <Glass style={styles.positionGlass}>
+            {/* With many outfits the dots turn into the same words. */}
+            {outfits.length <= 8 ? (
+              <Text variant="caption" style={styles.count} accessibilityElementsHidden importantForAccessibility="no">
+                {`Outfit ${index + 1} of ${outfits.length}`}
+              </Text>
+            ) : null}
+            <PageDots index={index} count={outfits.length} onChange={show} />
+          </Glass>
         </View>
       ) : null}
       <View style={styles.below}>
@@ -201,9 +202,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingTop: spacing.xs },
   // Level with the round buttons, whose word sits below them.
   wear: { flex: 1, marginTop: -2 },
-  position: {
-    position: 'absolute',
-    left: spacing.md + 12,
+  position: { position: 'absolute', left: spacing.md + 12 },
+  positionGlass: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

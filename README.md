@@ -16,7 +16,7 @@ It works offline; only the forecast and the optional cloud sync need the interne
 - Node 26 (`nvm install`, then `nvm use`)
 - pnpm 11 (`npm install -g pnpm@11`)
 - CocoaPods (`brew install cocoapods`)
-- An iPhone on iOS 17 or newer, with a cable
+- An iPhone on iOS 27 or newer, with a cable
 
 ## Install on your iPhone
 

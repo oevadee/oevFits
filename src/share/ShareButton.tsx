@@ -20,9 +20,9 @@ export function ShareButton({ onPress, busy = false, disabled = false }: Props) 
       style={({ pressed }) => [styles.button, (pressed || disabled) && styles.faded]}
     >
       {busy ? (
-        <ActivityIndicator color={colors.accentText} />
+        <ActivityIndicator color={colors.text} />
       ) : (
-        <Image source="sf:square.and.arrow.up" tintColor={colors.accentText} style={styles.icon} />
+        <Image source="sf:square.and.arrow.up" tintColor={colors.text} style={styles.icon} />
       )}
     </Pressable>
   );

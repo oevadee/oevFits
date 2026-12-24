@@ -133,7 +133,7 @@ export function PostScreen() {
     ]);
 
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={100} style={[styles.fill, { backgroundColor: colors.background }]}>
+    <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background }]}>
       <ScrollView
         ref={scroll}
         contentInsetAdjustmentBehavior="automatic"
