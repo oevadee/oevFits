@@ -1,13 +1,14 @@
-import { Button, IconButton } from 'oev-design-system/web';
+import { personLines } from 'oev-design-system/tokens';
+import { Avatar, Button, IconButton } from 'oev-design-system/web';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import type { Page } from './App';
 import { useCloset } from './closet';
+import { avatarUrl } from './cloud/images';
 import { activityUnseen } from './cloud/social';
 import { useProfile } from './profile';
 import { Link, usePath } from './router';
 import { signOut } from './session';
-import { Avatar } from './ui/Avatar';
 import { Icon, type IconName } from './ui/icons';
 
 const NAV: { page: Page; href: string; label: string; icon: IconName }[] = [
@@ -23,9 +24,8 @@ const NAV: { page: Page; href: string; label: string; icon: IconName }[] = [
  */
 export function Shell({ page, admin, email, children }: { page: Page; admin: boolean; email: string; children: ReactNode }) {
   const { userId } = useCloset();
-  const { account, profile } = useProfile();
-  const displayName = (profile ? profile.display_name : account?.displayName) ?? '';
-  const name = displayName || (account ? `@${account.username}` : email);
+  const { me } = useProfile();
+  const name = (me && personLines(me).title) || email;
   const [unseen, setUnseen] = useState(0);
   useEffect(() => {
     if (page === 'friends') return setUnseen(0);
@@ -62,7 +62,7 @@ export function Shell({ page, admin, email, children }: { page: Page; admin: boo
       <p className="sidebar-note small muted"><Icon name="phone" size={16} />Reminders and backup are in the iPhone app. Everything else syncs both ways.</p>
       <div className="me">
         <Link href="/profile" className="me-link" aria-current={page === 'profile' ? 'page' : undefined} onClick={close}>
-          <Avatar person={{ userId, username: account?.username ?? email, displayName, avatarPath: account?.avatarPath ?? null }} />
+          <Avatar name={name} url={avatarUrl(me?.avatarPath ?? null)} seed={userId} />
           <span className="me-text"><span className="me-name">{name}</span><span className="small muted">Profile and settings</span></span>
         </Link>
         <Button variant="quiet" small label="Sign out" onPress={signOut} />

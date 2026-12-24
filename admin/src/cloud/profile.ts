@@ -3,10 +3,10 @@ import { supabase } from '../supabase';
 /**
  * The account's settings, in the one `profiles` row that the phone syncs too (src/sync/profile.ts).
  * The phone takes the row whole when it is newer, so a change here keeps every other column as it
- * is and only moves updated_at on.
+ * is and only moves updated_at on. Its display_name is a copy that the database keeps: the name is saved with
+ * `saveMe` of ./account, for every oev app.
  */
 export type ProfileRow = {
-  display_name: string;
   outfit_count: number | null;
   /** Null until the owner chooses. May hold categories that this build does not know. */
   categories: unknown;
@@ -15,8 +15,8 @@ export type ProfileRow = {
 type Versioned = ProfileRow & { updated_at: number; deleted_at: number | null };
 
 const ID = 'me';
-const COLUMNS = 'updated_at, deleted_at, display_name, outfit_count, categories, occasions_enabled';
-export const NO_PROFILE: ProfileRow = { display_name: '', outfit_count: null, categories: null, occasions_enabled: false };
+const COLUMNS = 'updated_at, deleted_at, outfit_count, categories, occasions_enabled';
+export const NO_PROFILE: ProfileRow = { outfit_count: null, categories: null, occasions_enabled: false };
 
 async function read(): Promise<Versioned | null> {
   const { data, error } = await supabase.from('profiles').select(COLUMNS).eq('id', ID).maybeSingle();

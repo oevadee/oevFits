@@ -81,8 +81,9 @@ kbd { font: inherit; font-size: 13px; padding: 0 var(--oev-spacing-sm); border-r
 .row { display: flex; flex-wrap: wrap; gap: var(--oev-spacing-lg); align-items: flex-start; }
 .side { flex: 1 1 300px; max-width: 400px; min-width: 0; display: flex; flex-direction: column; gap: var(--oev-spacing-md); }
 .main-col { flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: var(--oev-spacing-lg); }
-/* The design system's Settings, with this site's own cards in it. */
-.page > .oev-settings { width: 100%; max-width: 880px; margin: 0 auto; }
+/* One centered column. The guide's 880px is without the padding of the page. */
+.page.single { max-width: calc(880px + 2 * var(--oev-spacing-xl)); margin: 0 auto; }
+.brand-mark.big { width: 64px; height: 64px; border-radius: var(--oev-radius-lg); }
 /* Keep the width in step with Shell.tsx. */
 @media (max-width: 640px) {
   .layout { flex-direction: column; }
@@ -239,13 +240,6 @@ kbd { font: inherit; font-size: 13px; padding: 0 var(--oev-spacing-sm); border-r
 .rate-score.on { background: var(--oev-accent); border-color: var(--oev-accent); color: var(--oev-on-accent); }
 
 /* Profile and settings */
-.profile-card { align-items: center; text-align: center; padding: var(--oev-spacing-lg) var(--oev-spacing-md); }
-.profile-card .actions-row { justify-content: center; }
-.profile-ring { display: grid; padding: 3px; border: 2px solid var(--oev-accent-text); border-radius: 50%; }
-.profile-stats { align-self: stretch; }
-.profile-stats .stat { background: var(--oev-accent-soft); }
-.profile-stats .stat strong { color: var(--oev-accent-text); }
-.profile-form { display: flex; flex-direction: column; gap: var(--oev-spacing-sm); align-self: stretch; text-align: left; }
 .input-row { display: flex; gap: var(--oev-spacing-sm); align-items: flex-end; }
 .category-groups { columns: 260px; column-gap: var(--oev-spacing-xl); }
 .category-groups > div { break-inside: avoid; padding-bottom: var(--oev-spacing-md); }
