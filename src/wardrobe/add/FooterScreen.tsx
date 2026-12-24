@@ -73,6 +73,7 @@ function ActionButton({
         styles.button,
         {
           backgroundColor: primary ? colors.accent : colors.surface,
+          borderColor: primary ? 'transparent' : colors.line,
           opacity: disabled && !loading ? 0.4 : pressed ? 0.7 : 1,
         },
         style,
@@ -100,9 +101,10 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column' },
   button: {
     minHeight: minTouch,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
