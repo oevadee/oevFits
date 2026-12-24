@@ -61,7 +61,7 @@ function Stat({ value, label, spoken, accent = false }: { value: string; label: 
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderRadius: radius.lg },
+  card: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous' },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs },
   value: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
   label: { fontWeight: '600' },

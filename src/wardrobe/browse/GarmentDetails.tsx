@@ -184,13 +184,14 @@ const styles = StyleSheet.create({
   outline: { borderWidth: StyleSheet.hairlineWidth, fontWeight: '600' },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 4, minHeight: minTouch,
-    padding: spacing.sm + 4, borderRadius: radius.lg,
+    padding: spacing.md, borderRadius: radius.lg,
+    borderCurve: 'continuous',
   },
-  badge: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  badgeIcon: { width: 20, height: 20 },
+  badge: { width: 34, height: 34, borderRadius: radius.md - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  badgeIcon: { width: 19, height: 19 },
   grow: { flex: 1 },
   label: { fontWeight: '700' },
   actionsBox: { gap: spacing.sm },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },
-  details: { padding: spacing.md, borderRadius: radius.lg },
+  details: { padding: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous' },
 });

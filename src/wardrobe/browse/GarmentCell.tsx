@@ -68,7 +68,7 @@ function StatusTag({ status }: { status: Exclude<Status, 'available'> }) {
 }
 
 const styles = StyleSheet.create({
-  cell: { borderRadius: radius.lg, overflow: 'hidden' },
+  cell: { borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
   lock: {
     position: 'absolute', top: spacing.xs + 2, right: spacing.xs + 2, width: 26, height: 26,
     borderRadius: radius.full, alignItems: 'center', justifyContent: 'center',

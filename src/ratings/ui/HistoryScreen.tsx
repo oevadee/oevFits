@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   gap: { height: spacing.sm + 2 },
   overview: { paddingHorizontal: spacing.md, gap: spacing.sm + 4, paddingBottom: spacing.sm + 2 },
   stats: { flexDirection: 'row', gap: spacing.sm + 2 },
-  stat: { flex: 1, borderRadius: radius.lg, padding: spacing.sm + 4, gap: spacing.xs, justifyContent: 'space-between' },
+  stat: { flex: 1, borderRadius: radius.lg, borderCurve: 'continuous', padding: spacing.sm + 4, gap: spacing.xs, justifyContent: 'space-between' },
   statTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   statValue: { fontSize: 26, lineHeight: 30, fontWeight: '800' },
   statIcon: { width: 18, height: 20 },

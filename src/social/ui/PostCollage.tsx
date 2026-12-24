@@ -85,6 +85,6 @@ export function PostCollage({ post, width, title }: { post: Post; width: number;
 
 const styles = StyleSheet.create({
   pages: { gap: spacing.sm, alignItems: 'center' },
-  photo: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radius.sm },
-  missing: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.md },
+  photo: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: radius.xl, borderCurve: 'continuous' },
+  missing: { alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.xl, borderCurve: 'continuous' },
 });

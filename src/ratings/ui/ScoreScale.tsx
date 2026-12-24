@@ -88,6 +88,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: minTouch,
     borderRadius: radius.md,
+    borderCurve: 'continuous',
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'flex-end',

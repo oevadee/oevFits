@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     paddingRight: spacing.md - 2,
     borderRadius: radius.lg,
+    borderCurve: 'continuous',
   },
   words: { flex: 1, gap: spacing.xs + 2 },
   title: { fontWeight: '700' },

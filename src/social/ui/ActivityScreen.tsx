@@ -169,6 +169,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: THUMB + spacing.sm },
   grow: { flex: 1 },
   pressed: { opacity: 0.6 },
-  thumb: { width: THUMB, height: THUMB, borderRadius: radius.sm, overflow: 'hidden' },
+  thumb: { width: THUMB, height: THUMB, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden' },
   fillImage: { flex: 1 },
 });

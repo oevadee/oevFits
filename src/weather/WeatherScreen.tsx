@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   section: { gap: spacing.md },
   search: { gap: spacing.sm },
-  input: { fontSize: type.body.fontSize, minHeight: minTouch, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  input: { fontSize: type.body.fontSize, minHeight: minTouch, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   result: { minHeight: minTouch, justifyContent: 'center', paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
   fill: { flex: 1 },

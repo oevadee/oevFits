@@ -126,7 +126,7 @@ const BADGE = 28;
 
 const styles = StyleSheet.create({
   container: { gap: spacing.md },
-  photo: { position: 'absolute', overflow: 'hidden', borderRadius: radius.sm },
+  photo: { position: 'absolute', overflow: 'hidden', borderRadius: radius.sm, borderCurve: 'continuous' },
   mask: { opacity: 0.5 },
   badge: {
     position: 'absolute',
@@ -143,6 +143,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: radius.sm,
+    borderCurve: 'continuous',
     borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
