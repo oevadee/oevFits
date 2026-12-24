@@ -4,7 +4,7 @@ import { Alert, StyleSheet, Switch, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
-import { IconButton, Text } from '@/components';
+import { Button, IconButton, Text } from '@/components';
 import { LockButton, useLockToggle } from '@/outfits/lock/LockButton';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
@@ -16,18 +16,21 @@ import type { Garment, Status } from '../types';
 import { GarmentInfo } from './GarmentInfo';
 import { GarmentStats } from './GarmentStats';
 
+/** Where a problem shows. */
+type Control = 'switch' | 'button' | 'delete';
+
 /** Give it the garment's id as `key`, so a problem or a busy button never carries over. */
 export function GarmentDetails({ garment }: { garment: Garment }) {
   const router = useRouter();
   const { colors } = useTheme();
   const [pending, setPending] = useState<Status | 'deleted' | null>(null);
-  const [problem, setProblem] = useState<{ text: string; by: 'switch' | 'button' } | null>(null);
+  const [problem, setProblem] = useState<{ text: string; by: Control } | null>(null);
   const busy = pending !== null;
   const archived = garment.status === 'archived';
   // Shows the new position at once instead of snapping back while it saves.
   const inLaundry = (pending ?? garment.status) === 'laundry';
 
-  const setStatus = async (status: Status, by: 'switch' | 'button') => {
+  const setStatus = async (status: Status, by: Control) => {
     setPending(status);
     setProblem(null);
     try {
@@ -47,7 +50,7 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
       await deleteGarment(garment.id);
     } catch (error) {
       console.error('Could not delete the garment', error);
-      setProblem({ text: 'This garment was not deleted. Try again.', by: 'button' });
+      setProblem({ text: 'This garment was not deleted. Try again.', by: 'delete' });
     } finally {
       setPending(null);
     }
@@ -63,8 +66,8 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
       ],
     );
 
-  // Next to the control that failed, because the two are a screen apart.
-  const problemAfter = (by: 'switch' | 'button') =>
+  // Next to the control that failed, because they are a screen apart.
+  const problemAfter = (by: Control) =>
     problem?.by === by ? (
       <Text color="danger" accessibilityRole="alert">
         {problem.text}
@@ -74,8 +77,10 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
   return (
     <>
       <View style={styles.head}>
-        <Text variant="title">{displayName(garment)}</Text>
-        <Text color="textMuted">
+        <Text variant="title" style={styles.centered}>
+          {displayName(garment)}
+        </Text>
+        <Text color="textMuted" style={styles.centered}>
           {archived ? 'Archived. It stays out of your wardrobe until you restore it.' : CATEGORY_INFO[garment.category].label}
         </Text>
       </View>
@@ -111,12 +116,13 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
         busy={busy}
         onEdit={() => router.navigate({ pathname: '/edit/[id]', params: { id: garment.id } })}
         onArchive={() => void setStatus(archived ? 'available' : 'archived', 'button')}
-        onDelete={confirmRemove}
       />
       {problemAfter('button')}
       <View style={[styles.details, { backgroundColor: colors.surface }]}>
         <GarmentInfo garment={garment} />
       </View>
+      <Button label="Delete garment" variant="danger" disabled={busy} loading={pending === 'deleted'} onPress={confirmRemove} />
+      {problemAfter('delete')}
     </>
   );
 }
@@ -144,14 +150,13 @@ function Tags({ garment }: { garment: Garment }) {
   );
 }
 
-/** Lock in, Edit, Archive and Delete as one row of round buttons, with what locking did below. */
-function Actions({ garment, archived, busy, onEdit, onArchive, onDelete }: {
+/** Lock in, Edit and Archive as one row of round buttons, with what locking did below. */
+function Actions({ garment, archived, busy, onEdit, onArchive }: {
   garment: Garment;
   archived: boolean;
   busy: boolean;
   onEdit: () => void;
   onArchive: () => void;
-  onDelete: () => void;
 }) {
   const lock = useLockToggle(garment);
   return (
@@ -166,7 +171,6 @@ function Actions({ garment, archived, busy, onEdit, onArchive, onDelete }: {
           disabled={busy}
           onPress={onArchive}
         />
-        <IconButton icon="trash" label="Delete" showLabel danger disabled={busy} onPress={onDelete} />
       </View>
       {!archived && lock.note ? (
         <Text variant="caption" color="textMuted">
@@ -179,7 +183,8 @@ function Actions({ garment, archived, busy, onEdit, onArchive, onDelete }: {
 
 const styles = StyleSheet.create({
   head: { gap: spacing.xs },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  centered: { textAlign: 'center' },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   tag: { fontWeight: '700', paddingHorizontal: spacing.sm + 4, paddingVertical: 5, borderRadius: radius.full, overflow: 'hidden' },
   outline: { borderWidth: StyleSheet.hairlineWidth, fontWeight: '600' },
   card: {

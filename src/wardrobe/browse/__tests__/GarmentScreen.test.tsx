@@ -34,7 +34,7 @@ const title = (id: string) => screen.queryByRole('header', { name: `Garment ${id
 
 async function confirmDelete(user: ReturnType<typeof userEvent.setup>) {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-  await user.press(screen.getByRole('button', { name: 'Delete' }));
+  await user.press(screen.getByRole('button', { name: 'Delete garment' }));
   const buttons = alert.mock.lastCall?.[2];
   await act(async () => buttons?.find(({ style }) => style === 'destructive')?.onPress?.());
 }
