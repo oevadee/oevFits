@@ -30,6 +30,8 @@ const call: SettingsCall = async (name, args) => {
 export const theme = createThemeStore({
   storageKey: KEY,
   call,
+  // Only the reason, never what was sent.
+  onError: (error) => console.warn('The theme was not synced', error instanceof Error ? error.message : 'unknown'),
   // The only colour that is not in the design system: what lies behind a garment.
   variables: (accentTheme, scheme) => ({ '--tile': paletteFor(accentTheme, scheme).garmentTile }),
 });
