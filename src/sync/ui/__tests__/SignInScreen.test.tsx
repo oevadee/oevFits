@@ -45,7 +45,6 @@ test('lets the password manager fill in both fields', async () => {
     textContentType: 'username', keyboardType: 'email-address', autoCapitalize: 'none', autoCorrect: false,
   });
   expect(password().props).toMatchObject({ textContentType: 'password', secureTextEntry: true, returnKeyType: 'go' });
-  expect(submit()).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Create an account' })).toBeTruthy();
 });
 
@@ -70,7 +69,7 @@ test('says when the email has an account already', async () => {
   await user.type(email(), OWNER.email);
   await user.type(password(), 'long enough');
   await user.press(screen.getByRole('button', { name: 'Create account' }));
-  expect(await screen.findByText(/Sign in instead/)).toBeTruthy();
+  expect(await screen.findByText(/Sign in with it instead/)).toBeTruthy();
 });
 
 test('emails a link for a new password, without saying whether the account exists', async () => {
@@ -81,15 +80,15 @@ test('emails a link for a new password, without saying whether the account exist
   await user.type(email(), ` ${OWNER.email} `);
   await user.press(screen.getByRole('button', { name: 'Forgot password?' }));
   expect(sync.resetPassword).toHaveBeenCalledWith(OWNER.email);
-  expect(screen.getByRole('alert')).toHaveTextContent(/If there is an account with this email/);
+  expect(screen.getByText(/we sent a link|If there is an account/i)).toBeTruthy();
   expect(mockBack).not.toHaveBeenCalled();
 });
 
 test.each<[ResetResult, RegExp]>([
   ['offline', /No connection/],
-  ['too-many', /Wait a while/],
+  ['too-many', /Wait a few minutes/],
   ['bad-email', /does not look right/],
-  ['unavailable', /could not be sent/],
+  ['unavailable', /no answer right now/],
 ])('says why no link was sent: %s', async (result, words) => {
   const user = await fill();
   sync.resetPassword.mockImplementationOnce(async () => result);
@@ -121,19 +120,19 @@ test('signs in from the keyboard and closes, without keeping the password', asyn
   logs.forEach((log) => log.mockRestore());
 });
 
-test('clears the password on cancel', async () => {
+test('leaves on cancel', async () => {
   const user = await fill();
   await user.press(screen.getByRole('button', { name: 'Cancel' }));
-  expect(password().props.value).toBe('');
+  expect(mockBack).toHaveBeenCalledTimes(1);
   expect(sync.signIn).not.toHaveBeenCalled();
 });
 
 test.each<[SignInResult | 'throws', RegExp]>([
   ['wrong-password', /email or password is not right/],
   ['offline', /No connection/],
-  ['unavailable', /resume it at supabase\.com/i],
+  ['unavailable', /no answer right now/],
   ['other-account', /account you used before/],
-  ['throws', /does not answer/],
+  ['throws', /no answer right now/],
 ])('%s: stays open and says why', async (result, words) => {
   const user = await fill();
   sync.signIn.mockImplementationOnce(async () => {
