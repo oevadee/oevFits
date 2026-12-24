@@ -17,12 +17,12 @@ export function AdminPanel({ path }: { path: string }) {
     <div className="page">
       <header className="page-head">
         <div>
-          <span className="badge"><Icon name="admin" size={14} />Only your account sees this</span>
+          <span className="eyebrow with-icon"><Icon name="admin" size={14} />Only you see this</span>
           <h1>Admin</h1>
         </div>
-        <nav className="segmented" aria-label="Admin sections">
+        <nav className="chips" aria-label="Admin sections">
           {TABS.map((item) => (
-            <Link key={item.href} href={item.href} className={item.href === tab ? 'seg active' : 'seg'} aria-current={item.href === tab ? 'page' : undefined}>
+            <Link key={item.href} href={item.href} className={item.href === tab ? 'oev-chip oev-selected' : 'oev-chip'} aria-current={item.href === tab ? 'page' : undefined}>
               {item.label}
             </Link>
           ))}

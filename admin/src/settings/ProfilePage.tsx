@@ -1,6 +1,7 @@
-import { Settings } from 'oev-design-system/web';
+import { Loading, Settings } from 'oev-design-system/web';
 
-import { Loading } from '../ui/Loading';
+import { ClosetLoading } from '../ui/ClosetLoading';
+import { Failed } from '../ui/Problem';
 import { useCloset } from '../closet';
 import { loadSnapshot } from '../plan/cloudStore';
 import { useProfile } from '../profile';
@@ -17,7 +18,7 @@ export function ProfilePage() {
   const { profile, account, failed, reload } = useProfile();
   // The whole outfit history, only needed here and by Today's planning.
   const history = useLoad(loadSnapshot);
-  if (!closet) return <Loading />;
+  if (!closet) return <ClosetLoading />;
 
   return (
     <div className="page">
@@ -28,9 +29,7 @@ export function ProfilePage() {
         </div>
       </header>
       {profile === undefined || account === undefined ? (
-        failed
-          ? <p className="error">Couldn't load your profile. <button className="link" onClick={() => void reload()}>Retry</button></p>
-          : <p className="muted">Loading…</p>
+        failed ? <Failed title="Your profile could not be loaded" onRetry={() => void reload()} /> : <Loading />
       ) : (
         <Settings
           profile={<><AccountCard /><UsernameCard /></>}

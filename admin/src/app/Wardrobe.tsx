@@ -1,3 +1,4 @@
+import { buttonClass, Card, Chip, EmptyState, TextField } from 'oev-design-system/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CATEGORY_INFO, displayName } from '@/wardrobe/categories';
@@ -9,9 +10,9 @@ import { GarmentImage } from '../ui/GarmentImage';
 import { EditPiece } from '../pieces/EditPiece';
 import { PieceActions } from '../pieces/PieceActions';
 import { PieceFacts } from '../pieces/PieceFacts';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { Icon } from '../ui/icons';
-import { Loading } from '../ui/Loading';
+import { ClosetLoading } from '../ui/ClosetLoading';
 import { shortAgo, shortDate, stars, statsOf } from './days';
 
 const SHOW: { status: Status; label: string }[] = [
@@ -19,6 +20,7 @@ const SHOW: { status: Status; label: string }[] = [
   { status: 'laundry', label: 'In laundry' },
   { status: 'archived', label: 'Archived' },
 ];
+const NOTHING: Record<Status, string> = { available: 'Nothing ready to wear', laundry: 'Nothing in the laundry', archived: 'Nothing archived' };
 const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
 
 /** Editing is part of this page, so that the filters and the selected piece are still there afterwards. */
@@ -34,7 +36,7 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
-      if (event.key === '/' && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA') {
+      if (event.key === '/' && target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA' && !document.querySelector('dialog[open]')) {
         event.preventDefault();
         search.current?.focus();
       }
@@ -62,7 +64,7 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
   }, [ofStatus, category, query]);
 
   if (editingId) return <EditPiece id={editingId} />;
-  if (!closet) return <Loading />;
+  if (!closet) return <ClosetLoading />;
   const laundry = garments.filter((garment) => garment.status === 'laundry').length;
   const current = (selected && closet.garments.get(selected)) || shown[0];
   const stats = current ? statsOf(closet, current.id) : null;
@@ -75,40 +77,38 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
           <span className="eyebrow">{garments.filter((g) => g.status !== 'archived').length} pieces{laundry ? ` · ${laundry} in the laundry` : ''}</span>
           <h1>Wardrobe</h1>
         </div>
-        <label className="searchbox">
-          <Icon name="search" size={18} />
-          <span className="sr-only">Search wardrobe</span>
-          <input ref={search} type="search" placeholder="Search, try “black” or “jacket”" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <kbd>/</kbd>
-        </label>
-        <Link href="/wardrobe/add" className="button">Add a piece</Link>
+        <div className="page-actions">
+          <div className="searchbox">
+            <Icon name="search" size={18} />
+            <TextField ref={search} type="search" aria-label="Search wardrobe" placeholder="Search, try “black” or “jacket”" value={query} onChangeText={setQuery} />
+            <kbd>/</kbd>
+          </div>
+          {garments.length > 0 && <Link href="/wardrobe/add" className={buttonClass()}>Add a piece</Link>}
+        </div>
       </header>
 
       {garments.length === 0 ? (
-        <div className="card empty">
-          <h2>Your wardrobe is empty</h2>
-          <p className="muted">Add your first piece here, or with the iPhone app.</p>
-          <Link href="/wardrobe/add" className="button">Add a piece</Link>
-        </div>
+        <Card>
+          <EmptyState title="Your wardrobe is empty" body="Add your first piece here, or with the iPhone app."
+            action={{ label: 'Add a piece', onPress: () => navigate('/wardrobe/add') }} />
+        </Card>
       ) : (
         <div className="row">
           <aside className="filters" aria-label="Filters">
             <h2 className="label">Show</h2>
             <div className="chips">
               {SHOW.map((item) => (
-                <button key={item.status} className={status === item.status ? 'chip active' : 'chip'} aria-pressed={status === item.status}
-                  onClick={() => { setStatus(item.status); setCategory('all'); }}>
-                  {item.label}
-                </button>
+                <Chip key={item.status} label={item.label} selected={status === item.status}
+                  onPress={() => { setStatus(item.status); setCategory('all'); }} />
               ))}
             </div>
             <h2 className="label">Category</h2>
             <div className="catlist">
-              <button className={category === 'all' ? 'cat active' : 'cat'} onClick={() => setCategory('all')}>
+              <button type="button" className={category === 'all' ? 'cat active' : 'cat'} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
                 <span>All</span><span className="muted">{ofStatus.length}</span>
               </button>
               {CATEGORIES.filter((id) => counts.has(id)).map((id) => (
-                <button key={id} className={category === id ? 'cat active' : 'cat'} onClick={() => setCategory(id)}>
+                <button key={id} type="button" className={category === id ? 'cat active' : 'cat'} aria-pressed={category === id} onClick={() => setCategory(id)}>
                   <span>{CATEGORY_INFO[id].plural}</span><span className="muted">{counts.get(id)}</span>
                 </button>
               ))}
@@ -116,7 +116,10 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
           </aside>
 
           <section className="grid-pieces" aria-label="Pieces">
-            {shown.length === 0 && <p className="muted">Nothing matches.</p>}
+            {shown.length === 0 && (query || category !== 'all' ? (
+              <EmptyState className="wide" title="Nothing matches" body="No piece here has those words in its name, category or note."
+                action={{ label: 'Clear the search', onPress: () => { setQuery(''); setCategory('all'); } }} />
+            ) : <EmptyState className="wide" title={NOTHING[status]} />)}
             {shown.map((garment) => (
               <button key={garment.id} className={garment.id === current?.id ? 'piece selected' : 'piece'} onClick={() => setSelected(garment.id)}
                 aria-pressed={garment.id === current?.id}>
@@ -127,7 +130,7 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
           </section>
 
           {current && stats && (
-            <aside className="card detail" aria-label="Selected piece">
+            <Card className="detail" aria-label="Selected piece">
               <GarmentImage garment={current} large className="detail-image" />
               <div>
                 <h2 className="title">{displayName(current)}</h2>
@@ -158,7 +161,7 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
                   </div>
                 </div>
               )}
-            </aside>
+            </Card>
           )}
         </div>
       )}

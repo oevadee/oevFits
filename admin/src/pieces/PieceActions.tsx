@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Button, buttonClass, ConfirmDialog, Switch } from 'oev-design-system/web';
+import { useEffect, useState } from 'react';
 
 import { displayName } from '@/wardrobe/categories';
 import type { Status } from '@/wardrobe/types';
@@ -7,6 +8,7 @@ import { useCloset } from '../closet';
 import type { Garment } from '../cloud/closet';
 import { deletePiece, updatePiece } from '../cloud/editPiece';
 import { Link } from '../router';
+import { Problem } from '../ui/Problem';
 
 /**
  * In laundry, Edit, Archive and Delete, as on the phone's garment page. Give it the garment's id as
@@ -19,7 +21,7 @@ export function PieceActions({ garment, onChanged }: { garment: Garment; onChang
   const [pending, setPending] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [asking, setAsking] = useState(false);
   const status = pending ?? garment.status;
   const archived = status === 'archived';
   useEffect(() => setPending(null), [garment]);
@@ -43,7 +45,7 @@ export function PieceActions({ garment, onChanged }: { garment: Garment; onChang
   };
 
   const remove = () => {
-    dialog.current?.close();
+    setAsking(false);
     void act(async () => {
       await deletePiece(userId, garment.id);
       return false;
@@ -55,28 +57,18 @@ export function PieceActions({ garment, onChanged }: { garment: Garment; onChang
       {archived ? (
         <p className="muted small">Archived. It stays out of your wardrobe until you restore it.</p>
       ) : (
-        <label className="check laundry">
-          <span className="grow">
-            <strong>In laundry</strong>
-            <span className="small">Left out of outfits until it is back</span>
-          </span>
-          <input type="checkbox" role="switch" checked={status === 'laundry'} disabled={busy} onChange={(event) => setStatus(event.target.checked ? 'laundry' : 'available')} />
-        </label>
+        <Switch label="In laundry" note="Left out of outfits until it is back" value={status === 'laundry'} disabled={busy}
+          onChange={(on) => setStatus(on ? 'laundry' : 'available')} />
       )}
       <div className="piece-actions">
-        <Link href={`/wardrobe/edit/${garment.id}`} className="button small-button">Edit</Link>
-        <button className="button ghost small-button" disabled={busy} onClick={() => setStatus(archived ? 'available' : 'archived')}>{archived ? 'Restore' : 'Archive'}</button>
-        <button className="button ghost small-button danger" disabled={busy} onClick={() => dialog.current?.showModal()}>Delete</button>
+        <Link href={`/wardrobe/edit/${garment.id}`} className={buttonClass({ variant: 'soft', small: true })}>Edit</Link>
+        <Button variant="secondary" small label={archived ? 'Restore' : 'Archive'} disabled={busy} onPress={() => setStatus(archived ? 'available' : 'archived')} />
+        <Button variant="danger" small label="Delete" disabled={busy} onPress={() => setAsking(true)} />
       </div>
-      {error && <p className="error small" role="alert">{error}</p>}
-      <dialog ref={dialog} className="card confirm-dialog" aria-labelledby="delete-title">
-        <h2 id="delete-title" className="title-s">Delete {displayName(garment)}?</h2>
-        <p className="muted">Its photos and details are removed for good, on your phone too. Archive it instead to keep them.</p>
-        <div className="toolbar">
-          <button className="button ghost" autoFocus onClick={() => dialog.current?.close()}>Cancel</button>
-          <button className="button destructive" onClick={remove}>Delete</button>
-        </div>
-      </dialog>
+      {error && <Problem text={error} />}
+      <ConfirmDialog open={asking} title={`Delete ${displayName(garment)}?`} confirmLabel="Delete" destructive
+        message="Its photos and details are removed for good, on your phone too. Archive it instead to keep them."
+        onConfirm={remove} onCancel={() => setAsking(false)} />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { Button, Card, Chip, Loading, Segmented } from 'oev-design-system/web';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
 import { CATEGORY_INFO } from '@/wardrobe/categories';
@@ -11,7 +12,10 @@ import { useEnabledCategories } from '../profile';
 import { loadSegmenter, mediapipeMask } from './cutout';
 import { PieceForm } from '../pieces/PieceForm';
 import { Link, navigate } from '../router';
+import { BackLink } from '../ui/BackLink';
+import { FileButton } from '../ui/FileButton';
 import { Icon } from '../ui/icons';
+import { Problem } from '../ui/Problem';
 import { frameCutout, loadPhoto, makePhotoFiles, withLook, type PhotoFiles } from './photoFiles';
 
 /**
@@ -32,7 +36,7 @@ export function AddPiece() {
     <div className="page">
       <header className="page-head">
         <div>
-          <Link href="/wardrobe" className="link small">← Wardrobe</Link>
+          <BackLink href="/wardrobe" label="Wardrobe" />
           <h1>Add a piece</h1>
         </div>
         <ol className="add-steps" aria-label="Steps">
@@ -75,15 +79,14 @@ export function AddPiece() {
 function CategoryStep({ onPick }: { onPick: (category: Category) => void }) {
   const categories = useEnabledCategories();
   return (
-    <div className="card stack-s">
-      <h2 className="title-s">What are you adding?</h2>
-      <div className="add-categories">
+    <Card title="What are you adding?">
+      <div className="chips">
         {categories.map((category) => (
-          <button key={category} className="seg" onClick={() => onPick(category)}>{CATEGORY_INFO[category].label}</button>
+          <Chip key={category} label={CATEGORY_INFO[category].label} onPress={() => onPick(category)} />
         ))}
       </div>
       <p className="muted small">Missing one? <Link href="/profile" className="link">Switch on more categories</Link></p>
-    </div>
+    </Card>
   );
 }
 
@@ -111,36 +114,28 @@ export function PhotoStep({ category, backLabel = 'Change category', onBack, onP
   };
 
   return (
-    <div
-      className={dragging ? 'card stack-s add-drop on' : 'card stack-s add-drop'}
+    <Card
+      title={`Photo of your ${CATEGORY_INFO[category].label.toLowerCase()}`}
+      action={<Button variant="quiet" small label={backLabel} onPress={onBack} />}
+      className={dragging ? 'add-drop on' : 'add-drop'}
       onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
       onDragLeave={() => setDragging(false)}
       onDrop={(event) => { event.preventDefault(); setDragging(false); void open(event.dataTransfer.files[0]); }}
     >
-      <div className="card-head">
-        <h2 className="title-s">Photo of your {CATEGORY_INFO[category].label.toLowerCase()}</h2>
-        <button className="link" onClick={onBack}>{backLabel}</button>
-      </div>
       <p className="muted">{CATEGORY_INFO[category].tip} A plain background works best.</p>
       {webcam ? (
         <Webcam onShot={(blob) => { setWebcam(false); void open(blob); }} onClose={() => setWebcam(false)} onError={setError} />
       ) : (
         <div className="toolbar">
-          <label className="button lab-upload">
-            Take a photo
-            <input type="file" accept="image/*" capture="environment" hidden onChange={(event) => void open(event.target.files?.[0])} />
-          </label>
-          <label className="button ghost lab-upload">
-            Choose a photo
-            <input type="file" accept="image/*" hidden onChange={(event) => void open(event.target.files?.[0])} />
-          </label>
-          {hasWebcam() && <button className="button ghost" onClick={() => setWebcam(true)}>Use webcam</button>}
+          <FileButton label="Take a photo" capture="environment" disabled={busy} onFile={(file) => void open(file)} />
+          <FileButton variant="secondary" label="Choose a photo" disabled={busy} onFile={(file) => void open(file)} />
+          {hasWebcam() && <Button variant="secondary" label="Use webcam" disabled={busy} onPress={() => setWebcam(true)} />}
           <span className="muted small">or drop a photo here</span>
         </div>
       )}
-      {busy && <p className="muted small">Opening the photo…</p>}
-      {error && <p className="error small">{error}</p>}
-    </div>
+      {busy && <Loading label="Opening the photo…" />}
+      {error && <Problem text={error} />}
+    </Card>
   );
 }
 
@@ -179,8 +174,8 @@ function Webcam({ onShot, onClose, onError }: { onShot: (blob: Blob) => void; on
     <div className="stack-s">
       <video ref={video} className="add-webcam" autoPlay playsInline muted onLoadedData={() => setReady(true)} />
       <div className="toolbar">
-        <button className="button" disabled={!ready} onClick={shoot}><Icon name="check" size={16} /> Take photo</button>
-        <button className="button ghost" onClick={onClose}>Cancel</button>
+        <Button icon={<Icon name="check" size={16} />} label="Take photo" disabled={!ready} onPress={shoot} />
+        <Button variant="secondary" label="Cancel" onPress={onClose} />
       </div>
     </div>
   );
@@ -188,6 +183,7 @@ function Webcam({ onShot, onClose, onError }: { onShot: (blob: Blob) => void; on
 
 type Point = { x: number; y: number };
 const CUTTING = 'Cutting out…';
+const GETTING_READY = 'Getting the cut-out tool ready (about 44 MB the first time)…';
 
 /** Tap the garment, like on the phone. More taps add parts; Remove mode takes parts away. */
 export function CutoutStep({ category, photo, preview, onRetake, onDone }: {
@@ -196,7 +192,10 @@ export function CutoutStep({ category, photo, preview, onRetake, onDone }: {
   const [on, setOn] = useState<Point[]>([]);
   const [off, setOff] = useState<Point[]>([]);
   const [removing, setRemoving] = useState(false);
-  const [status, setStatus] = useState<string | null>('Getting the cut-out tool ready (about 44 MB the first time)…');
+  const [status, setStatus] = useState<string | null>(GETTING_READY);
+  /** The tool did not load. Another attempt may. */
+  const [hasNoTool, setHasNoTool] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
   /** The cut-out in the light of the photo, which every look starts from. */
   const [base, setBase] = useState<HTMLCanvasElement | null>(null);
@@ -208,12 +207,18 @@ export function CutoutStep({ category, photo, preview, onRetake, onDone }: {
 
   useEffect(() => {
     let live = true;
+    setHasNoTool(false);
+    setStatus(GETTING_READY);
     loadSegmenter().then(
-      () => live && setStatus(null),
-      () => live && setError('The cut-out tool could not load. Check your connection and try again.'),
+      () => live && setStatus((current) => (current === GETTING_READY ? null : current)),
+      () => {
+        if (!live) return;
+        setStatus(null);
+        setHasNoTool(true);
+      },
     );
     return () => { live = false; };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
     if (on.length === 0) {
@@ -292,14 +297,11 @@ export function CutoutStep({ category, photo, preview, onRetake, onDone }: {
   };
 
   return (
-    <div className="card stack-s">
-      <div className="card-head">
-        <h2 className="title-s">Tap the garment</h2>
-        <span className="row lab-controls">
-          <button className={removing ? 'seg active' : 'seg'} onClick={() => setRemoving((value) => !value)}>{removing ? 'Removing parts' : 'Remove a part'}</button>
-          <button className="seg" disabled={!on.length && !off.length} onClick={() => { setOn([]); setOff([]); }}>Start over</button>
-          <button className="seg" onClick={onRetake}>Retake</button>
-        </span>
+    <Card title="Tap the garment">
+      <div className="chips">
+        <Chip label={removing ? 'Removing parts' : 'Remove a part'} selected={removing} onPress={() => setRemoving((value) => !value)} />
+        <Button variant="secondary" small label="Start over" disabled={!on.length && !off.length} onPress={() => { setOn([]); setOff([]); }} />
+        <Button variant="secondary" small label="Retake" onPress={onRetake} />
       </div>
       <p className="muted small">Tap again to add a missed part. Use “Remove a part” (or Shift-click) for anything that should go, like a hanger.</p>
       <div className="lab-grid">
@@ -314,22 +316,19 @@ export function CutoutStep({ category, photo, preview, onRetake, onDone }: {
       </div>
       {base && (
         <div className="stack-s">
-          <div className="segmented" role="group" aria-label="Light">
-            {LOOK_OPTIONS.map(({ value, label }) => (
-              <button key={value} className={look === value ? 'seg active' : 'seg'} aria-pressed={look === value} onClick={() => { setError(null); setLook(value); }}>{label}</button>
-            ))}
-          </div>
+          <Segmented label="Light" options={LOOK_OPTIONS} value={look} onChange={(value) => { setError(null); setLook(value); }} />
           <p className="muted small">
             {lighting ? 'Evening out the light…' : 'Evens out shadows. Prints and wear stay as they are. Pick a softer light if a fade in the fabric gets lost.'}
           </p>
         </div>
       )}
-      {status && <p className="muted small">{status}</p>}
-      {error && <p className="error small">{error}</p>}
+      {status && <Loading label={status} />}
+      {hasNoTool && <Problem text="The cut-out tool could not be loaded. Check your connection." onRetry={() => setAttempt((value) => value + 1)} />}
+      {error && <Problem text={error} />}
       <div className="toolbar">
-        <button className="button" disabled={!shown || lighting || !!status} onClick={() => void next()}>Looks good</button>
+        <Button label="Use this cut-out" disabled={!shown || lighting || !!status} onPress={() => void next()} />
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -355,7 +354,7 @@ function DetailsStep({ category, files, image, onBack, onSaved }: {
   };
 
   return (
-    <div className="card add-details">
+    <Card className="add-details">
       <div className="lab-result add-details-image"><img src={image} alt="Cut-out" /></div>
       <div className="stack-s">
         <PieceForm
@@ -364,13 +363,13 @@ function DetailsStep({ category, files, image, onBack, onSaved }: {
           onResetColors={edits.colors ? () => setEdits((current) => withoutEdit(current, 'colors')) : undefined}
           disabled={saving}
         />
-        {error && <p className="error small">{error}</p>}
+        {error && <Problem text={error} />}
         <div className="toolbar">
-          <button className="button" disabled={saving} onClick={() => void save(false)}>{saving ? 'Saving…' : 'Save'}</button>
-          <button className="button ghost" disabled={saving} onClick={() => void save(true)}>Save and add another</button>
-          <button className="link" disabled={saving} onClick={onBack}>Back</button>
+          <Button label="Save" loading={saving} onPress={() => void save(false)} />
+          <Button variant="secondary" label="Save and add another" disabled={saving} onPress={() => void save(true)} />
+          <Button variant="quiet" label="Back" disabled={saving} onPress={onBack} />
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

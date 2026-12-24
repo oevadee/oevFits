@@ -1,3 +1,4 @@
+import { Button, Card } from 'oev-design-system/web';
 import { useState } from 'react';
 
 import { categoryName, formatWeek } from '../format';
@@ -18,11 +19,7 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
   const hovered = hover === null ? undefined : weeks[hover];
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>{title}</h2>
-        <button className="link small" onClick={() => setAsTable(!asTable)}>{asTable ? 'Chart' : 'Table'}</button>
-      </div>
+    <Card title={title} action={<Button variant="quiet" small label={asTable ? 'Show chart' : 'Show table'} onPress={() => setAsTable(!asTable)} />}>
       {asTable ? (
         <table className="table compact">
           <thead><tr><th>Week of</th><th className="num">{unit}</th></tr></thead>
@@ -67,7 +64,7 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
           )}
         </div>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -75,8 +72,7 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
 export function CategoryBars({ categories }: { categories: CategoryUse[] }) {
   const max = Math.max(1, ...categories.map((item) => item.garments));
   return (
-    <section className="card">
-      <div className="card-head"><h2>Categories in use</h2></div>
+    <Card title="Categories in use">
       {categories.length === 0 ? (
         <p className="muted">No clothes added yet.</p>
       ) : (
@@ -90,6 +86,6 @@ export function CategoryBars({ categories }: { categories: CategoryUse[] }) {
           ))}
         </div>
       )}
-    </section>
+    </Card>
   );
 }

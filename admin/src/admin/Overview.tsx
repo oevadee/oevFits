@@ -1,6 +1,9 @@
+import { Loading } from 'oev-design-system/web';
+
 import { fetchStats } from './api';
 import { CategoryBars, WeeklyBars } from './Charts';
 import { Link } from '../router';
+import { Failed } from '../ui/Problem';
 import { useLoad } from '../useLoad';
 
 function Tile({ label, value, detail, href }: { label: string; value: number; detail?: string; href?: string }) {
@@ -11,13 +14,13 @@ function Tile({ label, value, detail, href }: { label: string; value: number; de
       {detail && <div className="tile-detail muted">{detail}</div>}
     </>
   );
-  return href ? <Link className="tile card" href={href}>{body}</Link> : <div className="tile card">{body}</div>;
+  return href ? <Link className="oev-card tile" href={href}>{body}</Link> : <div className="oev-card tile">{body}</div>;
 }
 
 export function Overview() {
   const { data: stats, error, reload } = useLoad(fetchStats);
-  if (error) return <p className="error">Couldn't load the stats. <button className="link" onClick={reload}>Retry</button></p>;
-  if (!stats) return <p className="muted">Loading…</p>;
+  if (error) return <Failed title="The numbers could not be loaded" onRetry={reload} />;
+  if (!stats) return <Loading />;
   return (
     <div className="stack">
       <div className="tiles">

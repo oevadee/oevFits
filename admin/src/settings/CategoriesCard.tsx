@@ -1,3 +1,4 @@
+import { Button, Card, Chip, Switch, TextField } from 'oev-design-system/web';
 import { type FormEvent, useState } from 'react';
 
 import { CATEGORY_GROUPS, categoriesFrom, enabledCategories, ownedNote } from '@/profile/categoryRules';
@@ -7,7 +8,7 @@ import { CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { fetchMyRequests, requestCategory } from '../cloud/requests';
 import { useEnabledCategories, useOwnedCounts, useProfile } from '../profile';
-import { Switch } from '../ui/Switch';
+import { Problem } from '../ui/Problem';
 import { useLoad } from '../useLoad';
 
 /** Which kinds of clothes can be added, and asking for one that is missing. */
@@ -28,10 +29,9 @@ export function CategoriesCard() {
   };
 
   return (
-    <section className="card stack-s">
-      <h2 className="title-s">Categories</h2>
+    <Card title="Categories">
       <p className="muted small">The kinds of clothes you add. Switching one off keeps the clothes you have in it.</p>
-      {failed && <p className="error small" role="alert">That was not saved. Check your connection and try again.</p>}
+      {failed && <Problem text="That was not saved. Check your connection and try again." />}
       <div className="category-groups">
         {CATEGORY_GROUPS.map(({ title, slots }) => (
           <div key={title}>
@@ -39,7 +39,7 @@ export function CategoriesCard() {
             {CATEGORIES.filter((category) => slots.includes(CATEGORY_INFO[category].slot)).map((category) => {
               const on = enabled.includes(category);
               return (
-                <Switch key={category} label={CATEGORY_INFO[category].label} note={ownedNote(owned.get(category) ?? 0, on)} on={on}
+                <Switch key={category} label={CATEGORY_INFO[category].label} note={ownedNote(owned.get(category) ?? 0, on)} value={on}
                   onChange={(next) => toggle(category, next)} />
               );
             })}
@@ -47,12 +47,12 @@ export function CategoriesCard() {
         ))}
       </div>
       <SuggestCategory />
-    </section>
+    </Card>
   );
 }
 
 function SuggestCategory() {
-  const { data: mine, reload } = useLoad(fetchMyRequests);
+  const { data: mine, error, reload } = useLoad(fetchMyRequests);
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
@@ -69,7 +69,7 @@ function SuggestCategory() {
       const result = await requestCategory(name);
       if (result === 'sent') {
         setTyped('');
-        setMessage({ text: `Thanks! “${name}” is on its way.`, problem: false });
+        setMessage({ text: `“${name}” was sent. You see the answer here.`, problem: false });
         reload();
       } else setMessage({ text: RESULT_WORDS[result], problem: true });
     } catch {
@@ -81,16 +81,17 @@ function SuggestCategory() {
 
   return (
     <form className="stack-s suggest" onSubmit={submit}>
-      <h3 className="title-s">Missing something?</h3>
-      <span className="input-row">
-        <input aria-label="Category to suggest" placeholder="Suggest a category" value={typed} maxLength={NAME_MAX}
-          onChange={(event) => { setTyped(event.target.value); setMessage(null); }} />
-        <button className="button small-button" disabled={busy || tooShort || !!already}>{busy ? 'Sending…' : 'Send'}</button>
-      </span>
-      {shown && <p className={shown.problem ? 'error small' : 'small muted'} role={shown.problem ? 'alert' : 'status'}>{shown.text}</p>}
+      <h3>Missing something?</h3>
+      <div className="input-row">
+        <TextField className="grow" aria-label="Category to suggest" placeholder="Suggest a category" value={typed} maxLength={NAME_MAX} autoCapitalize="sentences" autoCorrect="on" spellCheck
+          onChangeText={(text) => { setTyped(text); setMessage(null); }} />
+        <Button type="submit" variant="secondary" label="Send" loading={busy} disabled={tooShort || !!already} />
+      </div>
+      {shown && <p className={shown.problem ? 'oev-error' : 'small muted'} role={shown.problem ? 'alert' : 'status'}>{shown.text}</p>}
+      {error && !mine && <Problem text="What you asked for before could not be loaded." onRetry={reload} />}
       {mine?.map((request) => (
-        <div key={request.id} className="card-head suggest-row">
-          <span>{request.name}</span><span className={`pill ${request.status}`}>{STATUS_WORDS[request.status]}</span>
+        <div key={request.id} className="actions-row">
+          <span className="grow">{request.name}</span><Chip label={STATUS_WORDS[request.status]} selected={request.status === 'approved'} />
         </div>
       ))}
     </form>

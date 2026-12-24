@@ -1,3 +1,4 @@
+import { Button, Card, ConfirmDialog, EmptyState, Loading } from 'oev-design-system/web';
 import { useCallback, useMemo, useState } from 'react';
 
 import { stealTheLook } from '@/outfits/engine/steal';
@@ -11,10 +12,12 @@ import { fetchPost, nameOf } from '../cloud/social';
 import { chooseOutfit } from '../cloud/wear';
 import { useCloset } from '../closet';
 import { cloudStore, loadSnapshot, type Snapshot } from '../plan/cloudStore';
-import { Link, navigate } from '../router';
+import { navigate } from '../router';
 import { supabase } from '../supabase';
+import { BackLink } from '../ui/BackLink';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
+import { Failed, Problem } from '../ui/Problem';
 import { useLoad } from '../useLoad';
 import { PostCard } from './PostCard';
 import { PostGone } from './PostPage';
@@ -88,19 +91,17 @@ export function StealPage({ id }: { id: string }) {
     <div className="page">
       <header className="page-head">
         <div>
-          <Link href={post ? `/friends/${id}` : '/friends'} className="link small">{post ? 'Back to the fit check' : 'Back to Friends'}</Link>
+          <BackLink href={post ? `/friends/${id}` : '/friends'} label={post ? 'Fit check' : 'Friends'} />
           <h1>{post ? `Your take on ${nameOf(post)}’s fit` : 'Steal the look'}</h1>
         </div>
         {result && result.outfits.length > 1 && <span className="eyebrow">Match {(index % result.outfits.length) + 1} of {result.outfits.length}</span>}
       </header>
-      {!data && (error
-        ? <p className="error">This fit could not be loaded. <button className="link" onClick={reload}>Retry</button></p>
-        : <p className="muted">Matching your clothes…</p>)}
+      {!data && (error ? <Failed title="This fit could not be loaded" onRetry={reload} /> : <Loading label="Matching your clothes…" />)}
       {data && !post && <PostGone />}
       {post && (
         <div className="row">
           <section className="main-col" aria-label="Your closest outfit">
-            <div className="card hero">
+            <Card className="hero">
               {outfit ? (
                 <>
                   <p className="muted">The closest you have to {nameOf(post)}’s fit.{data.choices.locked.length > 0 && ' Pieces you locked in stay in.'}</p>
@@ -112,32 +113,20 @@ export function StealPage({ id }: { id: string }) {
                   </div>
                   <p className="small muted">{garments.map((garment) => displayName(garment)).join(' · ')}</p>
                   {missing && <p className="small">{missing}</p>}
-                  {asking ? (
-                    <div className="actions-row" role="group" aria-label="Wear this one instead?">
-                      <span>{rated ? 'You rated what you wore today. That rating will be removed.' : 'It replaces today’s outfit.'}</span>
-                      <button className="button small-button" onClick={() => void wear(outfit)} disabled={busy}>{busy ? 'Saving…' : 'Wear this instead'}</button>
-                      <button className="button ghost small-button" onClick={() => setAsking(false)} disabled={busy} autoFocus>Keep mine</button>
-                    </div>
-                  ) : (
-                    <div className="actions">
-                      <button className="button big-button" onClick={() => (worn ? setAsking(true) : void wear(outfit))} disabled={busy}>
-                        <Icon name="check" size={20} />{busy ? 'Saving…' : 'Wear this'}
-                      </button>
-                      {result!.outfits.length > 1 && (
-                        <button className="button ghost" onClick={() => setIndex(index + 1)} disabled={busy}>Try another</button>
-                      )}
-                    </div>
-                  )}
-                  {failed && <p className="error small" role="alert">That didn't save. Check your connection and try again.</p>}
+                  <div className="actions">
+                    <Button large className="grow" icon={<Icon name="check" size={20} />} label="Wear this" loading={busy} onPress={() => (worn ? setAsking(true) : void wear(outfit))} />
+                    {result!.outfits.length > 1 && <Button variant="secondary" large label="Try another" disabled={busy} onPress={() => setIndex(index + 1)} />}
+                  </div>
+                  <ConfirmDialog open={asking} title="Wear this one instead?" confirmLabel="Wear this instead" cancelLabel="Keep mine"
+                    message={rated ? 'It replaces today’s outfit. You rated that one already, and the rating will be removed.' : 'It replaces today’s outfit.'}
+                    onConfirm={() => { setAsking(false); void wear(outfit); }} onCancel={() => setAsking(false)} />
+                  {failed && <Problem text="That was not saved. Check your connection and try again." />}
                 </>
               ) : (
-                <div className="empty">
-                  <h2>Nothing close in your wardrobe</h2>
-                  <p className="muted">{missing ?? 'None of your clothes match this fit yet.'}</p>
-                  <div className="actions-row"><Link href="/wardrobe/add" className="button">Add a piece</Link></div>
-                </div>
+                <EmptyState title="Nothing close in your wardrobe" body={missing ?? 'None of your clothes match this fit yet.'}
+                  action={{ label: 'Add a piece', onPress: () => navigate('/wardrobe/add') }} />
               )}
-            </div>
+            </Card>
           </section>
           <aside className="side"><PostCard post={post} steal={false} /></aside>
         </div>

@@ -1,7 +1,9 @@
+import { Button, Chip, EmptyState, Loading } from 'oev-design-system/web';
 import { useState } from 'react';
 
 import { decideRequest, fetchRequests, type CategoryRequest, type RequestStatus } from './api';
 import { ago } from '../format';
+import { Failed, Problem } from '../ui/Problem';
 import { useLoad } from '../useLoad';
 
 type Filter = RequestStatus | 'all';
@@ -32,45 +34,43 @@ export function Requests() {
     }
   };
 
-  if (error) return <p className="error">Couldn't load the requests. <button className="link" onClick={reload}>Retry</button></p>;
-  if (!requests) return <p className="muted">Loading…</p>;
+  if (error) return <Failed title="The requests could not be loaded" onRetry={reload} />;
+  if (!requests) return <Loading />;
 
   const count = (id: Filter) => (id === 'all' ? requests.length : requests.filter((item) => item.status === id).length);
   const shown = filter === 'all' ? requests : requests.filter((item) => item.status === filter);
 
   return (
     <div className="stack">
-      <div className="segmented">
+      <div className="chips" role="group" aria-label="Show">
         {FILTERS.map((item) => (
-          <button key={item.id} className={item.id === filter ? 'seg active' : 'seg'} onClick={() => setFilter(item.id)}>
-            {item.label} <span className="muted">{count(item.id)}</span>
-          </button>
+          <Chip key={item.id} label={item.label} count={count(item.id)} selected={item.id === filter} onPress={() => setFilter(item.id)} />
         ))}
       </div>
-      {shown.length === 0 && <p className="muted">Nothing here.</p>}
+      {shown.length === 0 && <EmptyState title={filter === 'pending' ? 'No requests waiting' : 'No requests here'} body="People ask for a category in their settings." />}
       <div className="list">
         {shown.map((request) => (
-          <div className="card request" key={request.id}>
+          <div className="oev-card request" key={request.id}>
             <div className="request-main">
               <div className="request-name">
                 {request.name}
-                {request.same_name > 1 && <span className="pill">{request.same_name} asked</span>}
-                {request.status !== 'pending' && <span className={`pill ${request.status}`}>{request.status === 'approved' ? 'Approved' : 'Denied'}</span>}
+                {request.same_name > 1 && <Chip label={`${request.same_name} asked`} />}
+                {request.status !== 'pending' && <Chip label={request.status === 'approved' ? 'Approved' : 'Denied'} selected={request.status === 'approved'} />}
               </div>
               {request.note && <p className="request-note">“{request.note}”</p>}
               <div className="muted small">
                 {request.username ? `@${request.username}` : request.email ?? 'Someone'} · {ago(request.created_at)}
               </div>
-              {failed === request.id && <p className="error small">That didn't save. Try again.</p>}
+              {failed === request.id && <Problem text="That was not saved. Try again." />}
             </div>
             <div className="request-actions">
               {request.status === 'pending' ? (
                 <>
-                  <button className="button" disabled={busy === request.id} onClick={() => void decide(request, 'approved')}>Approve</button>
-                  <button className="button ghost" disabled={busy === request.id} onClick={() => void decide(request, 'denied')}>Deny</button>
+                  <Button variant="soft" label="Approve" disabled={busy === request.id} onPress={() => void decide(request, 'approved')} />
+                  <Button variant="secondary" label="Deny" disabled={busy === request.id} onPress={() => void decide(request, 'denied')} />
                 </>
               ) : (
-                <button className="link small" disabled={busy === request.id} onClick={() => void decide(request, 'pending')}>Undo</button>
+                <Button variant="quiet" small label="Undo" disabled={busy === request.id} onPress={() => void decide(request, 'pending')} />
               )}
             </div>
           </div>
