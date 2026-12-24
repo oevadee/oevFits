@@ -14,12 +14,13 @@ export async function fetchMe(): Promise<Me> {
 }
 
 /**
- * Somebody who chose a username in another oev app has none of the rows that friends in oevFits go by: nobody finds
- * them, and nobody sees what they share. Claiming the same username makes that row, and changes nothing when it is there.
+ * Whether friends in oevFits can find this person. Not yet for somebody who chose a username in another oev app: saving
+ * the profile here makes the row that friends go by, and that is up to them.
  */
-export async function joinWith(username: string): Promise<void> {
-  const { error } = await supabase.rpc('claim_username', { p_username: username });
+export async function hasJoined(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('my_account');
   if (error) throw new Error(error.message);
+  return Array.isArray(data) && data.length > 0;
 }
 
 const RESULTS: readonly SaveProfileResult[] = ['ok', 'taken', 'bad-username', 'bad-name'];

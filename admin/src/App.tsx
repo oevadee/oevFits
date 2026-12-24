@@ -45,7 +45,7 @@ export function App() {
 
 function Site({ userId, email }: { userId: string; email: string }) {
   const path = usePath();
-  const { me, isReady } = useProfile();
+  const { isNew, isReady } = useProfile();
   const [admin, setAdmin] = useState<boolean | undefined>(undefined);
   useEffect(() => void isAdmin().then(setAdmin, () => setAdmin(false)), []);
 
@@ -63,7 +63,7 @@ function Site({ userId, email }: { userId: string; email: string }) {
 
   if (!isReady) return <div className="center"><Loading /></div>;
   // Without an answer the site opens anyway, and each page says what it could not load.
-  if (me && !me.username) return <ChooseUsername userId={userId} />;
+  if (isNew) return <ChooseUsername userId={userId} />;
   if (page === null || refused) return null;
   if (page === 'admin' && admin === undefined) return <div className="center"><Loading /></div>;
 

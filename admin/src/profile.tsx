@@ -5,12 +5,14 @@ import { categoriesFrom, enabledCategories } from '@/profile/categoryRules';
 import { CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { useCloset } from './closet';
-import { fetchMe, joinWith, type Me, saveMe } from './cloud/account';
+import { fetchMe, hasJoined, type Me, saveMe } from './cloud/account';
 import { changeProfile, fetchProfile, type ProfileChange, type ProfileRow } from './cloud/profile';
 
 type State = {
   /** Name, username and picture. Undefined while loading. */
   me: Me | undefined;
+  /** True until this person has saved a name and username in oevFits. */
+  isNew: boolean;
   /** The settings of oevFits. Undefined while loading. */
   profile: ProfileRow | undefined;
   /** True once the first answer came, also when that was no answer. */
@@ -28,25 +30,21 @@ const Context = createContext<State | null>(null);
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [profile, setProfile] = useState<ProfileRow | undefined>(undefined);
+  const [isNew, setNew] = useState(false);
   const [isReady, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const saving = useRef(0);
   /** Counts what was asked and saved, so that a late answer never undoes something newer. */
   const turn = useRef(0);
-  const joined = useRef(false);
 
   const reload = useCallback(async () => {
     const mine = ++turn.current;
     setFailed(false);
     try {
-      const [nextMe, nextProfile] = await Promise.all([fetchMe(), fetchProfile()]);
-      if (nextMe.username && !joined.current) {
-        joined.current = true;
-        // Tried again with the next load. Everything but friends works without it.
-        joinWith(nextMe.username).catch(() => (joined.current = false));
-      }
+      const [nextMe, nextProfile, nextJoined] = await Promise.all([fetchMe(), fetchProfile(), hasJoined()]);
       if (mine !== turn.current) return;
       setMe(nextMe);
+      setNew(!nextMe.username || !nextJoined);
       if (saving.current === 0) setProfile(nextProfile);
     } catch {
       if (mine === turn.current) setFailed(true);
@@ -64,7 +62,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const save = useCallback(async (next: { name: string; username: string }) => {
     const result = await saveMe(next);
     if (result === 'ok') {
-      joined.current = true;
+      setNew(false);
       setMe((now) => ({ avatarPath: null, ...now, ...next }));
       void reload();
     }
@@ -88,8 +86,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const state = useMemo(
-    () => ({ me, profile, isReady, failed, reload, save, change }),
-    [me, profile, isReady, failed, reload, save, change],
+    () => ({ me, isNew, profile, isReady, failed, reload, save, change }),
+    [me, isNew, profile, isReady, failed, reload, save, change],
   );
   return <Context.Provider value={state}>{children}</Context.Provider>;
 }

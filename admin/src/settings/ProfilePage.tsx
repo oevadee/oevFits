@@ -42,7 +42,7 @@ export function ProfilePage() {
   if (!closet) return <ClosetLoading />;
 
   return (
-    <div className="page single">
+    <div className="page">
       <header className="page-head">
         <h1>Profile and settings</h1>
       </header>

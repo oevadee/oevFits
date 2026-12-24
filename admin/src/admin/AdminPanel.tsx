@@ -14,7 +14,7 @@ const TABS = [
 export function AdminPanel({ path }: { path: string }) {
   const tab = TABS.find((item) => item.href === path)?.href ?? '/admin';
   return (
-    <div className="page">
+    <div className="page dense">
       <header className="page-head">
         <div>
           <span className="eyebrow with-icon"><Icon name="admin" size={14} />Only you see this</span>
