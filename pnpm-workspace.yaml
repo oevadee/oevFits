@@ -1,6 +1,6 @@
 packages:
-  - .
-  - admin
+  - apps/*
+  - packages/*
 nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': true

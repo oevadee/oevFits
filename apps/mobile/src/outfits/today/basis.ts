@@ -1,0 +1,27 @@
+import type { Basis } from '@oevfits/core/outfits/today/plan';
+
+import { loadKv, writeKv } from '@/db/kv';
+
+
+const KEY = 'today.basis';
+const WHAT = 'what the outfits were made for';
+
+export function readBasis(date: string): Basis | null {
+  return loadKv(KEY, {
+    parse: (saved) => {
+      const basis = JSON.parse(saved ?? 'null') as Basis | null;
+      if (basis?.date !== date) return null;
+      // App 0.4.0 did not learn, nor write this down.
+      return { ...basis, warmthOffset: Number.isFinite(basis.warmthOffset) ? basis.warmthOffset : 0 };
+    },
+    fallback: null,
+    what: WHAT,
+  });
+}
+
+export function writeBasis(basis: Basis): Basis {
+  writeKv(KEY, JSON.stringify(basis), WHAT);
+  return basis;
+}
+
+export { weatherChanged } from '@oevfits/core/outfits/today/plan';

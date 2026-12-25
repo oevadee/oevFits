@@ -37,12 +37,13 @@ yarn-error.*
 *.tsbuildinfo
 
 # generated native folders
-/ios
-/android
+apps/mobile/ios/
+apps/mobile/android/
+
 # the website
 .next/
 next-env.d.ts
 .vercel/
-admin/public/vendor/
+apps/web/public/vendor/
 playwright-report/
 test-results/
