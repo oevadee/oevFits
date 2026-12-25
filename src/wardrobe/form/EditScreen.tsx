@@ -1,8 +1,9 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useConfirmDiscard } from 'oev-design-system/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, confirmDiscard, EmptyState, FooterScreen, Loading, Screen, StepHeader } from '@/components';
+import { Button, EmptyState, FooterScreen, Loading, Screen, StepHeader } from '@/components';
 
 import { GarmentStage } from '../add/GarmentStage';
 import { ReplacePhoto } from '../add/ReplacePhoto';
@@ -88,24 +89,16 @@ function Form({ garment, edits, changes, setEdits, onReplace, onImproveLight }: 
   const leave = useLeave();
   const [status, setStatus] = useState<'editing' | 'saving' | 'saved'>('editing');
   const [problem, setProblem] = useState<string | null>(null);
-  const [discarding, setDiscarding] = useState(false);
   // State updates too late to stop a second tap in the same frame.
   const busy = useRef(false);
   const changed = Object.keys(changes).length > 0;
   const saving = status !== 'editing';
 
-  const allowLeaving = usePreventRemove(changed && status !== 'saved' && !discarding, ({ repeat }) => {
-    if (saving) return;
-    confirmDiscard('Discard your changes?', 'They have not been saved.', () => {
-      setDiscarding(true);
-      repeat();
-    }, 'Keep editing');
-  });
+  const leaveSaved = useConfirmDiscard(changed);
 
   useEffect(() => {
     if (status !== 'saved') return;
-    allowLeaving();
-    leave();
+    leaveSaved(leave);
     // Runs once, after saving.
   }, [status]);
 

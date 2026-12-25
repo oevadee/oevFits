@@ -1,4 +1,5 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useConfirmDiscard } from 'oev-design-system/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { 
   Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View,
@@ -6,7 +7,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, confirmDiscard, EmptyState, ErrorText, Loading, StepHeader, Text, ThemedInput } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, StepHeader, Text, ThemedInput } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -56,7 +57,6 @@ function RatingForm({ day }: { day: WornDay }) {
   const [draft, setDraft] = useState(saved);
   const [status, setStatus] = useState<'editing' | 'saving' | 'removing' | 'done'>('editing');
   const [problem, setProblem] = useState<string | null>(null);
-  const [discarding, setDiscarding] = useState(false);
   // State updates too late to stop a second tap in the same frame.
   const busy = useRef(false);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -66,18 +66,11 @@ function RatingForm({ day }: { day: WornDay }) {
   const changed = isChanged(draft, saved);
   const waiting = status !== 'editing';
 
-  const allowLeaving = usePreventRemove(changed && status !== 'done' && !discarding, ({ repeat }) => {
-    if (waiting) return;
-    confirmDiscard('Discard your rating?', 'What you filled in has not been saved.', () => {
-      setDiscarding(true);
-      repeat();
-    }, 'Keep editing');
-  });
+  const leaveSaved = useConfirmDiscard(changed);
 
   useEffect(() => {
     if (status !== 'done') return;
-    allowLeaving();
-    leave();
+    leaveSaved(leave);
     // Runs once, after saving.
   }, [status]);
 
