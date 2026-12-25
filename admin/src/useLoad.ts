@@ -9,5 +9,5 @@ export function useLoad<T>(load: () => Promise<T>) {
     load().then(setData, (failure: unknown) => setError(failure instanceof Error ? failure.message : String(failure)));
   }, [load]);
   useEffect(reload, [reload]);
-  return { data, error, reload, setData };
+  return { data, error, reload };
 }

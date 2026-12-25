@@ -2,14 +2,11 @@
 
 The website of oevFits, on the same Vercel address for everyone. Sign in with your oevFits
 account and you get Today, Wardrobe, Friends and History, read from what your iPhone synced to
-Supabase. Accounts listed in `public.admins` also get **Admin** in the bar (`/admin`): every
-account, totals across everyone, and the category requests people send from Settings > Categories.
-Anyone else who opens `/admin` is sent back to Today, and the database refuses the admin calls anyway.
+Supabase. The folder is still called `admin`, but the site has no admin page: accounts, totals and the
+category requests that people send are in [oevAdmin](https://github.com/oevadee/oevAdmin), for every oev app.
 
 Privacy is the same as in the app: row level security gives each person only their own wardrobe and
-days, and Friends shows only fit checks that people chose to share. The admin functions
-(`admin_*` in `supabase/migrations/20261220130000_admin_panel.sql`) return counts and account
-details only, never clothes, outfits, photos or posts.
+days, and Friends shows only fit checks that people chose to share.
 
 Run it from the repo root:
 
@@ -45,17 +42,11 @@ the login and is the same in every oev app. Reminders, backup and the app icon a
 Pieces are edited, put in the laundry, archived and deleted on the web as well (`src/pieces` and
 `src/cloud/editPiece.ts`, after `src/wardrobe/storage/store.ts`). Only the changed fields are written.
 
-To make someone else an admin, add their user id in the Supabase SQL editor:
-
-```sql
-insert into public.admins (user_id) values ('<their auth.users id>');
-```
-
-Approving a category request only marks it approved and tells the person it is coming in an update.
+Approving a category request in oevAdmin only marks it approved and tells the person it is coming in an update.
 The category itself is added to the app in code (`src/wardrobe/types.ts` and `src/wardrobe/categories.ts`).
 
 ## Hosting
 
 Hosted on Vercel (free Hobby plan). `vercel.json` holds the build settings and sends every path to
-`index.html`, so `/wardrobe` or `/admin` work when opened directly. The Vercel project only needs
+`index.html`, so `/wardrobe` or `/history` work when opened directly. The Vercel project only needs
 **Root Directory** set to `admin`. Every merge to master redeploys it.

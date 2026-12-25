@@ -9,8 +9,8 @@ import { useProfile } from './profile';
 import { usePath } from './router';
 import { Icon } from './ui/icons';
 
-/** The shared bar with the places of the phone's tabs, above every page. Admin shows only for admins. */
-export function Shell({ page, admin, email, children }: { page: Page; admin: boolean; email: string; children: ReactNode }) {
+/** The shared bar with the places of the phone's tabs, above every page. */
+export function Shell({ page, email, children }: { page: Page; email: string; children: ReactNode }) {
   const { userId } = useCloset();
   const { me } = useProfile();
   const path = usePath();
@@ -30,7 +30,6 @@ export function Shell({ page, admin, email, children }: { page: Page; admin: boo
           { href: '/wardrobe', label: 'Wardrobe' },
           { href: '/friends', label: 'Friends', news: unseen > 0 ? 'New activity' : null },
           { href: '/history', label: 'History' },
-          ...(admin ? [{ href: '/admin', label: 'Admin' }] : []),
         ]}
         path={path}
         person={{ id: userId, name: me?.name ?? (me?.username ? null : email), username: me?.username ?? null, pictureUrl: avatarUrl(me?.avatarPath ?? null) }}
