@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { Image } from 'expo-image';
 
-import { Button, Card, IconButton, Switch, Text } from '@/components';
+import { Button, Card, ErrorText, IconButton, Switch, Text } from '@/components';
 import { LockButton, useLockToggle } from '@/outfits/lock/LockButton';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { radius, spacing, useTheme } from '@/theme';
@@ -69,9 +69,9 @@ export function GarmentDetails({ garment }: { garment: Garment }) {
   // Next to the control that failed, because they are a screen apart.
   const problemAfter = (by: Control) =>
     problem?.by === by ? (
-      <Text color="danger" accessibilityRole="alert">
+      <ErrorText>
         {problem.text}
-      </Text>
+      </ErrorText>
     ) : null;
 
   return (

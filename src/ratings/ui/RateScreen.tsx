@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, confirmDiscard, EmptyState, Loading, StepHeader, Text, ThemedInput } from '@/components';
+import { Button, confirmDiscard, EmptyState, ErrorText, Loading, StepHeader, Text, ThemedInput } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -177,11 +177,7 @@ function RatingForm({ day }: { day: WornDay }) {
       </ScrollView>
       {/* Above the keyboard there is no home bar to stay away from. */}
       <SafeAreaView edges={writing ? [] : ['bottom']} style={[styles.footer, { borderColor: colors.line }]}>
-        {problem ? (
-          <Text color="danger" accessibilityRole="alert">
-            {problem}
-          </Text>
-        ) : null}
+        <ErrorText>{problem}</ErrorText>
         <View style={styles.actions}>
           {/* Return starts a new line in a note, so the keyboard needs another way out. */}
           {writing ? (

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Loading, Screen, Text } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, Screen, Text } from '@/components';
 import { useMonthDays, useWornDays } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
@@ -87,9 +87,9 @@ function Overview({ days, today, onOpen }: { days: readonly WornDay[]; today: st
       </View>
       {shown.error ? (
         <>
-          <Text color="danger" accessibilityRole="alert">
+          <ErrorText>
             This month could not be loaded.
-          </Text>
+          </ErrorText>
           <Button label="Try again" variant="secondary" onPress={shown.retry} />
         </>
       ) : null}

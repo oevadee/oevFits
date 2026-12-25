@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Loading, Text } from '@/components';
+import { Button, ErrorText, Loading, Text } from '@/components';
 import { spacing } from '@/theme';
 
 import { loadHistory } from './load';
@@ -43,7 +43,7 @@ export function TasteSection() {
   if (state.kind === 'failed') {
     return (
       <>
-        <Text color="danger">Your taste could not be read.</Text>
+        <ErrorText>Your taste could not be read.</ErrorText>
         <Button label="Try again" accessibilityLabel="Read your taste again" variant="secondary" onPress={retry} />
       </>
     );

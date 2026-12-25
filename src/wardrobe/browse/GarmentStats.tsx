@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, Text } from '@/components';
+import { Button, Card, ErrorText, Text } from '@/components';
 import { daysBetween } from '@/outfits/engine';
 import { useWearsOf } from '@/ratings/storage';
 import { scoreOf, scoreText } from '@/ratings/ui/month';
@@ -27,7 +27,7 @@ export function GarmentStats({ garmentId }: { garmentId: string }) {
   if (error && days.length === 0) {
     return (
       <>
-        <Text color="danger">How often you wore it could not be loaded.</Text>
+        <ErrorText>How often you wore it could not be loaded.</ErrorText>
         <Button label="Try again" variant="secondary" onPress={retry} />
       </>
     );

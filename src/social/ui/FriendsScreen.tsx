@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, Loading, Rows, Screen, SearchField, Segmented, Text } from '@/components';
+import { Button, Card, EmptyState, ErrorText, Loading, Rows, Screen, SearchField, Segmented, Text } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
@@ -144,7 +144,7 @@ function FriendsList({ username, friends, loading, problem, header }: {
         <SearchField label="Find friends by username" value={typed} onChangeText={setTyped} />
         {search.ready ? (
           search.problem ? (
-            <Text variant="caption" color="danger">{PROBLEM_WORDS[search.problem]}</Text>
+            <ErrorText>{PROBLEM_WORDS[search.problem]}</ErrorText>
           ) : search.hits.length === 0 ? (
             <Text variant="caption" color="textMuted">{search.searching ? 'Searching\u2026' : 'Nobody with that name yet.'}</Text>
           ) : (
@@ -162,9 +162,9 @@ function FriendsList({ username, friends, loading, problem, header }: {
       </View>
 
       {failure ?? (problem && !loading) ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           {failure ?? (problem ? PROBLEM_WORDS[problem] : '')}
-        </Text>
+        </ErrorText>
       ) : null}
 
       {received.length > 0 ? (

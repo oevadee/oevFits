@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar, Button, Text } from '@/components';
+import { Avatar, Button, ErrorText, Text } from '@/components';
 import { dateInWords } from '@/ratings/ui/dates';
 import { minTouch, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
@@ -95,11 +95,7 @@ export const PostCard = memo(function PostCard({ post, width, onOpen: openId, on
           />
         )}
       </View>
-      {problem ? (
-        <Text variant="caption" color="danger" accessibilityRole="alert">
-          {problem}
-        </Text>
-      ) : null}
+      <ErrorText>{problem}</ErrorText>
     </View>
   );
 });

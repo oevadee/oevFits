@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Loading, Row, Rows, Screen, SearchField, Switch, Text } from '@/components';
+import { Button, Card, ErrorText, Loading, Row, Rows, Screen, SearchField, Switch, Text } from '@/components';
 import { spacing } from '@/theme';
 
 import { Attribution } from './Attribution';
@@ -108,16 +108,16 @@ function LocationButton({ onFound }: { onFound: (place: Place) => void }) {
       </Text>
       {state === 'denied' ? (
         <>
-          <Text color="danger" accessibilityRole="alert">
+          <ErrorText>
             oevFits may not use your location. Allow it in Settings, or search for your city.
-          </Text>
+          </ErrorText>
           <Button label="Open iPhone Settings" variant="quiet" onPress={() => void Linking.openSettings()} />
         </>
       ) : null}
       {state === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           Your location was not found. Try again, or search for your city.
-        </Text>
+        </ErrorText>
       ) : null}
     </>
   );
@@ -160,9 +160,9 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
         <Loading label="Searching…" />
       ) : null}
       {result === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           The search needs the internet. Check your connection and try again.
-        </Text>
+        </ErrorText>
       ) : null}
       {Array.isArray(result) && result.length === 0 ? <Text color="textMuted">No city found.</Text> : null}
       {Array.isArray(result) && result.length > 0 ? (

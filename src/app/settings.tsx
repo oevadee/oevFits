@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Loading, Settings, SettingsCard, Text } from '@/components';
+import { Button, ErrorText, Loading, Settings, SettingsCard, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
@@ -91,7 +91,7 @@ function DataCheck() {
   if (missing === 'failed' || wardrobe.error) {
     return (
       <>
-        <Text color="danger">Your saved data could not be read.</Text>
+        <ErrorText>Your saved data could not be read.</ErrorText>
         <Button label="Try again" accessibilityLabel="Check your data again" variant="secondary" onPress={retry} />
       </>
     );

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, EmptyState, Loading, Screen, Text } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components';
 import { spacing } from '@/theme';
 
 import { fromParams, type FilterParams } from './filter';
@@ -51,9 +51,9 @@ export function GarmentScreen() {
       <View style={styles.details}>
         {error ? (
           <>
-            <Text color="danger" accessibilityRole="alert">
+            <ErrorText>
               Your wardrobe could not be loaded. This may be out of date.
-            </Text>
+            </ErrorText>
             <Button label="Try again" variant="secondary" onPress={retry} />
           </>
         ) : null}

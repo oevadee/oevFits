@@ -3,7 +3,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Loading, Screen, SearchField, Text } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, Screen, SearchField } from '@/components';
 import { useLocks } from '@/outfits/lock/store';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
@@ -135,9 +135,9 @@ export function WardrobeScreen() {
       ) : null}
       {failed && garments.length > 0 ? (
         <View style={styles.error}>
-          <Text color="danger" accessibilityRole="alert">
+          <ErrorText>
             Your wardrobe could not be loaded. This may be out of date.
-          </Text>
+          </ErrorText>
           <Button label="Try again" variant="secondary" onPress={tryAgain} />
         </View>
       ) : null}

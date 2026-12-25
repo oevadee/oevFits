@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActionSheetIOS, Alert, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, ErrorText, Text } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing } from '@/theme';
 import type { Garment } from '@/wardrobe/types';
@@ -113,11 +113,7 @@ export function ShareWithFriends({ date, garments, weather }: Props) {
           accessibilityHint={account === null ? 'Pick a username first, on the Friends tab' : 'Your friends see this outfit in their feed'}
         />
       )}
-      {problem ? (
-        <Text variant="caption" color="danger" accessibilityRole="alert">
-          {problem}
-        </Text>
-      ) : null}
+      <ErrorText>{problem}</ErrorText>
     </View>
   );
 }

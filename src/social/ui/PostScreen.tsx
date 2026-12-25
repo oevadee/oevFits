@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Avatar, Button, EmptyState, Loading, Screen, Text, TextField } from '@/components';
+import { Avatar, Button, EmptyState, ErrorText, Loading, Screen, Text, TextField } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
 import { avatarOf, nameOf } from '../friends/names';
@@ -165,11 +165,7 @@ export function PostScreen() {
               </Pressable>
             ))
           )}
-          {problem ? (
-            <Text variant="caption" color="danger" accessibilityRole="alert">
-              {problem}
-            </Text>
-          ) : null}
+          <ErrorText>{problem}</ErrorText>
         </View>
       </ScrollView>
       <SafeAreaView edges={typing ? [] : ['bottom']} style={[styles.composer, { borderTopColor: colors.line }]}>

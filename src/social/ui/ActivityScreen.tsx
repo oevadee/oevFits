@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Avatar, Card, EmptyState, Loading, Row, Rows, Screen, Text } from '@/components';
+import { Avatar, Card, EmptyState, ErrorText, Loading, Row, Rows, Screen } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
 import type { ActivityItem } from '../activity/api';
@@ -109,11 +109,7 @@ export function ActivityScreen() {
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} tintColor={colors.textMuted} />}
       contentContainerStyle={styles.content}
     >
-      {problem ? (
-        <Text variant="caption" color="danger" accessibilityRole="alert">
-          {problem}
-        </Text>
-      ) : null}
+      <ErrorText>{problem}</ErrorText>
       {requests.length > 0 ? (
         <Card title="Friend requests">
           <Rows>
