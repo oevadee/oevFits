@@ -1,11 +1,10 @@
-import { Button, Card, EmptyState, Loading, TextField } from 'oev-design-system/web';
+import { Button, Card, EmptyState, Loading, Page, Row, Rows, SearchField } from 'oev-design-system/web';
 import { useCallback, useEffect, useState } from 'react';
 
 import {
   type Activity, answerRequest, FEED_PAGE, fetchActivity, fetchFeed, fetchFriends, type Friend, markActivitySeen, nameOf, type Person, removeFriend, requestFriend,
   searchAccounts, type SearchHit, sentenceOf,
 } from '../cloud/social';
-import { Link, navigate } from '../router';
 import { PostCard } from '../social/PostCard';
 import { Avatar } from '../ui/Avatar';
 import { Confirm } from '../ui/Confirm';
@@ -67,13 +66,7 @@ export function Friends() {
   const accepted = (friends.data ?? []).filter((friend: Friend) => friend.state === 'friend');
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow">{friends.data ? `${accepted.length} ${accepted.length === 1 ? 'friend' : 'friends'}` : 'You and your friends'}</span>
-          <h1>Friends</h1>
-        </div>
-      </header>
+    <Page title="Friends" subtitle={friends.data ? `${accepted.length} ${accepted.length === 1 ? 'friend' : 'friends'}` : 'You and your friends'}>
       <p className="privacy"><Icon name="lock" size={16} />Wardrobes and outfits stay private. You only see the fit checks your friends chose to share.</p>
 
       <div className="row">
@@ -84,7 +77,7 @@ export function Friends() {
             {feed.data?.length === 0 && (
               <Card className="wide">
                 <EmptyState title="No fit checks yet" body="When you or your friends share an outfit, it shows up here. Wear one on Today, then share it."
-                  action={{ label: 'Go to Today', onPress: () => navigate('/') }} />
+                  action={{ label: 'Go to Today', href: '/' }} />
               </Card>
             )}
             {feed.data?.map((post) => <PostCard key={post.id} post={post} />)}
@@ -99,55 +92,51 @@ export function Friends() {
           <Card title="Activity">
             {!activity.data && (activity.error ? <Problem text="Activity could not be loaded." onRetry={activity.reload} /> : <Loading />)}
             {activity.data?.length === 0 && <p className="small muted">Nothing new.</p>}
-            {activity.data?.slice(0, 12).map((item, index) => (
-              <div key={`${item.kind}-${item.at}-${index}`} className="activity">
-                <Avatar person={item.actor} size={30} />
-                <div className="grow">
-                  <p className="small">{item.postId ? <Link href={`/friends/${item.postId}`} className="plain-link">{sentenceOf(item)}</Link> : sentenceOf(item)}</p>
-                  <span className="small muted">{ago(item.at)}</span>
-                  {item.kind === 'request' && (
-                    <div className="request-actions">
-                      <Button variant="soft" small label="Accept" disabled={busy !== null} onPress={() => void answer(item.actor, true)} />
-                      <Button variant="secondary" small label="Decline" disabled={busy !== null} onPress={() => void answer(item.actor, false)} />
-                    </div>
-                  )}
+            <Rows label="Activity">
+              {activity.data?.slice(0, 12).map((item, index) => (
+                <div key={`${item.kind}-${item.at}-${index}`}>
+                  <Row title={sentenceOf(item)} lines={[ago(item.at)]} picture={<Avatar person={item.actor} size={44} />} href={item.postId ? `/friends/${item.postId}` : undefined} />
+                  {item.kind === 'request' && <Answer name={nameOf(item.actor)} disabled={busy !== null} onAnswer={(accept) => void answer(item.actor, accept)} />}
                 </div>
-              </div>
-            ))}
+              ))}
+            </Rows>
           </Card>
           <Card title="Your friends">
             <FindFriends onChange={friends.reload} version={version} />
             {failed && <Problem text="That did not work. Try again." />}
             {!friends.data && (friends.error ? <Problem text="Your friends could not be loaded." onRetry={friends.reload} /> : <Loading />)}
             {friends.data?.length === 0 && <p className="small muted">No friends yet. Search for their username above.</p>}
-            {friends.data?.map((friend) => (
-              <div key={friend.userId} className="person friend">
-                <Avatar person={friend} size={32} />
-                <span className="grow">
-                  {nameOf(friend)}{' '}
-                  <span className="small muted">
-                    {friend.state === 'friend' ? `@${friend.username}` : friend.state === 'sent' ? 'Request sent' : 'Wants to be friends'}
-                  </span>
-                </span>
-                {friend.state === 'friend' && (
-                  <Confirm label="Remove" about={`Remove ${nameOf(friend)}`} title={`Remove ${nameOf(friend)}?`} message={`You stop seeing each other’s fit checks. They are not told.`} yes="Remove"
-                    disabled={busy !== null} onConfirm={() => void change(friend, () => removeFriend(friend.userId))} />
-                )}
-                {friend.state === 'sent' && (
-                  <Button variant="quiet" small label="Cancel" aria-label={`Cancel the request to ${nameOf(friend)}`} disabled={busy !== null}
-                    onPress={() => void change(friend, () => removeFriend(friend.userId))} />
-                )}
-                {friend.state === 'received' && (
-                  <div className="request-actions">
-                    <Button variant="soft" small label="Accept" disabled={busy !== null} onPress={() => void answer(friend, true)} />
-                    <Button variant="secondary" small label="Decline" disabled={busy !== null} onPress={() => void answer(friend, false)} />
-                  </div>
-                )}
-              </div>
-            ))}
+            <Rows label="Your friends">
+              {friends.data?.map((friend) => (
+                <div key={friend.userId}>
+                  <Row title={nameOf(friend)} picture={<Avatar person={friend} size={44} />}
+                    lines={[friend.state === 'friend' ? `@${friend.username}` : friend.state === 'sent' ? 'Request sent' : 'Wants to be friends']}>
+                    {friend.state === 'friend' && (
+                      <Confirm label="Remove" about={`Remove ${nameOf(friend)}`} title={`Remove ${nameOf(friend)}?`} message="You stop seeing each other’s fit checks. They are not told." yes="Remove"
+                        disabled={busy !== null} onConfirm={() => void change(friend, () => removeFriend(friend.userId))} />
+                    )}
+                    {friend.state === 'sent' && (
+                      <Button variant="quiet" small label="Cancel" aria-label={`Cancel the request to ${nameOf(friend)}`} disabled={busy !== null}
+                        onPress={() => void change(friend, () => removeFriend(friend.userId))} />
+                    )}
+                  </Row>
+                  {friend.state === 'received' && <Answer name={nameOf(friend)} disabled={busy !== null} onAnswer={(accept) => void answer(friend, accept)} />}
+                </div>
+              ))}
+            </Rows>
           </Card>
         </aside>
       </div>
+    </Page>
+  );
+}
+
+/** Below the row of somebody who asks: next to the name there is no room for two buttons. */
+function Answer({ name, disabled, onAnswer }: { name: string; disabled: boolean; onAnswer: (accept: boolean) => void }) {
+  return (
+    <div className="request-actions answer">
+      <Button variant="soft" small label="Accept" aria-label={`Accept ${name}`} disabled={disabled} onPress={() => onAnswer(true)} />
+      <Button variant="secondary" small label="Decline" aria-label={`Decline ${name}`} disabled={disabled} onPress={() => onAnswer(false)} />
     </div>
   );
 }
@@ -192,22 +181,22 @@ function FindFriends({ onChange, version }: { onChange: () => void; version: num
 
   return (
     <div className="stack-s">
-      <TextField type="search" aria-label="Find friends by username" placeholder="Find friends by username" value={query}
+      <SearchField label="Find friends by username" value={query}
         onChangeText={(text) => { setQuery(text); setFailed(false); }} />
       {searching && !hits?.length && <Loading label="Searching…" />}
       {!searching && !failed && hits?.length === 0 && <p className="small muted">Nobody with that username.</p>}
-      {hits?.map((hit) => (
-        <div key={hit.userId} className="person">
-          <Avatar person={hit} size={32} />
-          <span className="grow">{nameOf(hit)} <span className="small muted">@{hit.username}</span></span>
-          {hit.relation === 'friend' && <span className="small muted">Friends</span>}
-          {hit.relation === 'sent' && <span className="small muted">Request sent</span>}
-          {(hit.relation === 'none' || hit.relation === 'received') && (
-            <Button variant="soft" small label={hit.relation === 'received' ? 'Accept' : 'Add'} aria-label={`${hit.relation === 'received' ? 'Accept' : 'Add'} ${nameOf(hit)}`}
-              loading={busy === hit.userId} onPress={() => void add(hit)} />
-          )}
-        </div>
-      ))}
+      <Rows label="Found">
+        {hits?.map((hit) => (
+          <Row key={hit.userId} title={nameOf(hit)} lines={[`@${hit.username}`]} picture={<Avatar person={hit} size={44} />}>
+            {hit.relation === 'friend' && <span className="small muted">Friends</span>}
+            {hit.relation === 'sent' && <span className="small muted">Request sent</span>}
+            {(hit.relation === 'none' || hit.relation === 'received') && (
+              <Button variant="soft" small label={hit.relation === 'received' ? 'Accept' : 'Add'} aria-label={`${hit.relation === 'received' ? 'Accept' : 'Add'} ${nameOf(hit)}`}
+                loading={busy === hit.userId} onPress={() => void add(hit)} />
+            )}
+          </Row>
+        ))}
+      </Rows>
       {failed && <Problem text="That did not work. Try again." />}
     </div>
   );

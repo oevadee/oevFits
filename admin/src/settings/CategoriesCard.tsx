@@ -1,4 +1,4 @@
-import { Button, Card, Chip, Switch, TextField } from 'oev-design-system/web';
+import { Button, Card, Chip, Row, Rows, Switch, TextField } from 'oev-design-system/web';
 import { type FormEvent, useState } from 'react';
 
 import { CATEGORY_GROUPS, categoriesFrom, enabledCategories, ownedNote } from '@/profile/categoryRules';
@@ -89,11 +89,11 @@ function SuggestCategory() {
       </div>
       {shown && <p className={shown.problem ? 'oev-error' : 'small muted'} role={shown.problem ? 'alert' : 'status'}>{shown.text}</p>}
       {error && !mine && <Problem text="What you asked for before could not be loaded." onRetry={reload} />}
-      {mine?.map((request) => (
-        <div key={request.id} className="actions-row">
-          <span className="grow">{request.name}</span><Chip label={STATUS_WORDS[request.status]} selected={request.status === 'approved'} />
-        </div>
-      ))}
+      <Rows label="What you asked for">
+        {mine?.map((request) => (
+          <Row key={request.id} title={request.name}><Chip label={STATUS_WORDS[request.status]} selected={request.status === 'approved'} /></Row>
+        ))}
+      </Rows>
     </form>
   );
 }

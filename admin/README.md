@@ -31,7 +31,8 @@ plain TypeScript from the app's `src/` through the `@/` alias (category names, t
 React Native.
 
 The look comes from `oev-design-system/web`: its components, and its `--oev-*` variables in `src/styles.css`,
-which only lays things out. Up to 640px wide the places are behind a menu button.
+which only lays things out. `TopBar`, `Page`, `Rows` and `Sheet` come from there too, and their links go through `Link` in
+`src/router.tsx`, so that unsaved work is asked about first.
 
 Profile and settings (`/profile`, from the picture at the top right) holds the phone's Profile and
 Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
