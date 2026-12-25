@@ -1,12 +1,12 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
+import { Button, EmptyState, Loading, Screen, Text } from '@/components';
 import { OutfitTile } from '@/outfits/today/OutfitTile';
 import { cardDate, cardWeather, useShareOutfit } from '@/share';
 import { ShareWithFriends } from '@/social/ui/ShareWithFriends';
 import { useWornDay } from '@/ratings/storage';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 import { describeFeels, describeRain } from '@/weather';
 import { useCalendarDate } from '@/weather/date';
 
@@ -20,7 +20,6 @@ export function DayScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const date = isDate(params.date) ? params.date : '';
   const { day, loading, error, retry } = useWornDay(date);
-  const { colors } = useTheme();
   const today = useCalendarDate();
   return (
     <>
@@ -29,7 +28,7 @@ export function DayScreen() {
         {day ? (
           <Day day={day} title={dateInWords(date, today)} today={today} />
         ) : loading ? (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+          <Loading />
         ) : error ? (
           <EmptyState title="This day could not be loaded" action={{ label: 'Try again', onPress: retry }} />
         ) : (
@@ -117,7 +116,6 @@ function Row({ label, value, score }: { label: string; value: string; score?: nu
 
 const styles = StyleSheet.create({
   content: { gap: spacing.md },
-  fill: { flex: 1 },
   rating: { gap: spacing.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   value: { flexShrink: 1, textAlign: 'right' },

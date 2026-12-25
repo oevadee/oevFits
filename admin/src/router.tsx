@@ -1,4 +1,4 @@
-import { type AnchorHTMLAttributes, type MouseEvent, useEffect, useState } from 'react';
+import { type AnchorHTMLAttributes, type MouseEvent, useCallback, useEffect, useRef, useState } from 'react';
 
 /** A small router on the History API: every page of the site is one path. */
 const EVENT = 'oevfits:navigate';
@@ -8,7 +8,7 @@ let guard: string | null = null;
 const mayLeave = () => guard === null || window.confirm(guard);
 
 /** Asks `question` before another page opens, until the returned function is called. */
-export function guardLeaving(question: string): () => void {
+function guardLeaving(question: string): () => void {
   const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
   guard = question;
   window.addEventListener('beforeunload', onUnload);
@@ -16,6 +16,17 @@ export function guardLeaving(question: string): () => void {
     guard = null;
     window.removeEventListener('beforeunload', onUnload);
   };
+}
+
+/** Guards the page while `changed`. Call what it returns before leaving after a save. */
+export function useLeaveGuard(changed: boolean): () => void {
+  const release = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    if (!changed) return;
+    release.current = guardLeaving('Discard your changes? They have not been saved.');
+    return () => release.current();
+  }, [changed]);
+  return useCallback(() => release.current(), []);
 }
 
 export function navigate(path: string, replace = false) {

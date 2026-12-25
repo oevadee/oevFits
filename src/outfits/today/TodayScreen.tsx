@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 
-import { Button, Confetti, EmptyState, Glass, Screen, Text } from '@/components';
+import { Button, Card, Confetti, EmptyState, Glass, Loading, Screen, Text } from '@/components';
 import { OCCASION_LABELS } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
@@ -155,7 +155,7 @@ export function TodayScreen() {
       );
     }
     if (today.loading || !plan) {
-      return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Choosing outfits" style={styles.fill} />;
+      return <Loading label="Choosing outfits…" />;
     }
     if (garments.length === 0) {
       return (
@@ -274,7 +274,7 @@ export function TodayScreen() {
     }
     if (!weather) {
       if (today.weatherLoading) {
-        return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading the weather" style={styles.fill} />;
+        return <Loading label="Loading the weather…" />;
       }
       return <AskWeather hasPlace={today.place !== null} onPlace={openWeather} />;
     }
@@ -353,7 +353,7 @@ function RateCard({ rating, open, disabled, onRate }: {
       ? 'Tell the app, and tomorrow gets better.'
       : 'Rate it this evening, once you have worn it.';
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <Card style={styles.card}>
       <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
         <Image source={rating ? 'sf:star.fill' : 'sf:bell'} tintColor={colors.accentText} style={styles.badgeIcon} />
       </View>
@@ -373,10 +373,9 @@ function RateCard({ rating, open, disabled, onRate }: {
           variant={rating ? 'soft' : 'primary'}
           disabled={disabled}
           onPress={onRate}
-          style={styles.cardButton}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -481,13 +480,8 @@ const styles = StyleSheet.create({
   },
   wearingIcon: { width: 16, height: 16 },
   bold: { fontWeight: '700' },
-  card: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.lg,
-    borderCurve: 'continuous',
-  },
+  card: { flexDirection: 'row', alignItems: 'center' },
   badge: { width: 34, height: 34, borderRadius: radius.md - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { width: 19, height: 19 },
   grow: { flex: 1, gap: 2 },
-  cardButton: { borderRadius: radius.full },
-  fill: { flex: 1 },
 });

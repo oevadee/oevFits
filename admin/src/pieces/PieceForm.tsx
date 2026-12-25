@@ -1,4 +1,4 @@
-import { Button, Chip, Switch, TextField } from 'oev-design-system/web';
+import { Button, Chip, Row, Rows, Switch, TextArea, TextField } from 'oev-design-system/web';
 import type { ReactNode } from 'react';
 
 import { CATEGORY_INFO, isAllYear } from '@/wardrobe/categories';
@@ -40,19 +40,17 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
       </label>
       <Field title="Colours">
         {value.colors.length === 0 && <p className="muted small">No colours</p>}
-        {value.colors.map((color, index) => {
+        <Rows>{value.colors.map((color, index) => {
           const name = colorName(color.hex);
           return (
-            <div key={`${color.hex}-${index}`} className="color-row">
-              <span className="swatch" style={{ background: color.hex }} />
-              <span className="grow">{name}</span>
+            <Row key={`${color.hex}-${index}`} title={name} picture={<span className="swatch" style={{ background: color.hex }} />}>
               {index === 0
                 ? <span className="muted small">Main</span>
                 : <Button variant="quiet" small label="Make main" aria-label={`Make ${name} the main colour`} onPress={() => onChange({ colors: makeMain(value.colors, index) })} />}
               <Button variant="quiet" small label="Remove" aria-label={`Remove ${name}`} onPress={() => onChange({ colors: value.colors.filter((_, other) => other !== index) })} />
-            </div>
+            </Row>
           );
-        })}
+        })}</Rows>
         {onResetColors && <Button className="start" variant="quiet" small label="Undo colour changes" onPress={onResetColors} />}
       </Field>
       {!isAllYear(value.category) && (
@@ -72,10 +70,7 @@ export function PieceForm({ value, onChange, onResetColors, disabled = false }: 
         </Field>
       )}
       <Switch label="Fine in rain" value={value.rainOk} disabled={disabled} onChange={(rainOk) => onChange({ rainOk })} />
-      <label className="oev-field">
-        <span className="oev-field-label">Note (optional)</span>
-        <textarea className="oev-input area" value={value.note} rows={3} maxLength={500} placeholder="Anything worth remembering" onChange={(event) => onChange({ note: event.target.value })} />
-      </label>
+      <TextArea label="Note (optional)" value={value.note} maxLength={500} placeholder="Anything worth remembering" onChangeText={(note) => onChange({ note })} />
     </fieldset>
   );
 }

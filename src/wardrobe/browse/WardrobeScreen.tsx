@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
+import { FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, Screen, SearchField } from '@/components';
 import { useLocks } from '@/outfits/lock/store';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
-import { radius, spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
 import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
@@ -25,7 +25,6 @@ const keyExtractor = (garment: Garment) => garment.id;
 
 export function WardrobeScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const [chosen, setChosen] = useState<WardrobeFilter>(NO_FILTER);
 
@@ -91,18 +90,19 @@ export function WardrobeScreen() {
   const noClothes = !busy && !failed && everything.total === 0;
   const unfiltered = filter.category === null && activeFilters(filter) === 0;
 
+  // Its actions are `soft`, as the Add button that floats over the list is the main one.
   const empty = useMemo(() => {
     if (busy) {
-      return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your wardrobe" style={styles.spinner} />;
+      return <Loading label="Loading your wardrobe…" />;
     }
-    if (failed) return <EmptyState title="Your wardrobe could not be loaded" action={{ label: 'Try again', onPress: tryAgain }} />;
+    if (failed) return <EmptyState title="Your wardrobe could not be loaded" action={{ label: 'Try again', onPress: tryAgain, variant: 'soft' }} />;
     if (noClothes) return <NoClothes />;
     if (typed.trim() && filtered.length > 0) {
       return (
         <EmptyState
           title="Nothing found"
           body={`No clothes match \u201C${typed.trim()}\u201D.`}
-          action={{ label: 'Clear search', onPress: () => setTyped('') }}
+          action={{ label: 'Clear search', onPress: () => setTyped(''), variant: 'soft' }}
         />
       );
     }
@@ -110,7 +110,7 @@ export function WardrobeScreen() {
       return (
         <EmptyState
           title="Everything is archived"
-          action={{ label: 'Show archived', onPress: () => setChosen({ ...NO_FILTER, statuses: ['archived'] }) }}
+          action={{ label: 'Show archived', onPress: () => setChosen({ ...NO_FILTER, statuses: ['archived'] }), variant: 'soft' }}
         />
       );
     }
@@ -118,10 +118,10 @@ export function WardrobeScreen() {
       <EmptyState
         title="No matches"
         body="No clothes fit this filter."
-        action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER) }}
+        action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER), variant: 'soft' }}
       />
     );
-  }, [busy, failed, noClothes, unfiltered, colors.textMuted, typed, filtered.length, tryAgain]);
+  }, [busy, failed, noClothes, unfiltered, typed, filtered.length, tryAgain]);
 
   return (
     // Not clear of the tab bar, so that the clothes scroll under its glass.
@@ -129,25 +129,16 @@ export function WardrobeScreen() {
       {everything.total > 0 ? (
         <>
           <View style={styles.search}>
-            <TextField
-              accessibilityLabel="Search your clothes"
-              placeholder="Search your clothes"
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              autoCorrect={false}
-              value={typed}
-              onChangeText={setTyped}
-              style={styles.searchField}
-            />
+            <SearchField label="Search your clothes" value={typed} onChangeText={setTyped} />
           </View>
           <FilterBar filter={filter} counts={counts} onChange={changeFilter} />
         </>
       ) : null}
       {failed && garments.length > 0 ? (
         <View style={styles.error}>
-          <Text color="danger" accessibilityRole="alert">
+          <ErrorText>
             Your wardrobe could not be loaded. This may be out of date.
-          </Text>
+          </ErrorText>
           <Button label="Try again" variant="secondary" onPress={tryAgain} />
         </View>
       ) : null}
@@ -194,7 +185,6 @@ const isWaitingForCloud = (sync: ReturnType<typeof useSyncStatus>) =>
   sync.configured && !needsSignIn(sync) && sync.lastSyncedAt === null;
 
 function NoClothes() {
-  const { colors } = useTheme();
   const sync = useSyncStatus();
   if (isWaitingForCloud(sync)) {
     if (sync.problem && !sync.running) {
@@ -207,10 +197,7 @@ function NoClothes() {
       );
     }
     return (
-      <View accessible accessibilityLabel="Getting your wardrobe" accessibilityState={{ busy: true }} style={styles.getting}>
-        <ActivityIndicator color={colors.textMuted} />
-        <Text color="textMuted">Getting your wardrobe…</Text>
-      </View>
+      <Loading label="Getting your wardrobe…" />
     );
   }
   return (
@@ -225,11 +212,8 @@ const styles = StyleSheet.create({
   // Room at the end, so the last row can scroll out from under the Add button.
   list: { flexGrow: 1, paddingTop: GAP, paddingBottom: 88 },
   search: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
-  searchField: { borderRadius: radius.full, paddingHorizontal: spacing.md + 2 },
   floating: { position: 'absolute', right: 0, bottom: 0, margin: spacing.md },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
-  spinner: { flex: 1 },
-  getting: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
 });

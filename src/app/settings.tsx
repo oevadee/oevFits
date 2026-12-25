@@ -1,8 +1,8 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Settings, SettingsCard, Text } from '@/components';
+import { Button, ErrorText, Loading, Settings, SettingsCard, Text } from '@/components';
 import { TodaySettings } from '@/outfits/today/TodaySettings';
 import { CategoriesSection } from '@/profile/CategoriesSection';
 import { OccasionsSection } from '@/profile/OccasionsSection';
@@ -11,7 +11,7 @@ import { usePerson } from '@/social/account/profile';
 import { OwnProfileForm } from '@/social/ui/OwnProfileForm';
 import { useAccountSettings } from '@/sync/ui/accountSettings';
 import { TasteSection } from '@/taste/TasteSection';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
 import { ANY_STATUS } from '@/wardrobe/types';
@@ -24,7 +24,7 @@ export default function SettingsScreen() {
       profile={
         person !== null ? (
           <SettingsCard title="Profile" icon="person">
-            {person ? <OwnProfileForm /> : <Text color="textMuted">Your profile loads when you are online.</Text>}
+            <OwnProfileForm />
           </SettingsCard>
         ) : null
       }
@@ -62,7 +62,6 @@ export default function SettingsScreen() {
 
 function DataCheck() {
   const wardrobe = useGarmentCounts({ statuses: ANY_STATUS });
-  const { colors } = useTheme();
   const [missing, setMissing] = useState<number | 'failed' | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -87,12 +86,12 @@ function DataCheck() {
   };
 
   if (missing === null || wardrobe.loading) {
-    return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Checking your data" />;
+    return <Loading label="Checking your data…" />;
   }
   if (missing === 'failed' || wardrobe.error) {
     return (
       <>
-        <Text color="danger">Your saved data could not be read.</Text>
+        <ErrorText>Your saved data could not be read.</ErrorText>
         <Button label="Try again" accessibilityLabel="Check your data again" variant="secondary" onPress={retry} />
       </>
     );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { Button, Text } from '@/components';
+import { Button, ErrorText, Text } from '@/components';
 import { countRejected, restoreRejected, subscribeOutfits } from '@/outfits/storage';
 
 /** Takes back every "Not for me". Shows nothing while there is none. */
@@ -45,9 +45,9 @@ export function RejectedOutfits() {
         onPress={() => void restore()}
       />
       {state === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           That did not work. Try again.
-        </Text>
+        </ErrorText>
       ) : null}
     </>
   );

@@ -1,4 +1,4 @@
-import { Button, Card, ConfirmDialog, EmptyState, Loading } from 'oev-design-system/web';
+import { Button, Card, ConfirmDialog, EmptyState, Loading, Page } from 'oev-design-system/web';
 import { useCallback, useMemo, useState } from 'react';
 
 import { stealTheLook } from '@/outfits/engine/steal';
@@ -14,7 +14,6 @@ import { useCloset } from '../closet';
 import { cloudStore, loadSnapshot, type Snapshot } from '../plan/cloudStore';
 import { navigate } from '../router';
 import { supabase } from '../supabase';
-import { BackLink } from '../ui/BackLink';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
 import { Failed, Problem } from '../ui/Problem';
@@ -88,14 +87,11 @@ export function StealPage({ id }: { id: string }) {
   const rated = worn && data.snapshot.ratings.some(({ wearId }) => wearId === worn.id);
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <BackLink href={post ? `/friends/${id}` : '/friends'} label={post ? 'Fit check' : 'Friends'} />
-          <h1>{post ? `Your take on ${nameOf(post)}’s fit` : 'Steal the look'}</h1>
-        </div>
-        {result && result.outfits.length > 1 && <span className="eyebrow">Match {(index % result.outfits.length) + 1} of {result.outfits.length}</span>}
-      </header>
+    <Page
+      title={post ? `Your take on ${nameOf(post)}’s fit` : 'Steal the look'}
+      subtitle={result && result.outfits.length > 1 && `Match ${(index % result.outfits.length) + 1} of ${result.outfits.length}`}
+      back={post ? { href: `/friends/${id}`, label: 'Fit check' } : { href: '/friends', label: 'Friends' }}
+    >
       {!data && (error ? <Failed title="This fit could not be loaded" onRetry={reload} /> : <Loading label="Matching your clothes…" />)}
       {data && !post && <PostGone />}
       {post && (
@@ -124,13 +120,13 @@ export function StealPage({ id }: { id: string }) {
                 </>
               ) : (
                 <EmptyState title="Nothing close in your wardrobe" body={missing ?? 'None of your clothes match this fit yet.'}
-                  action={{ label: 'Add a piece', onPress: () => navigate('/wardrobe/add') }} />
+                  action={{ label: 'Add a piece', href: '/wardrobe/add' }} />
               )}
             </Card>
           </section>
           <aside className="side"><PostCard post={post} steal={false} /></aside>
         </div>
       )}
-    </div>
+    </Page>
   );
 }

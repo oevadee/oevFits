@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
-import { spacing, useTheme } from '@/theme';
+import { Button, ErrorText, Loading, Text } from '@/components';
+import { spacing } from '@/theme';
 
 import { loadHistory } from './load';
 import { tasteLines, type TasteLine } from './summary';
@@ -11,7 +11,6 @@ type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; lines: 
 
 /** Settings > Your taste: what the taste model learned, and how well it would have picked. */
 export function TasteSection() {
-  const { colors } = useTheme();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -40,11 +39,11 @@ export function TasteSection() {
     setAttempt((count) => count + 1);
   };
 
-  if (state.kind === 'loading') return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Reading your taste" />;
+  if (state.kind === 'loading') return <Loading label="Reading your taste…" />;
   if (state.kind === 'failed') {
     return (
       <>
-        <Text color="danger">Your taste could not be read.</Text>
+        <ErrorText>Your taste could not be read.</ErrorText>
         <Button label="Try again" accessibilityLabel="Read your taste again" variant="secondary" onPress={retry} />
       </>
     );

@@ -1,9 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
-import { spacing, useTheme } from '@/theme';
+import { Button, EmptyState, ErrorText, Loading, Screen } from '@/components';
+import { spacing } from '@/theme';
 
 import { fromParams, type FilterParams } from './filter';
 import { GarmentDetails } from './GarmentDetails';
@@ -12,7 +12,6 @@ import { usePages } from './usePages';
 
 export function GarmentScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const { id, ...params } = useLocalSearchParams<{ id: string } & FilterParams>();
   const [filter] = useState(() => fromParams(params));
@@ -34,7 +33,7 @@ export function GarmentScreen() {
       <Screen>
         <Stack.Screen options={{ title: '' }} />
         {loading ? (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.spinner} />
+          <Loading />
         ) : error ? (
           <EmptyState title="This garment could not be loaded" action={{ label: 'Try again', onPress: retry }} />
         ) : (
@@ -52,9 +51,9 @@ export function GarmentScreen() {
       <View style={styles.details}>
         {error ? (
           <>
-            <Text color="danger" accessibilityRole="alert">
+            <ErrorText>
               Your wardrobe could not be loaded. This may be out of date.
-            </Text>
+            </ErrorText>
             <Button label="Try again" variant="secondary" onPress={retry} />
           </>
         ) : null}
@@ -65,6 +64,5 @@ export function GarmentScreen() {
 }
 
 const styles = StyleSheet.create({
-  spinner: { flex: 1 },
   details: { gap: spacing.lg, padding: spacing.md },
 });

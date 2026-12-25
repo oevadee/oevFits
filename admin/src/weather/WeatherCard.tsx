@@ -1,4 +1,4 @@
-import { Button, Card, Chip, Loading, TextField } from 'oev-design-system/web';
+import { Button, Card, Chip, Loading, Row, Rows, SearchField } from 'oev-design-system/web';
 import { useEffect, useState } from 'react';
 
 import { describeFeels, describeRain } from '@/weather/describe';
@@ -84,18 +84,16 @@ function PlacePicker({ state, onDone, canCancel }: { state: WeatherState; onDone
   return (
     <div className="stack-s">
       <span className="small muted">Pick where you are, so outfits suit the weather.</span>
-      <TextField type="search" value={query} onChangeText={setQuery} placeholder="Search for your city" aria-label="City" />
+      <SearchField label="Search for your city" value={query} onChangeText={setQuery} />
       {failed && <Problem text="Cities could not be searched. Check your connection." onRetry={() => setAttempt((value) => value + 1)} />}
       {found?.length === 0 && <p className="small muted">No city by that name.</p>}
       {found && found.length > 0 && (
-        <div className="places">
+        <Rows label="Cities">
           {found.map((place) => (
-            <button type="button" key={`${place.latitude},${place.longitude},${place.name}`} className="place"
-              onClick={() => { state.setPlace({ name: place.name, latitude: place.latitude, longitude: place.longitude }); onDone(); }}>
-              <span>{place.name}</span>{place.detail && <span className="small muted"> {place.detail}</span>}
-            </button>
+            <Row key={`${place.latitude},${place.longitude},${place.name}`} title={place.name} lines={[place.detail]}
+              onPress={() => { state.setPlace({ name: place.name, latitude: place.latitude, longitude: place.longitude }); onDone(); }} />
           ))}
-        </div>
+        </Rows>
       )}
       <div className="actions-row">
         <Button variant="secondary" small label="Use my location" onPress={useLocation} />

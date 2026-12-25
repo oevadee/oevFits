@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, ErrorText, Text } from '@/components';
 import { discardCacheFiles } from '@/db/files';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -126,9 +126,9 @@ export function RestoreBackup({ disabled, onBusy }: BackupActionProps) {
       {state.step === 'restoring' ? <Progress done={state.done} total={state.total} /> : null}
       {state.step === 'finished' ? <Finished result={state.result} /> : null}
       {state.step === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           {state.message}
-        </Text>
+        </ErrorText>
       ) : null}
     </>
   );
@@ -143,11 +143,7 @@ function Confirm({ preview, onRestore, onCancel }: ConfirmProps) {
   return (
     <View style={[styles.card, { backgroundColor: colors.background }]}>
       <Text>{describePreview(preview)}</Text>
-      {gaps ? (
-        <Text color="danger" accessibilityRole="alert">
-          {gaps}
-        </Text>
-      ) : null}
+      <ErrorText>{gaps}</ErrorText>
       {useful ? <Button label="Restore" onPress={onRestore} /> : null}
       <Button label={useful ? 'Cancel' : 'Close'} variant="quiet" onPress={onCancel} />
     </View>
@@ -176,11 +172,7 @@ function Finished({ result }: { result: RestoreResult }) {
       <Text variant="caption" color="textMuted">
         {describeResult(result)}
       </Text>
-      {failures ? (
-        <Text color="danger" accessibilityRole="alert">
-          {failures}
-        </Text>
-      ) : null}
+      <ErrorText>{failures}</ErrorText>
     </>
   );
 }

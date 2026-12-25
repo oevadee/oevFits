@@ -1,4 +1,4 @@
-import { Card, Loading, ProfileForm, Settings } from 'oev-design-system/web';
+import { Card, Loading, Page, ProfileForm, Settings } from 'oev-design-system/web';
 import { useState } from 'react';
 
 import { deleteAccount, otherApps } from '../cloud/account';
@@ -39,17 +39,14 @@ export function ProfilePage() {
     setDeleting(false);
     setNotDeleted(true);
   };
-  if (!closet) return <ClosetLoading />;
+  if (!closet) return <ClosetLoading title="Profile and settings" />;
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <h1>Profile and settings</h1>
-      </header>
+    <Page title="Profile and settings">
       {profile === undefined || me === undefined ? (
         failed ? <Failed title="Your profile could not be loaded" onRetry={() => void reload()} /> : <Loading />
       ) : (
-        <div className="stack">
+        <>
           <PersonCard me={me} />
           <Settings
             profile={<Card title="Profile"><ProfileForm name={me.name} username={me.username} onSave={save} /></Card>}
@@ -67,9 +64,9 @@ export function ProfilePage() {
             <OccasionsCard />
             <TasteCard history={history} />
           </Settings>
-        </div>
+        </>
       )}
       {question && <DeleteAccountDialog others={question.others} onDelete={(everywhere) => void remove(everywhere)} onClose={() => setQuestion(null)} />}
-    </div>
+    </Page>
   );
 }

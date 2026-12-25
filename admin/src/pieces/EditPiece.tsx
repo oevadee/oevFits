@@ -1,5 +1,5 @@
-import { Button, Card, EmptyState } from 'oev-design-system/web';
-import { useEffect, useRef, useState } from 'react';
+import { Button, CancelButton, Card, EmptyState, Page } from 'oev-design-system/web';
+import { useState } from 'react';
 
 import { displayName } from '@/wardrobe/categories';
 import { changedFields, editedDetails, withoutEdit, type Edits } from '@/wardrobe/form/details';
@@ -10,28 +10,27 @@ import { loadPhoto, type PhotoFiles } from '../add/photoFiles';
 import { useCloset } from '../closet';
 import type { Garment } from '../cloud/closet';
 import { downloadOriginal, updatePiece, updatePieceAndPhoto } from '../cloud/editPiece';
-import { guardLeaving, navigate } from '../router';
+import { navigate, useLeaveGuard } from '../router';
 import { GarmentImage } from '../ui/GarmentImage';
-import { BackLink } from '../ui/BackLink';
 import { ClosetLoading } from '../ui/ClosetLoading';
 import { Problem } from '../ui/Problem';
 import { PieceForm } from './PieceForm';
 
+const WARDROBE = { href: '/wardrobe', label: 'Wardrobe' };
 type Shot = { photo: HTMLCanvasElement; preview: string };
 
 /** /wardrobe/edit/<id>: the details and the photo of a piece. */
 export function EditPiece({ id }: { id: string }) {
   const { closet } = useCloset();
-  if (!closet) return <ClosetLoading />;
+  if (!closet) return <ClosetLoading title="Edit piece" back={WARDROBE} />;
   const garment = closet.garments.get(id);
   if (garment) return <Editor key={id} garment={garment} />;
   return (
-    <div className="page">
+    <Page title="Edit piece" back={WARDROBE}>
       <Card>
-        <EmptyState title="This piece is gone" body="It was deleted from your wardrobe."
-          action={{ label: 'Go to your wardrobe', onPress: () => navigate('/wardrobe') }} />
+        <EmptyState title="This piece is gone" body="It was deleted from your wardrobe." action={{ label: 'Go to your wardrobe', href: '/wardrobe' }} />
       </Card>
-    </div>
+    </Page>
   );
 }
 
@@ -51,12 +50,11 @@ function Editor({ garment }: { garment: Garment }) {
   const changes = changedFields(saved, edits);
   const changed = Object.keys(changes).length > 0 || photo !== null;
 
-  const release = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    if (!changed) return;
-    release.current = guardLeaving('Discard your changes? They have not been saved.');
-    return () => release.current();
-  }, [changed]);
+  const release = useLeaveGuard(changed);
+  const leave = () => {
+    release();
+    navigate('/wardrobe');
+  };
 
   const save = async () => {
     setSaving(true);
@@ -66,9 +64,8 @@ function Editor({ garment }: { garment: Garment }) {
         ? await updatePieceAndPhoto(userId, garment.id, changes, photo.files)
         : await updatePiece(garment.id, changes);
       if (found) {
-        release.current();
         reload();
-        navigate('/wardrobe');
+        leave();
         return;
       }
       setError('This piece no longer exists.');
@@ -94,13 +91,7 @@ function Editor({ garment }: { garment: Garment }) {
 
   const category = edits.category ?? garment.category;
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <BackLink href="/wardrobe" label="Wardrobe" />
-          <h1>Edit {displayName(garment)}</h1>
-        </div>
-      </header>
+    <Page title={`Edit ${displayName(garment)}`} back={WARDROBE}>
       {replacing === 'photo' && (
         <PhotoStep
           category={category}
@@ -150,11 +141,11 @@ function Editor({ garment }: { garment: Garment }) {
             {error && <Problem text={error} />}
             <div className="toolbar">
               <Button label="Save" loading={saving} disabled={!changed} onPress={() => void save()} />
-              <Button variant="secondary" label="Cancel" disabled={saving} onPress={() => navigate('/wardrobe')} />
+              {saving ? <Button variant="quiet" label="Cancel" disabled /> : <CancelButton isChanged={changed} onCancel={leave} />}
             </div>
           </div>
         </Card>
       )}
-    </div>
+    </Page>
   );
 }

@@ -1,7 +1,7 @@
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 
-import { Button, Text } from '@/components';
+import { Button, ErrorText, Text } from '@/components';
 
 import { formatBytes } from '../photo/format';
 import { exportBackup } from '../storage';
@@ -55,17 +55,16 @@ export function ExportBackup({ disabled, onBusy }: BackupActionProps) {
         </Text>
       ) : null}
       {state.step === 'ready' && state.missingPhotos > 0 ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           {state.missingPhotos === 1
-            ? 'One photo is missing on this iPhone and is not in the backup.'
-            : `${state.missingPhotos} photos are missing on this iPhone and are not in the backup.`}{' '}
-          Keep your older backups.
-        </Text>
+            ? 'One photo is missing on this iPhone and is not in the backup. Keep your older backups.'
+            : `${state.missingPhotos} photos are missing on this iPhone and are not in the backup. Keep your older backups.`}
+        </ErrorText>
       ) : null}
       {state.step === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           The backup was not exported. Check that your iPhone has free space and try again.
-        </Text>
+        </ErrorText>
       ) : null}
     </>
   );

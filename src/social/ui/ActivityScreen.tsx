@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Avatar, Button, EmptyState, Screen, Text } from '@/components';
+import { Avatar, Card, EmptyState, ErrorText, Loading, Row, Rows, Screen } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
 import type { ActivityItem } from '../activity/api';
@@ -13,8 +13,14 @@ import { avatarOf, nameOf } from '../friends/names';
 import { acceptRequest, declineRequest } from '../friends/store';
 import { useSignedUrls } from '../posts/signed';
 import { PROBLEM_WORDS } from '../problems';
+import { RequestButtons } from './RequestButtons';
 
 const THUMB = 44;
+/** About two lines. The fit shows the whole comment. */
+const MAX_SENTENCE = 70;
+
+const shortened = (sentence: string) =>
+  sentence.length > MAX_SENTENCE ? `${sentence.slice(0, MAX_SENTENCE - 1).trimEnd()}\u2026` : sentence;
 
 /** Everything that happened to you, newest first, with friend requests on top. */
 export function ActivityScreen() {
@@ -77,7 +83,7 @@ export function ActivityScreen() {
         {problem ? (
           <EmptyState title="Activity could not be loaded" body={problem} action={{ label: 'Try again', onPress: () => void load() }} />
         ) : (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+          <Loading />
         )}
       </Screen>
     );
@@ -103,59 +109,54 @@ export function ActivityScreen() {
       refreshControl={<RefreshControl refreshing={false} onRefresh={() => void load()} tintColor={colors.textMuted} />}
       contentContainerStyle={styles.content}
     >
-      {problem ? (
-        <Text variant="caption" color="danger" accessibilityRole="alert">
-          {problem}
-        </Text>
-      ) : null}
+      <ErrorText>{problem}</ErrorText>
       {requests.length > 0 ? (
-        <View style={styles.section}>
-          <Text variant="heading">Friend requests</Text>
-          {requests.map((item) => (
-            <View key={`request-${item.actor.userId}`} style={styles.row}>
-              <Avatar {...avatarOf(item.actor)} size={40} />
-              <View style={styles.grow} accessible accessibilityLabel={`${sentenceOf(item)}, ${ago(item.at, now)}`}>
-                <Text numberOfLines={2}>{sentenceOf(item)}</Text>
-                <Text variant="caption" color="textMuted">{ago(item.at, now)}</Text>
+        <Card title="Friend requests">
+          <Rows>
+            {requests.map((item) => (
+              <View key={`request-${item.actor.userId}`}>
+                <Row
+                  title={sentenceOf(item)}
+                  lines={[ago(item.at, now)]}
+                  picture={<Avatar {...avatarOf(item.actor)} size={44} />}
+                />
+                <RequestButtons
+                  name={nameOf(item.actor)}
+                  busy={busy === item.actor.userId}
+                  onAccept={() => void answer(item, true)}
+                  onDecline={() => void answer(item, false)}
+                />
               </View>
-              <Button label="Accept" variant="soft" accessibilityLabel={`Accept ${nameOf(item.actor)}`} onPress={() => void answer(item, true)} loading={busy === item.actor.userId} />
-              <Button label="Decline" accessibilityLabel={`Decline ${nameOf(item.actor)}`} variant="quiet" onPress={() => void answer(item, false)} disabled={busy === item.actor.userId} />
-            </View>
-          ))}
-        </View>
+            ))}
+          </Rows>
+        </Card>
       ) : null}
       {rest.length > 0 ? (
-        <View style={styles.section}>
-          {requests.length > 0 ? <Text variant="heading">Earlier</Text> : null}
-          {rest.map((item) => {
-            const thumbnail = item.post?.thumbnail ? urls.get(item.post.thumbnail) : undefined;
-            const key = item.commentId ?? `${item.kind}-${item.post?.id ?? item.actor.userId}`;
-            return (
-              <Pressable
-                key={key}
-                accessibilityRole={item.post ? 'button' : undefined}
-                accessibilityLabel={`${sentenceOf(item)}, ${ago(item.at, now)}`}
-                accessibilityHint={item.post ? 'Opens the fit' : undefined}
-                disabled={!item.post}
-                onPress={() => open(item)}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-              >
-                <Avatar {...avatarOf(item.actor)} size={40} />
-                <View style={styles.grow}>
-                  <Text numberOfLines={2}>{sentenceOf(item)}</Text>
-                  <Text variant="caption" color="textMuted">{ago(item.at, now)}</Text>
-                </View>
-                {item.post ? (
-                  <View style={[styles.thumb, { backgroundColor: colors.surface }]}>
-                    {thumbnail ? (
-                      <Image source={{ uri: thumbnail, cacheKey: item.post.thumbnail ?? undefined }} contentFit="contain" style={styles.fillImage} />
-                    ) : null}
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
+        <Card title={requests.length > 0 ? 'Earlier' : undefined}>
+          <Rows>
+            {rest.map((item) => {
+              const thumbnail = item.post?.thumbnail ? urls.get(item.post.thumbnail) : undefined;
+              return (
+                <Row
+                  key={item.commentId ?? `${item.kind}-${item.post?.id ?? item.actor.userId}`}
+                  title={shortened(sentenceOf(item))}
+                  lines={[ago(item.at, now)]}
+                  picture={<Avatar {...avatarOf(item.actor)} size={44} />}
+                  label={`${sentenceOf(item)}, ${ago(item.at, now)}`}
+                  onPress={item.post ? () => open(item) : undefined}
+                >
+                  {item.post ? (
+                    <View style={[styles.thumb, { backgroundColor: colors.background }]}>
+                      {thumbnail ? (
+                        <Image source={{ uri: thumbnail, cacheKey: item.post.thumbnail ?? undefined }} contentFit="contain" style={styles.fill} />
+                      ) : null}
+                    </View>
+                  ) : null}
+                </Row>
+              );
+            })}
+          </Rows>
+        </Card>
       ) : null}
     </ScrollView>
   );
@@ -163,11 +164,6 @@ export function ActivityScreen() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.xl },
-  section: { gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: THUMB + spacing.sm },
-  grow: { flex: 1 },
-  pressed: { opacity: 0.6 },
+  content: { padding: spacing.md, gap: spacing.md },
   thumb: { width: THUMB, height: THUMB, borderRadius: radius.sm, borderCurve: 'continuous', overflow: 'hidden' },
-  fillImage: { flex: 1 },
 });

@@ -1,12 +1,13 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useConfirmDiscard } from 'oev-design-system/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { 
-  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View,
+  Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, confirmDiscard, EmptyState, StepHeader, Text, ThemedInput } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, StepHeader, Text, ThemedInput } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -25,7 +26,6 @@ export function RateScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const date = isDate(params.date) ? params.date : '';
   const { day, loading, error, retry } = useWornDay(date);
-  const { colors } = useTheme();
   const leave = useLeave();
 
   // Another outfit on the same day is another rating.
@@ -33,7 +33,7 @@ export function RateScreen() {
   return (
     <Frame left={<Button label="Close" variant="quiet" onPress={leave} />}>
       {loading ? (
-        <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+        <Loading />
       ) : error ? (
         <EmptyState
           title="This day could not be loaded"
@@ -57,7 +57,6 @@ function RatingForm({ day }: { day: WornDay }) {
   const [draft, setDraft] = useState(saved);
   const [status, setStatus] = useState<'editing' | 'saving' | 'removing' | 'done'>('editing');
   const [problem, setProblem] = useState<string | null>(null);
-  const [discarding, setDiscarding] = useState(false);
   // State updates too late to stop a second tap in the same frame.
   const busy = useRef(false);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -67,18 +66,11 @@ function RatingForm({ day }: { day: WornDay }) {
   const changed = isChanged(draft, saved);
   const waiting = status !== 'editing';
 
-  const allowLeaving = usePreventRemove(changed && status !== 'done' && !discarding, ({ repeat }) => {
-    if (waiting) return;
-    confirmDiscard('Discard your rating?', 'What you filled in has not been saved.', () => {
-      setDiscarding(true);
-      repeat();
-    }, 'Keep editing');
-  });
+  const leaveSaved = useConfirmDiscard(changed);
 
   useEffect(() => {
     if (status !== 'done') return;
-    allowLeaving();
-    leave();
+    leaveSaved(leave);
     // Runs once, after saving.
   }, [status]);
 
@@ -178,11 +170,7 @@ function RatingForm({ day }: { day: WornDay }) {
       </ScrollView>
       {/* Above the keyboard there is no home bar to stay away from. */}
       <SafeAreaView edges={writing ? [] : ['bottom']} style={[styles.footer, { borderColor: colors.line }]}>
-        {problem ? (
-          <Text color="danger" accessibilityRole="alert">
-            {problem}
-          </Text>
-        ) : null}
+        <ErrorText>{problem}</ErrorText>
         <View style={styles.actions}>
           {/* Return starts a new line in a note, so the keyboard needs another way out. */}
           {writing ? (

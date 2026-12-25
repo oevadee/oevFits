@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
+  Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, useWindowDimensions, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Avatar, Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { Avatar, Button, EmptyState, ErrorText, Loading, Screen, Text, TextField } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
 import { avatarOf, nameOf } from '../friends/names';
@@ -65,7 +65,7 @@ export function PostScreen() {
         {problem ? (
           <EmptyState title="This fit could not be loaded" body={problem} action={{ label: 'Try again', onPress: load }} />
         ) : (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+          <Loading />
         )}
       </Screen>
     );
@@ -145,7 +145,7 @@ export function PostScreen() {
         <View style={styles.comments}>
           <Text variant="heading">Comments</Text>
           {shown === null ? (
-            problem ? null : <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading the comments" />
+            problem ? null : <Loading label="Loading the comments…" />
           ) : shown.length === 0 ? (
             <Text color="textMuted">No comments yet.</Text>
           ) : (
@@ -165,11 +165,7 @@ export function PostScreen() {
               </Pressable>
             ))
           )}
-          {problem ? (
-            <Text variant="caption" color="danger" accessibilityRole="alert">
-              {problem}
-            </Text>
-          ) : null}
+          <ErrorText>{problem}</ErrorText>
         </View>
       </ScrollView>
       <SafeAreaView edges={typing ? [] : ['bottom']} style={[styles.composer, { borderTopColor: colors.line }]}>

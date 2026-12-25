@@ -1,4 +1,4 @@
-import { Button, Card, Chip, EmptyState, IconButton, Loading } from 'oev-design-system/web';
+import { Button, Card, Chip, EmptyState, IconButton, Loading, Page, Row, Rows } from 'oev-design-system/web';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { SuggestProblem } from '@/outfits/types';
@@ -9,7 +9,7 @@ import { dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { fetchFeed, nameOf, type Post } from '../cloud/social';
 import { chooseOutfit, rejectOutfit, undoChoice } from '../cloud/wear';
 import { useCloset } from '../closet';
-import { Link, navigate } from '../router';
+import { Link } from '../router';
 import { Avatar } from '../ui/Avatar';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
@@ -122,7 +122,7 @@ export function Today() {
     return () => window.removeEventListener('keydown', onKey);
   }, [step, reject, wear]);
 
-  if (!closet) return <ClosetLoading />;
+  if (!closet) return <ClosetLoading title="Today’s fit" />;
   const before = dayOf(closet, yesterday);
   const pieces = current ? sortItems(current.items).map((item) => closet.garments.get(item.garmentId)) : undefined;
   const isChosen = current?.outcome === 'chosen';
@@ -145,18 +145,12 @@ export function Today() {
       <EmptyState title="Almost an outfit" body={`You need ${needs} tagged ${OCCASION_LABELS[planning.occasion]}. Tag pieces in your wardrobe, or see all your clothes.`}
         action={{ label: 'Show all clothes', onPress: () => planning.setOccasion(null) }} />
     ) : (
-      <EmptyState title="Almost an outfit" body={`Add ${needs} that you can wear today.`} action={{ label: 'Add a piece', onPress: () => navigate('/wardrobe/add') }} />
+      <EmptyState title="Almost an outfit" body={`Add ${needs} that you can wear today.`} action={{ label: 'Add a piece', href: '/wardrobe/add' }} />
     );
   };
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow">{longDate(today)}</span>
-          <h1>{chosen ? 'Wearing today' : "Today's fit"}</h1>
-        </div>
-      </header>
+    <Page title={chosen ? 'Wearing today' : 'Today’s fit'} subtitle={longDate(today)}>
 
       <div className="row">
         <section className="main-col" aria-label="Today's outfit">
@@ -263,14 +257,11 @@ export function Today() {
             {before ? (
               <>
                 <div className="outfit-strip">{before.garments.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} />)}</div>
-                {rating ? (
-                  <RateForm day={before} onDone={(changed) => { setRating(false); if (changed) reload(); }} />
-                ) : (
-                  <div className="actions-row">
-                    <span className="small muted">{before.rating ? `Rated ${stars(scoreOf(before.rating))}` : 'Not rated yet.'}</span>
-                    <Button variant="quiet" small label={before.rating ? 'Change' : 'Rate it'} aria-label={before.rating ? 'Change yesterday’s rating' : 'Rate yesterday'} onPress={() => setRating(true)} />
-                  </div>
-                )}
+                <div className="actions-row">
+                  <span className="small muted">{before.rating ? `Rated ${stars(scoreOf(before.rating))}` : 'Not rated yet.'}</span>
+                  <Button variant="quiet" small label={before.rating ? 'Change' : 'Rate it'} aria-label={before.rating ? 'Change yesterday’s rating' : 'Rate yesterday'} onPress={() => setRating(true)} />
+                </div>
+                {rating && <RateForm day={before} onDone={(changed) => { setRating(false); if (changed) reload(); }} />}
               </>
             ) : <p className="small muted">No outfit logged.</p>}
           </Card>
@@ -289,16 +280,14 @@ export function Today() {
           <Card title="Shared by friends" action={<Link href="/friends" className="link small">See all</Link>}>
             {feed.error ? <Problem text="Your friends’ fits could not be loaded." onRetry={feed.reload} /> : !shared && <Loading />}
             {shared?.length === 0 && <p className="small muted">No fit checks from friends yet.</p>}
-            {shared?.map((post) => (
-              <Link key={post.id} href={`/friends/${post.id}`} className="person">
-                <Avatar person={post} size={32} />
-                <span className="grow">{nameOf(post)}</span>
-                <span className="small muted">{post.date === today ? 'Today' : longDate(post.date)}</span>
-              </Link>
-            ))}
+            <Rows label="Shared by friends">
+              {shared?.map((post) => (
+                <Row key={post.id} href={`/friends/${post.id}`} title={nameOf(post)} lines={[post.date === today ? 'Today' : longDate(post.date)]} picture={<Avatar person={post} size={44} />} />
+              ))}
+            </Rows>
           </Card>
         </aside>
       </div>
-    </div>
+    </Page>
   );
 }

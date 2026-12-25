@@ -48,7 +48,7 @@ export function SignIn() {
     <div className="center">
       <SharedSignIn
         app="oevFits"
-        logo={<span className="brand-mark big"><Icon name="hanger" size={32} /></span>}
+        logo={<span className="brand-mark"><Icon name="hanger" size={32} /></span>}
         about="Your wardrobe, your outfits and your friends, the same as on your iPhone."
         problem={openedDeadLink ? 'That link was used already or is too old. Sign in, or ask for a new one.' : null}
         onSignIn={signIn}

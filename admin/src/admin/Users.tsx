@@ -1,4 +1,4 @@
-import { Card, EmptyState, Loading, TextField } from 'oev-design-system/web';
+import { Card, EmptyState, Loading, SearchField } from 'oev-design-system/web';
 import { useMemo, useState } from 'react';
 
 import { fetchUsers, type User } from './api';
@@ -31,7 +31,7 @@ export function Users() {
   return (
     <div className="stack">
       <div className="toolbar">
-        <TextField className="search" type="search" aria-label="Search users" placeholder="Search by name, username or email" value={query} onChangeText={setQuery} />
+        <SearchField className="search" label="Search users" placeholder="Search by name, username or email" value={query} onChangeText={setQuery} />
         <select className="oev-input sort" aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="joined">Newest first</option>
           <option value="active">Recently active</option>

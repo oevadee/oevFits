@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Switch, Text, TextField } from '@/components';
-import { minTouch, spacing, useTheme } from '@/theme';
+import { Button, Card, ErrorText, Loading, Row, Rows, Screen, SearchField, Switch, Text } from '@/components';
+import { spacing } from '@/theme';
 
 import { Attribution } from './Attribution';
 import { locate } from './locate';
@@ -108,16 +108,16 @@ function LocationButton({ onFound }: { onFound: (place: Place) => void }) {
       </Text>
       {state === 'denied' ? (
         <>
-          <Text color="danger" accessibilityRole="alert">
+          <ErrorText>
             oevFits may not use your location. Allow it in Settings, or search for your city.
-          </Text>
+          </ErrorText>
           <Button label="Open iPhone Settings" variant="quiet" onPress={() => void Linking.openSettings()} />
         </>
       ) : null}
       {state === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           Your location was not found. Try again, or search for your city.
-        </Text>
+        </ErrorText>
       ) : null}
     </>
   );
@@ -126,7 +126,6 @@ function LocationButton({ onFound }: { onFound: (place: Place) => void }) {
 type Search = { name: string; places: FoundPlace[] | 'failed' };
 
 function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
-  const { colors } = useTheme();
   const [text, setText] = useState('');
   const [search, setSearch] = useState<Search | null>(null);
   const name = text.trim();
@@ -156,42 +155,30 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
   const result = ready && search?.name === name ? search.places : null;
   return (
     <View style={styles.search}>
-      <TextField
-        accessibilityLabel="Search for a city"
-        placeholder="Search for a city"
-        value={text}
-        onChangeText={setText}
-        autoCapitalize="words"
-        clearButtonMode="while-editing"
-        returnKeyType="search"
-      />
+      <SearchField label="Search for a city" value={text} onChangeText={setText} autoCapitalize="words" />
       {ready && result === null ? (
-        <ActivityIndicator color={colors.textMuted} accessibilityLabel="Searching" />
+        <Loading label="Searching…" />
       ) : null}
       {result === 'failed' ? (
-        <Text color="danger" accessibilityRole="alert">
+        <ErrorText>
           The search needs the internet. Check your connection and try again.
-        </Text>
+        </ErrorText>
       ) : null}
       {Array.isArray(result) && result.length === 0 ? <Text color="textMuted">No city found.</Text> : null}
-      {Array.isArray(result)
-        ? result.map(({ detail, ...place }, index) => (
-            <Pressable
-              key={`${index} ${place.latitude} ${place.longitude}`}
-              accessibilityRole="button"
-              accessibilityLabel={detail ? `${place.name}, ${detail}` : place.name}
-              onPress={() => onPick(place)}
-              style={({ pressed }) => [styles.result, { borderColor: colors.line }, pressed && styles.pressed]}
-            >
-              <Text>{place.name}</Text>
-              {detail ? (
-                <Text variant="caption" color="textMuted">
-                  {detail}
-                </Text>
-              ) : null}
-            </Pressable>
-          ))
-        : null}
+      {Array.isArray(result) && result.length > 0 ? (
+        <Card>
+          <Rows>
+            {result.map(({ detail, ...place }, index) => (
+              <Row
+                key={`${index} ${place.latitude} ${place.longitude}`}
+                title={place.name}
+                lines={[detail]}
+                onPress={() => onPick(place)}
+              />
+            ))}
+          </Rows>
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -200,6 +187,4 @@ const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   section: { gap: spacing.md },
   search: { gap: spacing.sm },
-  result: { minHeight: minTouch, justifyContent: 'center', paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
-  pressed: { opacity: 0.6 },
 });

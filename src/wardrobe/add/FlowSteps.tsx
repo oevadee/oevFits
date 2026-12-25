@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GuidedCamera } from '@/camera';
-import { Button, Glass, Screen, Text } from '@/components';
-import { palettes, radius, spacing, useTheme } from '@/theme';
+import { Button, Glass, Loading, Screen, Text } from '@/components';
+import { palettes, radius, spacing } from '@/theme';
 
 import { ObjectPicker } from '../photo/ObjectPicker';
 import type { Flow } from './controller';
@@ -118,14 +118,10 @@ export function useStepAnnouncements(state: FlowState) {
 }
 
 function Working({ label, uri, onCancel }: { label: string; uri: string; onCancel: () => void }) {
-  const { colors } = useTheme();
   return (
     <Screen scroll style={styles.screen}>
       <Photo uri={uri} dimmed />
-      <View style={styles.status}>
-        <ActivityIndicator color={colors.accentText} />
-        <Text>{label}</Text>
-      </View>
+      <Loading label={label} />
       <Button label="Cancel" variant="quiet" onPress={onCancel} />
     </Screen>
   );
@@ -196,7 +192,6 @@ const styles = StyleSheet.create({
   screen: { gap: spacing.md },
   photo: { width: '100%', aspectRatio: 1 },
   dimmed: { opacity: 0.5 },
-  status: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm },
   toastArea: { position: 'absolute', top: 0, left: 0, right: 0, alignItems: 'center' },
   toastText: { color: palettes.dark.text },
   // Below the camera's own top row.

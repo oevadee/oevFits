@@ -1,9 +1,8 @@
-import { Card, EmptyState, Loading } from 'oev-design-system/web';
+import { Card, EmptyState, Loading, Page } from 'oev-design-system/web';
 import { useCallback, useState } from 'react';
 
 import { fetchPost, nameOf } from '../cloud/social';
 import { navigate } from '../router';
-import { BackLink } from '../ui/BackLink';
 import { Confirm } from '../ui/Confirm';
 import { Failed, Problem } from '../ui/Problem';
 import { useLoad } from '../useLoad';
@@ -15,7 +14,7 @@ export function PostGone() {
   return (
     <Card>
       <EmptyState title="This fit is gone" body="Its owner took it back, or you are no longer friends."
-        action={{ label: 'See other fits', onPress: () => navigate('/friends') }} />
+        action={{ label: 'See other fits', href: '/friends' }} />
     </Card>
   );
 }
@@ -39,21 +38,18 @@ export function PostPage({ id }: { id: string }) {
   };
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <BackLink href="/friends" label="Friends" />
-          <h1>{!post ? 'Fit check' : post.mine ? 'Your fit check' : `${nameOf(post)}’s fit check`}</h1>
-        </div>
-        {post?.mine && (
-          <Confirm label="Unshare" title="Take this fit back?" message="Friends stop seeing it, with its hearts and comments." yes="Unshare"
-            disabled={busy} onConfirm={() => void unshare(post.date)} />
-        )}
-      </header>
+    <Page
+      title={!post ? 'Fit check' : post.mine ? 'Your fit check' : `${nameOf(post)}’s fit check`}
+      back={{ href: '/friends', label: 'Friends' }}
+      actions={post?.mine && (
+        <Confirm label="Unshare" title="Take this fit back?" message="Friends stop seeing it, with its hearts and comments." yes="Unshare"
+          disabled={busy} onConfirm={() => void unshare(post.date)} />
+      )}
+    >
       {failed && <Problem text="It could not be taken back. Check your connection and try again." />}
       {post === undefined && (error ? <Failed title="This fit could not be loaded" onRetry={reload} /> : <Loading />)}
       {post === null && <PostGone />}
-      {post && <div className="post-page"><PostCard post={post} full /></div>}
-    </div>
+      {post && <PostCard post={post} full />}
+    </Page>
   );
 }

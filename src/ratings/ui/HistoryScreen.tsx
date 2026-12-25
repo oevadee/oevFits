@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
+import { Button, EmptyState, ErrorText, Loading, Screen, Text } from '@/components';
 import { useMonthDays, useWornDays } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
@@ -34,7 +34,7 @@ export function HistoryScreen() {
             action={{ label: 'Try again', onPress: clothes === 'failed' ? reloadClothes : retry }}
           />
         ) : loading || clothes === 'loading' ? (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your history" style={styles.fill} />
+          <Loading label="Loading your history…" />
         ) : (
           <EmptyState
             title="Nothing worn yet"
@@ -87,9 +87,9 @@ function Overview({ days, today, onOpen }: { days: readonly WornDay[]; today: st
       </View>
       {shown.error ? (
         <>
-          <Text color="danger" accessibilityRole="alert">
+          <ErrorText>
             This month could not be loaded.
-          </Text>
+          </ErrorText>
           <Button label="Try again" variant="secondary" onPress={shown.retry} />
         </>
       ) : null}

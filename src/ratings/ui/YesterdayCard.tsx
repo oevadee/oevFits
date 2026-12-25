@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, Card, Text } from '@/components';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
 type Props = { onRate: () => void; onSkip: () => void };
@@ -10,7 +10,7 @@ type Props = { onRate: () => void; onSkip: () => void };
 export function YesterdayCard({ onRate, onSkip }: Props) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <Card style={styles.card}>
       <View style={[styles.badge, { backgroundColor: colors.accentSoft }]}>
         <Image source="sf:sparkles" tintColor={colors.accentText} style={styles.icon} />
       </View>
@@ -35,7 +35,7 @@ export function YesterdayCard({ onRate, onSkip }: Props) {
       >
         <Image source="sf:xmark" tintColor={colors.textMuted} style={styles.skipIcon} />
       </Pressable>
-    </View>
+    </Card>
   );
 }
 
@@ -44,9 +44,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
     paddingLeft: spacing.sm + 2,
+    paddingRight: 0,
     paddingVertical: spacing.sm,
   },
   badge: { width: 34, height: 34, borderRadius: radius.md - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },

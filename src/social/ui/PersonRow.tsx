@@ -1,35 +1,21 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-import { Avatar, Text } from '@/components';
-import { spacing } from '@/theme';
+import { Avatar, Row } from '@/components';
 
 import type { Person } from '../friends/api';
 import { avatarOf, nameOf } from '../friends/names';
 
-/** A person with their name and username, and buttons at the end. */
+/** The shared `Row` for a person: their name and username, and a button at the end. */
 export function PersonRow({ person, note, children }: { person: Person; note?: string; children?: ReactNode }) {
   const name = nameOf(person);
   const handle = `@${person.username}`;
   return (
-    <View style={styles.row}>
-      <Avatar {...avatarOf(person)} size={40} />
-      <View style={styles.names} accessible accessibilityLabel={[name, name === handle ? '' : handle, note ?? ''].filter(Boolean).join(', ')}>
-        <Text numberOfLines={1} style={styles.name}>
-          {name}
-        </Text>
-        <Text variant="caption" color="textMuted" numberOfLines={1}>
-          {[name === handle ? '' : handle, note ?? ''].filter(Boolean).join(' · ')}
-        </Text>
-      </View>
-      {children ? <View style={styles.actions}>{children}</View> : null}
-    </View>
+    <Row
+      title={name}
+      lines={[[name !== handle && handle, note].filter(Boolean).join(' \u00B7 ')]}
+      picture={<Avatar {...avatarOf(person)} size={44} />}
+    >
+      {children}
+    </Row>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
-  names: { flex: 1 },
-  name: { fontWeight: '600' },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-});
