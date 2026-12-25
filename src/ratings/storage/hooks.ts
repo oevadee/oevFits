@@ -83,6 +83,7 @@ export function useWornDays(): {
   const loadMore = useCallback(() => {
     // Until the page that was asked for is there, asking again changes nothing.
     if (!hasMore || days.length < pager.state.wanted) return;
+    // eslint-disable-next-line react-hooks/immutability -- `state` is there to be changed: `load` reads it.
     pager.state.wanted += PAGE;
     retry();
   }, [pager, hasMore, days.length, retry]);

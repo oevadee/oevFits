@@ -30,6 +30,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
       - run: pnpm typecheck
+      - run: pnpm lint
       - run: pnpm test
   web:
     runs-on: ubuntu-latest

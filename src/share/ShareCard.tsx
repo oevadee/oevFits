@@ -43,7 +43,9 @@ export function ShareCard({ garments, date, weather, onReady, ref }: Props) {
   // Each picture counts once, loaded or not, so one broken photo never holds the share back.
   const waiting = useRef(new Set<string>());
   const ready = useRef(onReady);
-  ready.current = onReady;
+  useEffect(() => {
+    ready.current = onReady;
+  }, [onReady]);
   useEffect(() => {
     waiting.current = new Set(placed.map(({ garment }) => garment.id));
     if (waiting.current.size === 0) ready.current();

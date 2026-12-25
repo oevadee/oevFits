@@ -1,10 +1,9 @@
 import type { Basis, PlanStore } from '@/outfits/today/plan';
 import { toBreakdown } from '@/outfits/storage/rows';
 import { OUTFIT_SLOTS, type DayOutfit, type OutfitHistory, type OutfitItem, type OutfitPlan } from '@/outfits/types';
-import { learn } from '@/ratings/learn/learn';
+import { learn, ratingValue } from '@/ratings/learn/learn';
 import type { RatedDay } from '@/ratings/storage/store';
 import type { Score, WarmthFelt } from '@/ratings/types';
-import { ratingValue } from '@/ratings/learn/learn';
 import { examplesOf, type History } from '@/taste/examples';
 import { train } from '@/taste/model';
 import { toDetails } from '@/wardrobe/storage/rows';

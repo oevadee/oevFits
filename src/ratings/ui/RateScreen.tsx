@@ -71,7 +71,7 @@ function RatingForm({ day }: { day: WornDay }) {
   useEffect(() => {
     if (status !== 'done') return;
     leaveSaved(leave);
-    // Runs once, after saving.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Runs once, after saving.
   }, [status]);
 
   /** Keeps the whole note in view, when the keyboard takes its space and when the note grows. */

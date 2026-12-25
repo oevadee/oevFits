@@ -108,5 +108,6 @@ function useNow() {
     const timer = setInterval(() => tick((n) => n + 1), 60_000);
     return () => clearInterval(timer);
   }, []);
+  // eslint-disable-next-line react-hooks/purity -- It renders again every minute to read it.
   return Date.now();
 }

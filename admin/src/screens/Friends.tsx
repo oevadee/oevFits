@@ -4,7 +4,7 @@ import { Button, Card, EmptyState, Loading, Page, Row, Rows, SearchField } from 
 import { useCallback, useEffect, useState } from 'react';
 
 import {
-  type Activity, answerRequest, FEED_PAGE, fetchActivity, fetchFeed, fetchFriends, type Friend, markActivitySeen, nameOf, type Person, removeFriend, requestFriend,
+  answerRequest, FEED_PAGE, fetchActivity, fetchFeed, fetchFriends, type Friend, markActivitySeen, nameOf, type Person, removeFriend, requestFriend,
   searchAccounts, type SearchHit, sentenceOf,
 } from '../cloud/social';
 import { PostCard } from '../social/PostCard';

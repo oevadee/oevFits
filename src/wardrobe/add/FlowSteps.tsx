@@ -112,9 +112,10 @@ export function useStepAnnouncements(state: FlowState) {
     state.step === 'camera'
       ? state.notice && NOTICES[state.notice]
       : state.step === 'category' ? null : STEP_TITLES[state.step];
+  const run = state.step === 'camera' && state.run;
   useEffect(() => {
     if (text) AccessibilityInfo.announceForAccessibility(text);
-  }, [text, state.step === 'camera' && state.run]);
+  }, [text, run]);
 }
 
 function Working({ label, uri, onCancel }: { label: string; uri: string; onCancel: () => void }) {

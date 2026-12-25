@@ -40,7 +40,7 @@ export function ReplacePhoto({ garmentId, category, photoUri, formChanged, onCan
   useEffect(() => {
     if (photoUri) flow.photoTaken(photoUri);
     setStarted(true);
-    // Runs once, on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Runs once, on opening.
   }, []);
 
   usePreventRemove((photoUnsaved || formChanged) && !leaving, ({ repeat }) => {
@@ -54,7 +54,7 @@ export function ReplacePhoto({ garmentId, category, photoUri, formChanged, onCan
   const newColors = state.step === 'done' ? state.cutout.colors : null;
   useEffect(() => {
     if (newColors) onReplaced(newColors);
-    // Runs once, when the photo has been stored.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Runs once, when the photo has been stored.
   }, [newColors]);
 
   const cancel = () => {
