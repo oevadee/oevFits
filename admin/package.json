@@ -12,7 +12,7 @@
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.5.0",
     "@supabase/supabase-js": "^2.120.1",
-    "oev-design-system": "github:oevadee/oevDesignSystem#730e5d891983ef7e2a52e4515ce008a2aec65dfb",
+    "oev-design-system": "github:oevadee/oevDesignSystem#v0.7.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
