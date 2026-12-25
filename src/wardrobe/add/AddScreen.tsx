@@ -3,7 +3,7 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, confirmDiscard, StepHeader } from '@/components';
+import { Button, confirmDiscard, FooterScreen, StepHeader } from '@/components';
 import { useEnabledCategories } from '@/profile/useCategories';
 
 import { draftDetails } from '../form/details';
@@ -13,7 +13,6 @@ import { CATEGORIES, type Category } from '../types';
 import { CategoryGrid } from './CategoryGrid';
 import type { Flow } from './controller';
 import { FlowSteps, STEP_TITLES, useStepAnnouncements } from './FlowSteps';
-import { FooterScreen } from './FooterScreen';
 import { GarmentStage } from './GarmentStage';
 import { LookPicker } from './LookPicker';
 import { hasUnsavedWork, type FlowState } from './machine';
@@ -95,6 +94,9 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
   const { cutout, category, edits, analysis } = state;
   const saving = state.step === 'saving';
   const busy = saving || state.pending !== null;
+  // The one that is saving shows its spinner instead of fading.
+  const closing = state.step === 'saving' && !state.another;
+  const adding = state.step === 'saving' && state.another;
   return (
     <FooterScreen
       error={state.step === 'review' ? state.saveError : null}
@@ -102,15 +104,15 @@ function Review({ state, flow }: { state: Extract<FlowState, { step: 'review' | 
         {
           label: 'Save and close',
           onPress: () => flow.save(false),
-          disabled: busy,
-          loading: state.step === 'saving' && !state.another,
+          disabled: busy && !closing,
+          loading: closing,
         },
         {
           label: 'Save and add another',
           primary: true,
           onPress: () => flow.save(true),
-          disabled: busy,
-          loading: state.step === 'saving' && state.another,
+          disabled: busy && !adding,
+          loading: adding,
         },
       ]}
     >

@@ -2,10 +2,9 @@ import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Button, confirmDiscard, EmptyState, Screen, StepHeader } from '@/components';
+import { Button, confirmDiscard, EmptyState, FooterScreen, Screen, StepHeader } from '@/components';
 import { useTheme } from '@/theme';
 
-import { FooterScreen } from '../add/FooterScreen';
 import { GarmentStage } from '../add/GarmentStage';
 import { ReplacePhoto } from '../add/ReplacePhoto';
 import { resolveUri, updateGarment, useGarment } from '../storage';
@@ -145,7 +144,7 @@ function Form({ garment, edits, changes, setEdits, onReplace, onImproveLight }: 
             onPress: () => void save(),
             disabled: !changed && !saving,
             loading: saving,
-            hint: changed ? undefined : 'Nothing has changed yet',
+            accessibilityHint: changed ? undefined : 'Nothing has changed yet',
           },
         ]}
       >

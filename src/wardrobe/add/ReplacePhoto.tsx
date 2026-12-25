@@ -2,13 +2,12 @@ import { usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Button, confirmDiscard, StepHeader, Text } from '@/components';
+import { Button, confirmDiscard, FooterScreen, StepHeader, Text } from '@/components';
 
 import { replacePhoto } from '../storage';
 import type { Category, GarmentColor } from '../types';
 import { FlowError } from './controller';
 import { FlowSteps, STEP_TITLES, useStepAnnouncements } from './FlowSteps';
-import { FooterScreen } from './FooterScreen';
 import { GarmentStage } from './GarmentStage';
 import { LookPicker } from './LookPicker';
 import { hasUnsavedWork } from './machine';
