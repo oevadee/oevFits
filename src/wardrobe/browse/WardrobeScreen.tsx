@@ -90,18 +90,19 @@ export function WardrobeScreen() {
   const noClothes = !busy && !failed && everything.total === 0;
   const unfiltered = filter.category === null && activeFilters(filter) === 0;
 
+  // Its actions are `soft`, as the Add button that floats over the list is the main one.
   const empty = useMemo(() => {
     if (busy) {
       return <Loading label="Loading your wardrobe…" />;
     }
-    if (failed) return <EmptyState title="Your wardrobe could not be loaded" action={{ label: 'Try again', onPress: tryAgain }} />;
+    if (failed) return <EmptyState title="Your wardrobe could not be loaded" action={{ label: 'Try again', onPress: tryAgain, variant: 'soft' }} />;
     if (noClothes) return <NoClothes />;
     if (typed.trim() && filtered.length > 0) {
       return (
         <EmptyState
           title="Nothing found"
           body={`No clothes match \u201C${typed.trim()}\u201D.`}
-          action={{ label: 'Clear search', onPress: () => setTyped('') }}
+          action={{ label: 'Clear search', onPress: () => setTyped(''), variant: 'soft' }}
         />
       );
     }
@@ -109,7 +110,7 @@ export function WardrobeScreen() {
       return (
         <EmptyState
           title="Everything is archived"
-          action={{ label: 'Show archived', onPress: () => setChosen({ ...NO_FILTER, statuses: ['archived'] }) }}
+          action={{ label: 'Show archived', onPress: () => setChosen({ ...NO_FILTER, statuses: ['archived'] }), variant: 'soft' }}
         />
       );
     }
@@ -117,7 +118,7 @@ export function WardrobeScreen() {
       <EmptyState
         title="No matches"
         body="No clothes fit this filter."
-        action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER) }}
+        action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER), variant: 'soft' }}
       />
     );
   }, [busy, failed, noClothes, unfiltered, typed, filtered.length, tryAgain]);
