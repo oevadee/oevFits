@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components';
+import { Card, Text } from '@/components';
 import { minTouch, radius, spacing, useTheme, type Colors } from '@/theme';
 
 import type { WornDay } from '../types';
@@ -36,7 +36,7 @@ export const MonthCalendar = memo(function MonthCalendar({ month, days, today, o
   const { colors } = useTheme();
   const byDate = new Map(days.map((day) => [day.date, day]));
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <Card style={styles.card}>
       <View style={styles.head}>
         <Text accessibilityRole="header" style={styles.title}>
           {monthTitle(month)}
@@ -105,7 +105,7 @@ export const MonthCalendar = memo(function MonthCalendar({ month, days, today, o
         ))}
         <Text variant="caption" color="textMuted">Higher score</Text>
       </View>
-    </View>
+    </Card>
   );
 });
 
@@ -126,7 +126,8 @@ function Arrow({ icon, label, disabled = false, onPress }: { icon: string; label
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderCurve: 'continuous', padding: spacing.sm + 4, gap: spacing.xs },
+  // Less than other cards, so that a day stays 44 points wide.
+  card: { padding: spacing.sm + 4, gap: spacing.xs },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.xs },
   title: { flex: 1, fontWeight: '700' },
   arrow: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },

@@ -1,10 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, Card, Text } from '@/components';
 import { daysBetween } from '@/outfits/engine';
 import { useWearsOf } from '@/ratings/storage';
 import { scoreOf, scoreText } from '@/ratings/ui/month';
-import { radius, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
 
 /** 'Today', 'Tue' within the last week, else '14 Dec'. */
@@ -36,7 +36,7 @@ export function GarmentStats({ garmentId }: { garmentId: string }) {
   const average = scores.length > 0 ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
   const last = days[0];
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+    <Card style={styles.card}>
       <Stat value={`${days.length}\u00D7`} label="worn" spoken={days.length === 1 ? 'Worn once' : `Worn ${days.length} times`} />
       <View style={[styles.divider, { backgroundColor: colors.line }]} />
       <Stat
@@ -51,7 +51,7 @@ export function GarmentStats({ garmentId }: { garmentId: string }) {
         spoken={average === null ? 'No score yet' : `Average score ${scoreText(Math.round(average * 10) / 10)} of 5`}
         accent
       />
-    </View>
+    </Card>
   );
 }
 
@@ -69,7 +69,7 @@ function Stat({ value, label, spoken, accent = false }: { value: string; label: 
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.md, borderRadius: radius.lg, borderCurve: 'continuous' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 0, paddingHorizontal: 0 },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: spacing.xs },
   value: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
   label: { fontWeight: '600' },
