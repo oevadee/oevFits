@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, EmptyState, Screen, SearchField, Segmented, Text } from '@/components';
+import { Button, Card, EmptyState, Rows, Screen, SearchField, Segmented, Text } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
@@ -16,6 +16,7 @@ import { PROBLEM_WORDS } from '../problems';
 import { FeedView } from './FeedView';
 import { OwnProfileForm } from './OwnProfileForm';
 import { PersonRow } from './PersonRow';
+import { RequestButtons } from './RequestButtons';
 import { useSearch } from './useSearch';
 
 export function FriendsScreen() {
@@ -148,9 +149,13 @@ function FriendsList({ username, friends, loading, problem, header }: {
           ) : search.hits.length === 0 ? (
             <Text variant="caption" color="textMuted">{search.searching ? 'Searching\u2026' : 'Nobody with that name yet.'}</Text>
           ) : (
-            search.hits.map((hit) => (
-              <PersonRow key={hit.userId} person={hit}>{actionFor(hit, hit.relation)}</PersonRow>
-            ))
+            <Card>
+              <Rows>
+                {search.hits.map((hit) => (
+                  <PersonRow key={hit.userId} person={hit}>{actionFor(hit, hit.relation)}</PersonRow>
+                ))}
+              </Rows>
+            </Card>
           )
         ) : (
           <Text variant="caption" color="textMuted">You are @{username}. Type three letters to see suggestions.</Text>
@@ -164,52 +169,54 @@ function FriendsList({ username, friends, loading, problem, header }: {
       ) : null}
 
       {received.length > 0 ? (
-        <Section title="Requests">
-          {received.map((person) => (
-            <PersonRow key={person.userId} person={person} note="wants to be friends">
-              <Button label="Accept" variant="soft" accessibilityLabel={`Accept ${nameOf(person)}`} onPress={() => void run(person.userId, acceptRequest)} loading={busy === person.userId} />
-              <Button label="Decline" accessibilityLabel={`Decline ${nameOf(person)}`} variant="quiet" onPress={() => void run(person.userId, declineRequest)} disabled={busy === person.userId} />
-            </PersonRow>
-          ))}
-        </Section>
+        <Card title="Requests">
+          <Rows>
+            {received.map((person) => (
+              <View key={person.userId}>
+                <PersonRow person={person} note="wants to be friends" />
+                <RequestButtons
+                  name={nameOf(person)}
+                  busy={busy === person.userId}
+                  onAccept={() => void run(person.userId, acceptRequest)}
+                  onDecline={() => void run(person.userId, declineRequest)}
+                />
+              </View>
+            ))}
+          </Rows>
+        </Card>
       ) : null}
 
-      <Section title="Friends">
+      <Card title="Friends">
         {accepted.length === 0 ? (
           <Text color="textMuted">No friends yet. Search for their username above, and they accept your request.</Text>
         ) : (
-          accepted.map((person) => (
-            <PersonRow key={person.userId} person={person}>
-              <Button label="Remove" accessibilityLabel={`Remove ${nameOf(person)}`} variant="quiet" onPress={() => confirmRemove(person)} disabled={busy === person.userId} />
-            </PersonRow>
-          ))
+          <Rows>
+            {accepted.map((person) => (
+              <PersonRow key={person.userId} person={person}>
+                <Button label="Remove" accessibilityLabel={`Remove ${nameOf(person)}`} variant="quiet" onPress={() => confirmRemove(person)} disabled={busy === person.userId} />
+              </PersonRow>
+            ))}
+          </Rows>
         )}
-      </Section>
+      </Card>
 
       {sent.length > 0 ? (
-        <Section title="Waiting for an answer">
-          {sent.map((person) => (
-            <PersonRow key={person.userId} person={person} note="requested">
-              <Button label="Cancel" accessibilityLabel={`Cancel the request to ${nameOf(person)}`} variant="quiet" onPress={() => void run(person.userId, removeFriend)} loading={busy === person.userId} />
-            </PersonRow>
-          ))}
-        </Section>
+        <Card title="Waiting for an answer">
+          <Rows>
+            {sent.map((person) => (
+              <PersonRow key={person.userId} person={person} note="requested">
+                <Button label="Cancel" accessibilityLabel={`Cancel the request to ${nameOf(person)}`} variant="quiet" onPress={() => void run(person.userId, removeFriend)} loading={busy === person.userId} />
+              </PersonRow>
+            ))}
+          </Rows>
+        </Card>
       ) : null}
     </ScrollView>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Text variant="heading">{title}</Text>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: { padding: spacing.md, gap: spacing.xl },
+  content: { padding: spacing.md, gap: spacing.md },
   section: { gap: spacing.sm },
 });

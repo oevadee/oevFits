@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, SearchField, Switch, Text } from '@/components';
-import { minTouch, spacing, useTheme } from '@/theme';
+import { Button, Card, Row, Rows, Screen, SearchField, Switch, Text } from '@/components';
+import { spacing, useTheme } from '@/theme';
 
 import { Attribution } from './Attribution';
 import { locate } from './locate';
@@ -166,24 +166,20 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
         </Text>
       ) : null}
       {Array.isArray(result) && result.length === 0 ? <Text color="textMuted">No city found.</Text> : null}
-      {Array.isArray(result)
-        ? result.map(({ detail, ...place }, index) => (
-            <Pressable
-              key={`${index} ${place.latitude} ${place.longitude}`}
-              accessibilityRole="button"
-              accessibilityLabel={detail ? `${place.name}, ${detail}` : place.name}
-              onPress={() => onPick(place)}
-              style={({ pressed }) => [styles.result, { borderColor: colors.line }, pressed && styles.pressed]}
-            >
-              <Text>{place.name}</Text>
-              {detail ? (
-                <Text variant="caption" color="textMuted">
-                  {detail}
-                </Text>
-              ) : null}
-            </Pressable>
-          ))
-        : null}
+      {Array.isArray(result) && result.length > 0 ? (
+        <Card>
+          <Rows>
+            {result.map(({ detail, ...place }, index) => (
+              <Row
+                key={`${index} ${place.latitude} ${place.longitude}`}
+                title={place.name}
+                lines={[detail]}
+                onPress={() => onPick(place)}
+              />
+            ))}
+          </Rows>
+        </Card>
+      ) : null}
     </View>
   );
 }
@@ -192,6 +188,4 @@ const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   section: { gap: spacing.md },
   search: { gap: spacing.sm },
-  result: { minHeight: minTouch, justifyContent: 'center', paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth },
-  pressed: { opacity: 0.6 },
 });
