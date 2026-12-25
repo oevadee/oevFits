@@ -37,7 +37,7 @@ function walk(modulesDir) {
   }
 }
 function visit(pkgDir) {
-  // Workspace packages, such as admin/, are links that pnpm makes: leave them be.
+  // Workspace packages, such as apps/web/, are links that pnpm makes: leave them be.
   if (lstatSync(pkgDir).isSymbolicLink()) return;
   if (!statSync(pkgDir).isDirectory()) return;
   const rel = relative(root, pkgDir);
