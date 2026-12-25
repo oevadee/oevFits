@@ -267,8 +267,8 @@ importers:
         specifier: ~58.0.7
         version: 58.0.7(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.4)(react@19.3.0)(supports-color@8.1.1))(supports-color@8.1.1)
       oev-design-system:
-        specifier: github:oevadee/oevDesignSystem#6cbddd1a94675bb2edeedc5913ddf7fb5568cb78
-        version: https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/6cbddd1a94675bb2edeedc5913ddf7fb5568cb78(8aee55c0cef660024bafc5a0a71a0b01)
+        specifier: github:oevadee/oevDesignSystem#730e5d891983ef7e2a52e4515ce008a2aec65dfb
+        version: https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/730e5d891983ef7e2a52e4515ce008a2aec65dfb(8aee55c0cef660024bafc5a0a71a0b01)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -343,8 +343,8 @@ importers:
         specifier: ^2.120.1
         version: 2.120.1
       oev-design-system:
-        specifier: github:oevadee/oevDesignSystem#6cbddd1a94675bb2edeedc5913ddf7fb5568cb78
-        version: https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/6cbddd1a94675bb2edeedc5913ddf7fb5568cb78(8aee55c0cef660024bafc5a0a71a0b01)
+        specifier: github:oevadee/oevDesignSystem#730e5d891983ef7e2a52e4515ce008a2aec65dfb
+        version: https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/730e5d891983ef7e2a52e4515ce008a2aec65dfb(8aee55c0cef660024bafc5a0a71a0b01)
       react:
         specifier: 19.3.0
         version: 19.3.0
@@ -3953,8 +3953,8 @@ packages:
     resolution: {integrity: sha512-fJTrdLyxHICn3qSI6ozl1fiMueJt7/JEju1tgTMLKi6ulPYZfKICa7xclUge+jDtMJosJ5wiGYBW7D52WjDCsg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  oev-design-system@https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/6cbddd1a94675bb2edeedc5913ddf7fb5568cb78:
-    resolution: {gitHosted: true, integrity: sha512-uky1xEBadi0vfwF9Vn8ZADuPbtt7WaeVnx6DzXY6S9Knpup9vmavE/YsNiV6Si+a1qBXUS1k8SO0rJUIzTnIGA==, tarball: https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/6cbddd1a94675bb2edeedc5913ddf7fb5568cb78}
+  oev-design-system@https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/730e5d891983ef7e2a52e4515ce008a2aec65dfb:
+    resolution: {gitHosted: true, integrity: sha512-wSCl0EFgxMONScRdh6+2lJKPDy9IG36NFcZPFJqhGy3WK2cDh/TOXb7sqHg95AA3QIqSRXiSC5FNjMPX5r1c+g==, tarball: https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/730e5d891983ef7e2a52e4515ce008a2aec65dfb}
     version: 0.7.0
     peerDependencies:
       expo-alternate-app-icons: '*'
@@ -9238,7 +9238,7 @@ snapshots:
     dependencies:
       flow-enums-runtime: 0.0.6
 
-  oev-design-system@https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/6cbddd1a94675bb2edeedc5913ddf7fb5568cb78(8aee55c0cef660024bafc5a0a71a0b01):
+  oev-design-system@https://codeload.github.com/oevadee/oevDesignSystem/tar.gz/730e5d891983ef7e2a52e4515ce008a2aec65dfb(8aee55c0cef660024bafc5a0a71a0b01):
     dependencies:
       react: 19.3.0
     optionalDependencies:
