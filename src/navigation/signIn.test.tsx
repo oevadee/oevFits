@@ -189,10 +189,13 @@ it('a build without cloud settings needs no account', async () => {
 
 describe('onboarding', () => {
   const synced = { checked: true, email: OWNER.email, knownEmail: OWNER.email, lastSyncedAt: 1 };
+  // What `my_profile` answers for somebody who is new to every oev app.
+  const nobody = { username: null, displayName: null, avatarPath: null };
+  const answer = async (name: string) => (name === 'my_profile' ? nobody : name === 'save_profile' ? 'ok' : null);
 
   it('comes once after the first sign-in, and chooses the categories', async () => {
     setSync(synced);
-    sync.callCloud.mockImplementation((async (name: string) => (name === 'save_profile' ? 'ok' : null)) as never);
+    sync.callCloud.mockImplementation(answer as never);
     const user = await start();
     expect(screen).toHavePathname('/onboarding');
     await user.type(await screen.findByLabelText('Name'), 'Sam');
@@ -217,6 +220,7 @@ describe('onboarding', () => {
 
   it('can go back a step', async () => {
     setSync(synced);
+    sync.callCloud.mockImplementation(answer as never);
     const user = await start();
     await press(user, 'Skip');
     await press(user, 'Back');
@@ -234,6 +238,31 @@ describe('onboarding', () => {
     expect(screen.getByLabelText('Name').props.value).toBe('Sam');
     await press(user, 'Next');
     expect(await screen.findByText(/No connection/)).toBeTruthy();
+    await press(user, 'Skip');
+    expect(await screen.findByRole('button', { name: 'Womenswear' })).toBeTruthy();
+  });
+
+  it('never shows an empty name form when the cloud did not answer', async () => {
+    setSync(synced);
+    sync.callCloud.mockImplementation((async () => {
+      throw new sync.CloudCallError('offline');
+    }) as never);
+    const user = await start();
+    expect(await screen.findByText('Your profile loads when you are online.')).toBeTruthy();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+    sync.callCloud.mockImplementation((async (name: string) =>
+      name === 'my_profile' ? { username: 'sam.k', displayName: 'Sam', avatarPath: null } : null) as never);
+    await press(user, 'Load your profile again');
+    expect(await screen.findByDisplayValue('sam.k')).toBeTruthy();
+    expect(screen.getByLabelText('Name').props.value).toBe('Sam');
+  });
+
+  it('goes on without a profile when the cloud does not answer', async () => {
+    setSync(synced);
+    sync.callCloud.mockImplementation((async () => {
+      throw new sync.CloudCallError('offline');
+    }) as never);
+    const user = await start();
     await press(user, 'Skip');
     expect(await screen.findByRole('button', { name: 'Womenswear' })).toBeTruthy();
   });

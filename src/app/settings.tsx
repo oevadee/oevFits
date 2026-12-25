@@ -24,7 +24,7 @@ export default function SettingsScreen() {
       profile={
         person !== null ? (
           <SettingsCard title="Profile" icon="person">
-            {person ? <OwnProfileForm /> : <Text color="textMuted">Your profile loads when you are online.</Text>}
+            <OwnProfileForm />
           </SettingsCard>
         ) : null
       }
