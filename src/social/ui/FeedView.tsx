@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, useWindowDimensions, View, type ListRenderItem } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, useWindowDimensions, View, type ListRenderItem } from 'react-native';
 
-import { Button, EmptyState, Text } from '@/components';
+import { Button, EmptyState, Loading, Text } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
 import type { Post } from '../posts/api';
@@ -39,7 +39,7 @@ export function FeedView({ header }: { header: React.ReactElement }) {
       }
       ListEmptyComponent={
         loading ? (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading the feed" style={styles.spinner} />
+          <Loading label="Loading the feed…" />
         ) : problem ? (
           <EmptyState title="The feed could not be loaded" body={PROBLEM_WORDS[problem]} action={{ label: 'Try again', onPress: () => void refreshFeed() }} />
         ) : (
@@ -51,7 +51,7 @@ export function FeedView({ header }: { header: React.ReactElement }) {
         )
       }
       ListFooterComponent={
-        loadingMore ? <ActivityIndicator color={colors.textMuted} style={styles.spinner} /> : moreProblem ? (
+        loadingMore ? <Loading label="Loading more…" /> : moreProblem ? (
           <View style={styles.header}>
             <Text variant="caption" color="textMuted">{PROBLEM_WORDS[moreProblem]}</Text>
             <Button label="Load more" variant="quiet" onPress={() => void loadMore()} />
@@ -73,5 +73,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   list: { padding: spacing.md, gap: spacing.xl, flexGrow: 1 },
   header: { gap: spacing.sm },
-  spinner: { marginTop: spacing.xl },
 });

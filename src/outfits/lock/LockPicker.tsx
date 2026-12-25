@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { EmptyState, Screen, Text } from '@/components';
-import { spacing, useTheme } from '@/theme';
+import { EmptyState, Loading, Screen, Text } from '@/components';
+import { spacing } from '@/theme';
 import { GarmentCell } from '@/wardrobe/browse/GarmentCell';
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 import { useGarments } from '@/wardrobe/storage';
@@ -18,7 +18,6 @@ const AVAILABLE = { statuses: ['available' as const] };
 /** Lock in a garment from Today: everything you can wear now, by category. A tap locks it and goes back. */
 export function LockPicker() {
   const router = useRouter();
-  const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const locks = useLocks();
   const { garments, loading, error, retry } = useGarments(AVAILABLE);
@@ -35,7 +34,7 @@ export function LockPicker() {
   if (loading) {
     return (
       <Screen>
-        <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+        <Loading />
       </Screen>
     );
   }
@@ -77,7 +76,6 @@ export function LockPicker() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   intro: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
   section: { gap: spacing.sm, paddingTop: spacing.md },
   heading: { paddingHorizontal: spacing.md },

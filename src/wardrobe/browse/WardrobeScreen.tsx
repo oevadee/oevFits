@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
+import { FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Screen, SearchField, Text } from '@/components';
+import { Button, EmptyState, Loading, Screen, SearchField, Text } from '@/components';
 import { useLocks } from '@/outfits/lock/store';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
 import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
@@ -25,7 +25,6 @@ const keyExtractor = (garment: Garment) => garment.id;
 
 export function WardrobeScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const [chosen, setChosen] = useState<WardrobeFilter>(NO_FILTER);
 
@@ -93,7 +92,7 @@ export function WardrobeScreen() {
 
   const empty = useMemo(() => {
     if (busy) {
-      return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your wardrobe" style={styles.spinner} />;
+      return <Loading label="Loading your wardrobe…" />;
     }
     if (failed) return <EmptyState title="Your wardrobe could not be loaded" action={{ label: 'Try again', onPress: tryAgain }} />;
     if (noClothes) return <NoClothes />;
@@ -121,7 +120,7 @@ export function WardrobeScreen() {
         action={{ label: 'Clear filter', onPress: () => setChosen(NO_FILTER) }}
       />
     );
-  }, [busy, failed, noClothes, unfiltered, colors.textMuted, typed, filtered.length, tryAgain]);
+  }, [busy, failed, noClothes, unfiltered, typed, filtered.length, tryAgain]);
 
   return (
     // Not clear of the tab bar, so that the clothes scroll under its glass.
@@ -185,7 +184,6 @@ const isWaitingForCloud = (sync: ReturnType<typeof useSyncStatus>) =>
   sync.configured && !needsSignIn(sync) && sync.lastSyncedAt === null;
 
 function NoClothes() {
-  const { colors } = useTheme();
   const sync = useSyncStatus();
   if (isWaitingForCloud(sync)) {
     if (sync.problem && !sync.running) {
@@ -198,10 +196,7 @@ function NoClothes() {
       );
     }
     return (
-      <View accessible accessibilityLabel="Getting your wardrobe" accessibilityState={{ busy: true }} style={styles.getting}>
-        <ActivityIndicator color={colors.textMuted} />
-        <Text color="textMuted">Getting your wardrobe…</Text>
-      </View>
+      <Loading label="Getting your wardrobe…" />
     );
   }
   return (
@@ -218,8 +213,6 @@ const styles = StyleSheet.create({
   search: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
   floating: { position: 'absolute', right: 0, bottom: 0, margin: spacing.md },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
-  spinner: { flex: 1 },
-  getting: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   error: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
   footer: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs },
 });

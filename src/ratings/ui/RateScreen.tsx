@@ -1,12 +1,12 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { 
-  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View,
+  Alert, Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View,
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, confirmDiscard, EmptyState, StepHeader, Text, ThemedInput } from '@/components';
+import { Button, confirmDiscard, EmptyState, Loading, StepHeader, Text, ThemedInput } from '@/components';
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -25,7 +25,6 @@ export function RateScreen() {
   const params = useLocalSearchParams<{ date: string }>();
   const date = isDate(params.date) ? params.date : '';
   const { day, loading, error, retry } = useWornDay(date);
-  const { colors } = useTheme();
   const leave = useLeave();
 
   // Another outfit on the same day is another rating.
@@ -33,7 +32,7 @@ export function RateScreen() {
   return (
     <Frame left={<Button label="Close" variant="quiet" onPress={leave} />}>
       {loading ? (
-        <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+        <Loading />
       ) : error ? (
         <EmptyState
           title="This day could not be loaded"

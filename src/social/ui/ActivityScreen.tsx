@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Avatar, Card, EmptyState, Row, Rows, Screen, Text } from '@/components';
+import { Avatar, Card, EmptyState, Loading, Row, Rows, Screen, Text } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
 import type { ActivityItem } from '../activity/api';
@@ -83,7 +83,7 @@ export function ActivityScreen() {
         {problem ? (
           <EmptyState title="Activity could not be loaded" body={problem} action={{ label: 'Try again', onPress: () => void load() }} />
         ) : (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading" style={styles.fill} />
+          <Loading />
         )}
       </Screen>
     );

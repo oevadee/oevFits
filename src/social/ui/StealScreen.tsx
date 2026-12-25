@@ -1,8 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions } from 'react-native';
 
-import { Button, EmptyState, Screen, Text } from '@/components';
+import { Button, EmptyState, Loading, Screen, Text } from '@/components';
 import { stealTheLook } from '@/outfits/engine';
 import { LockedBar } from '@/outfits/lock/LockedBar';
 import { useLocks } from '@/outfits/lock/store';
@@ -11,7 +11,7 @@ import { chooseOutfit, saveDayOutfits } from '@/outfits/storage';
 import { OutfitTile } from '@/outfits/today/OutfitTile';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay } from '@/ratings/storage';
-import { spacing, useTheme } from '@/theme';
+import { spacing } from '@/theme';
 import { useDayWeather } from '@/weather';
 import { useGarments } from '@/wardrobe/storage';
 import type { Garment } from '@/wardrobe/types';
@@ -30,7 +30,6 @@ export function StealScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const postId = typeof id === 'string' ? id : '';
   const router = useRouter();
-  const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const { post, problem, retry } = usePost(postId);
   const [index, setIndex] = useState(0);
@@ -66,7 +65,7 @@ export function StealScreen() {
         {problem && !post ? (
           <EmptyState title="This fit could not be loaded" body={PROBLEM_WORDS[problem]} action={{ label: 'Try again', onPress: retry }} />
         ) : (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Matching your clothes" style={styles.fill} />
+          <Loading label="Matching your clothes…" />
         )}
       </Screen>
     );
@@ -158,6 +157,5 @@ export function StealScreen() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   content: { gap: spacing.md },
 });

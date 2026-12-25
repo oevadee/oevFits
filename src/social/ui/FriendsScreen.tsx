@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Button, Card, EmptyState, Rows, Screen, SearchField, Segmented, Text } from '@/components';
+import { Button, Card, EmptyState, Loading, Rows, Screen, SearchField, Segmented, Text } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing, useTheme } from '@/theme';
 
@@ -20,7 +20,6 @@ import { RequestButtons } from './RequestButtons';
 import { useSearch } from './useSearch';
 
 export function FriendsScreen() {
-  const { colors } = useTheme();
   const router = useRouter();
   const { configured, email } = useSyncStatus();
   const { account, friends, loading, problem } = useFriends();
@@ -45,7 +44,7 @@ export function FriendsScreen() {
         {problem && !loading ? (
           <EmptyState title="Your friends could not be loaded" body={PROBLEM_WORDS[problem]} action={{ label: 'Try again', onPress: () => void refreshFriends() }} />
         ) : (
-          <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading your friends" style={styles.fill} />
+          <Loading label="Loading your friends…" />
         )}
       </Screen>
     );

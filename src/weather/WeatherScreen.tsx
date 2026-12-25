@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { Button, Card, Row, Rows, Screen, SearchField, Switch, Text } from '@/components';
-import { spacing, useTheme } from '@/theme';
+import { Button, Card, Loading, Row, Rows, Screen, SearchField, Switch, Text } from '@/components';
+import { spacing } from '@/theme';
 
 import { Attribution } from './Attribution';
 import { locate } from './locate';
@@ -126,7 +126,6 @@ function LocationButton({ onFound }: { onFound: (place: Place) => void }) {
 type Search = { name: string; places: FoundPlace[] | 'failed' };
 
 function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
-  const { colors } = useTheme();
   const [text, setText] = useState('');
   const [search, setSearch] = useState<Search | null>(null);
   const name = text.trim();
@@ -158,7 +157,7 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
     <View style={styles.search}>
       <SearchField label="Search for a city" value={text} onChangeText={setText} autoCapitalize="words" />
       {ready && result === null ? (
-        <ActivityIndicator color={colors.textMuted} accessibilityLabel="Searching" />
+        <Loading label="Searching…" />
       ) : null}
       {result === 'failed' ? (
         <Text color="danger" accessibilityRole="alert">

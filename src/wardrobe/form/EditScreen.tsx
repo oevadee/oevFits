@@ -1,9 +1,8 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, confirmDiscard, EmptyState, FooterScreen, Screen, StepHeader } from '@/components';
-import { useTheme } from '@/theme';
+import { Button, confirmDiscard, EmptyState, FooterScreen, Loading, Screen, StepHeader } from '@/components';
 
 import { GarmentStage } from '../add/GarmentStage';
 import { ReplacePhoto } from '../add/ReplacePhoto';
@@ -15,7 +14,6 @@ import { GarmentForm } from './GarmentForm';
 export function EditScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { garment, loading, error, retry } = useGarment(id);
-  const { colors } = useTheme();
   const leave = useLeave();
 
   // A failed refresh does not matter while there is still a garment to edit.
@@ -28,7 +26,7 @@ export function EditScreen() {
       />
       <Screen>
         {loading ? (
-          <ActivityIndicator color={colors.accentText} accessibilityLabel="Loading" />
+          <Loading />
         ) : error ? (
           <EmptyState title="This garment could not be loaded" action={{ label: 'Try again', onPress: retry }} />
         ) : (

@@ -1,12 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 
-import { Button, Card, Confetti, EmptyState, Glass, Screen, Text } from '@/components';
+import { Button, Card, Confetti, EmptyState, Glass, Loading, Screen, Text } from '@/components';
 import { OCCASION_LABELS } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { getWornDay, useUnrated, useWornDay } from '@/ratings/storage';
@@ -155,7 +155,7 @@ export function TodayScreen() {
       );
     }
     if (today.loading || !plan) {
-      return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Choosing outfits" style={styles.fill} />;
+      return <Loading label="Choosing outfits…" />;
     }
     if (garments.length === 0) {
       return (
@@ -274,7 +274,7 @@ export function TodayScreen() {
     }
     if (!weather) {
       if (today.weatherLoading) {
-        return <ActivityIndicator color={colors.textMuted} accessibilityLabel="Loading the weather" style={styles.fill} />;
+        return <Loading label="Loading the weather…" />;
       }
       return <AskWeather hasPlace={today.place !== null} onPlace={openWeather} />;
     }
@@ -484,5 +484,4 @@ const styles = StyleSheet.create({
   badge: { width: 34, height: 34, borderRadius: radius.md - 2, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   badgeIcon: { width: 19, height: 19 },
   grow: { flex: 1, gap: 2 },
-  fill: { flex: 1 },
 });
