@@ -11,7 +11,7 @@ import { addPiece } from '../cloud/addPiece';
 import { useEnabledCategories } from '../profile';
 import { loadSegmenter, mediapipeMask } from './cutout';
 import { PieceForm } from '../pieces/PieceForm';
-import { Link, navigate } from '../router';
+import { Link, navigate, useLeaveGuard } from '../router';
 import { FileButton } from '../ui/FileButton';
 import { Icon } from '../ui/icons';
 import { Problem } from '../ui/Problem';
@@ -30,6 +30,8 @@ type Step =
 
 export function AddPiece() {
   const [step, setStep] = useState<Step>({ name: 'category' });
+  // From the photo on there is work to lose.
+  const release = useLeaveGuard(step.name === 'cutout' || step.name === 'details');
 
   return (
     <Page
@@ -69,6 +71,7 @@ export function AddPiece() {
           onBack={() => setStep({ name: 'cutout', category: step.category, photo: step.photo, preview: step.preview })}
           onSaved={(another) => {
             if (another) return setStep({ name: 'photo', category: step.category });
+            release();
             navigate('/wardrobe');
           }}
         />
