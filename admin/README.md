@@ -14,7 +14,14 @@ Run it from the repo root:
 pnpm install && pnpm web
 ```
 
-It opens http://localhost:5174. (`pnpm admin` still works and starts the same site.)
+It opens http://localhost:5174. (`pnpm admin` still works and starts the same site.) It talks to the live
+Supabase project, unless `admin/.env.local` names another one: see `.env.example`.
+
+It is a Next.js site (App Router). The session is only in the browser, so the server sends a loading screen, and
+a page is a small file in `src/app/` that shows a client component. `src/Site.tsx` asks for the sign-in around all of them.
+
+`pnpm test:web` builds the site and opens it in Chromium, against a stand-in for Supabase (`e2e/server.mts`). It
+checks every page for accessibility, and cuts a piece out of a photo with the real model, which it downloads.
 
 On Today you can pick what you wear (Wear this, Not for me, Undo) from the suggestions your phone
 planned. The site writes the same `outfits` and `wears` rows as the phone (`src/cloud/wear.ts`, after
@@ -27,16 +34,16 @@ your own clothes. The site imports
 plain TypeScript from the app's `src/` through the `@/` alias (category names, types); nothing from
 React Native.
 
-The look comes from `oev-design-system/web`: its components, and its `--oev-*` variables in `src/styles.css`,
+The look comes from `oev-design-system/web`: its components, and its `--oev-*` variables in `src/app/app.css`,
 which only lays things out. `TopBar`, `Page`, `Rows` and `Sheet` come from there too, and their links go through `Link` in
-`src/router.tsx`, so that unsaved work is asked about first.
+`src/router.tsx`, so that unsaved work is asked about first (`src/leaveGuard.ts`, also when going back).
 
 Profile and settings (`/profile`, from the picture at the top right) holds the phone's Profile and
 Settings: name, username, picture, theme, outfits per day, "Not for me", categories and requests,
 occasions, your taste and deleting the account (the same `delete-account` function as the phone). Name, username and
 picture belong to the login and are the same in every oev app: `src/cloud/account.ts` reads and saves them with
 `my_profile`, `save_profile` and `set_avatar` of oevDB. The account's settings live in its one `profiles` row, which the phone syncs too:
-change it only through `src/cloud/profile.ts`. The theme (`src/theme.ts`) belongs to
+change it only through `src/cloud/profile.ts`. The theme (`src/Theme.tsx`) belongs to
 the login and is the same in every oev app. Reminders, backup and the app icon are phone-only.
 
 Pieces are edited, put in the laundry, archived and deleted on the web as well (`src/pieces` and
@@ -47,6 +54,5 @@ The category itself is added to the app in code (`src/wardrobe/types.ts` and `sr
 
 ## Hosting
 
-Hosted on Vercel (free Hobby plan). `vercel.json` holds the build settings and sends every path to
-`index.html`, so `/wardrobe` or `/history` work when opened directly. The Vercel project only needs
+Hosted on Vercel (free Hobby plan). `vercel.json` holds the build settings. The Vercel project only needs
 **Root Directory** set to `admin`. Every merge to master redeploys it.

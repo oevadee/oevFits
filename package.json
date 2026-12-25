@@ -11,6 +11,7 @@
     "prebuild": "node scripts/prune-stale-modules.mjs && expo prebuild --platform ios --clean",
     "typecheck": "tsc --noEmit && pnpm --filter oevfits-admin typecheck",
     "test": "jest",
+    "test:web": "pnpm --filter oevfits-admin test:e2e",
     "prepare": "husky",
     "postinstall": "node scripts/prune-stale-modules.mjs",
     "admin": "pnpm --filter oevfits-admin dev",
@@ -18,7 +19,7 @@
   },
   "dependencies": {
     "@react-native-community/datetimepicker": "9.2.1",
-    "@supabase/supabase-js": "^2.120.1",
+    "@supabase/supabase-js": "^2.121.0",
     "expo": "~58.1.4",
     "expo-alternate-app-icons": "^11.0.0",
     "expo-build-properties": "~58.0.12",

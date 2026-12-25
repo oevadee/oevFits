@@ -10,7 +10,7 @@ import { loadPhoto, type PhotoFiles } from '../add/photoFiles';
 import { useCloset } from '../closet';
 import type { Garment } from '../cloud/closet';
 import { downloadOriginal, updatePiece, updatePieceAndPhoto } from '../cloud/editPiece';
-import { navigate, useLeaveGuard } from '../router';
+import { useLeaveGuard, useNavigate } from '../router';
 import { GarmentImage } from '../ui/GarmentImage';
 import { ClosetLoading } from '../ui/ClosetLoading';
 import { Problem } from '../ui/Problem';
@@ -50,6 +50,7 @@ function Editor({ garment }: { garment: Garment }) {
   const changes = changedFields(saved, edits);
   const changed = Object.keys(changes).length > 0 || photo !== null;
 
+  const navigate = useNavigate();
   const release = useLeaveGuard(changed);
   const leave = () => {
     release();

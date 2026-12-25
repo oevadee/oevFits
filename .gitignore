@@ -39,4 +39,10 @@ yarn-error.*
 # generated native folders
 /ios
 /android
-admin/dist/
+# the website
+.next/
+next-env.d.ts
+.vercel/
+admin/public/vendor/
+playwright-report/
+test-results/

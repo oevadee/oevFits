@@ -10,6 +10,7 @@ iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 27+. Offline first.
 - Colours come from `useTheme()`. Never hard-code one in a screen. Dark is the default theme.
 - Never change `headerShown` on a modal after it opens: that remounts the screen and loses its state. Use `StepHeader`. Cover new modal flows in `src/navigation/modals.test.tsx`, which runs the real navigator.
 - The database belongs to [oevDB](https://github.com/oevadee/oevDB), shared with Adi's other apps. Never add a migration or a server function here.
+- `admin/` is the website: Next.js (App Router), with `oev-design-system/web`. It imports only plain TypeScript from `src/` through `@/`, never React Native or Expo. Next.js changes often: check `node_modules/next/dist/docs/` before using an API from memory.
 - Store file paths relative to the document directory. The app's folder moves on reinstall.
 - "Show others" must reach every combination of the clothes there are before one comes back. Two outfits are the same only when every garment is, headwear and socks included. `src/outfits/today/__tests__/everyCombination.test.ts` guards this: never loosen it, and add each new slot or rule to it.
 

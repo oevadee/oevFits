@@ -4,3 +4,5 @@ packages:
 nodeLinker: hoisted
 allowBuilds:
   '@parcel/watcher': true
+  # Next.js shrinks pictures with it.
+  sharp: true

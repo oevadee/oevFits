@@ -1,3 +1,5 @@
+'use client';
+
 import { Button, Card, ConfirmDialog, EmptyState, Loading, Page } from 'oev-design-system/web';
 import { useCallback, useMemo, useState } from 'react';
 
@@ -12,7 +14,7 @@ import { fetchPost, nameOf } from '../cloud/social';
 import { chooseOutfit } from '../cloud/wear';
 import { useCloset } from '../closet';
 import { cloudStore, loadSnapshot, type Snapshot } from '../plan/cloudStore';
-import { navigate } from '../router';
+import { useNavigate } from '../router';
 import { supabase } from '../supabase';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
@@ -40,6 +42,7 @@ const wornOn = (snapshot: Snapshot, date: string) => snapshot.wears.find((wear) 
 /** The closest outfit to a friend's fit, from your own clothes. */
 export function StealPage({ id }: { id: string }) {
   const { reload: reloadCloset } = useCloset();
+  const navigate = useNavigate();
   const { data, error, reload } = useLoad(useCallback(async () => {
     const [post, snapshot, choices] = await Promise.all([fetchPost(id), loadSnapshot(), fetchChoices()]);
     return { post, snapshot, choices };
