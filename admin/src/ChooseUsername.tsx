@@ -1,4 +1,4 @@
-import { Button, Profile, ProfileForm } from 'oev-design-system/web';
+import { Button, Page, Profile, ProfileForm } from 'oev-design-system/web';
 
 import { useProfile } from './profile';
 import { signOut } from './session';
@@ -7,12 +7,11 @@ import { signOut } from './session';
 export function ChooseUsername({ userId }: { userId: string }) {
   const { me, save } = useProfile();
   return (
-    <div className="center">
-      <div className="narrow form">
-        <h1>Welcome to oevFits</h1>
+    <main>
+      <Page title="Welcome to oevFits" width="form">
         <Profile person={{ id: userId, name: me?.name ?? null, username: null }} form={<ProfileForm name={me?.name} username={me?.username} onSave={save} />} />
         <Button variant="quiet" label="Sign out" onPress={signOut} />
-      </div>
-    </div>
+      </Page>
+    </main>
   );
 }

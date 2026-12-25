@@ -1,4 +1,4 @@
-import { buttonClass, Card, Chip, EmptyState, TextField } from 'oev-design-system/web';
+import { buttonClass, Card, Chip, EmptyState, Page, SearchField } from 'oev-design-system/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { CATEGORY_INFO, displayName } from '@/wardrobe/categories';
@@ -10,8 +10,7 @@ import { GarmentImage } from '../ui/GarmentImage';
 import { EditPiece } from '../pieces/EditPiece';
 import { PieceActions } from '../pieces/PieceActions';
 import { PieceFacts } from '../pieces/PieceFacts';
-import { Link, navigate } from '../router';
-import { Icon } from '../ui/icons';
+import { Link } from '../router';
 import { ClosetLoading } from '../ui/ClosetLoading';
 import { shortAgo, shortDate, stars, statsOf } from './days';
 
@@ -64,37 +63,32 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
   }, [ofStatus, category, query]);
 
   if (editingId) return <EditPiece id={editingId} />;
-  if (!closet) return <ClosetLoading />;
+  if (!closet) return <ClosetLoading title="Wardrobe" />;
+  const owned = garments.filter((garment) => garment.status !== 'archived').length;
   const laundry = garments.filter((garment) => garment.status === 'laundry').length;
   const current = (selected && closet.garments.get(selected)) || shown[0];
   const stats = current ? statsOf(closet, current.id) : null;
   const now = today(new Date());
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow">{garments.filter((g) => g.status !== 'archived').length} pieces{laundry ? ` · ${laundry} in the laundry` : ''}</span>
-          <h1>Wardrobe</h1>
-        </div>
-        <div className="page-actions">
-          <div className="searchbox">
-            <Icon name="search" size={18} />
-            <TextField ref={search} type="search" aria-label="Search wardrobe" placeholder="Search, try “black” or “jacket”" value={query} onChangeText={setQuery} />
-            <kbd>/</kbd>
-          </div>
-          {garments.length > 0 && <Link href="/wardrobe/add" className={buttonClass()}>Add a piece</Link>}
-        </div>
-      </header>
+    <Page
+      title="Wardrobe"
+      subtitle={`${owned} ${owned === 1 ? 'piece' : 'pieces'}${laundry ? ` · ${laundry} in the laundry` : ''}`}
+      actions={garments.length > 0 && <Link href="/wardrobe/add" className={buttonClass()}>Add a piece</Link>}
+    >
 
       {garments.length === 0 ? (
         <Card>
           <EmptyState title="Your wardrobe is empty" body="Add your first piece here, or with the iPhone app."
-            action={{ label: 'Add a piece', onPress: () => navigate('/wardrobe/add') }} />
+            action={{ label: 'Add a piece', href: '/wardrobe/add' }} />
         </Card>
       ) : (
         <div className="row">
           <aside className="filters" aria-label="Filters">
+            <div className="searchbox">
+              <SearchField ref={search} label="Search wardrobe" placeholder="Search, try “black” or “jacket”" value={query} onChangeText={setQuery} />
+              <kbd aria-hidden="true">/</kbd>
+            </div>
             <h2 className="label">Show</h2>
             <div className="chips">
               {SHOW.map((item) => (
@@ -165,6 +159,6 @@ export function Wardrobe({ editingId }: { editingId: string | null }) {
           )}
         </div>
       )}
-    </div>
+    </Page>
   );
 }

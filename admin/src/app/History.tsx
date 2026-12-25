@@ -1,11 +1,10 @@
-import { Button, Card, EmptyState, IconButton } from 'oev-design-system/web';
+import { Button, Card, EmptyState, IconButton, Page, Row, Rows } from 'oev-design-system/web';
 import { useMemo, useState } from 'react';
 
 import { displayName } from '@/wardrobe/categories';
 
 import { type Closet, dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { useCloset } from '../closet';
-import { navigate } from '../router';
 import { ShareWithFriends } from '../social/ShareWithFriends';
 import { GarmentImage } from '../ui/GarmentImage';
 import { Icon } from '../ui/icons';
@@ -80,28 +79,27 @@ export function History() {
   }, [closet, month, today]);
   const year = useMemo(() => (closet ? yearCells(closet) : []), [closet]);
 
-  if (!closet || !summary) return <ClosetLoading />;
+  if (!closet || !summary) return <ClosetLoading title="History" />;
   const selected = picked ? dayOf(closet, picked) : undefined;
   const yearCount = year.filter((cell) => cell.level > 0).length;
 
   return (
-    <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow">{summary.logged} of {summary.past} days logged</span>
-          <h1>History</h1>
-        </div>
+    <Page
+      title="History"
+      subtitle={`${summary.logged} of ${summary.past} days logged`}
+      actions={(
         <div className="month-switch">
           <IconButton label="Previous month" icon={<Icon name="left" />} onPress={() => setOffset(offset - 1)} />
           <span className="month-label">{month.label}</span>
           <IconButton label="Next month" icon={<Icon name="right" />} disabled={offset >= 0} onPress={() => setOffset(offset + 1)} />
         </div>
-      </header>
+      )}
+    >
 
       {closet.wears.size === 0 && (
         <Card>
           <EmptyState title="No outfits yet" body="What you wear shows up here, day by day. Pick today’s outfit to start."
-            action={{ label: 'Pick today’s outfit', onPress: () => navigate('/') }} />
+            action={{ label: 'Pick today’s outfit', href: '/' }} />
         </Card>
       )}
 
@@ -139,16 +137,11 @@ export function History() {
                 {selected.garments.map((garment, i) => <GarmentImage key={garment?.id ?? i} garment={garment} />)}
               </div>
               <p className="small muted">{selected.garments.filter((g) => !!g).map((g) => displayName(g!)).join(', ')}</p>
-              {rating ? (
-                <RateForm key={selected.wearId} day={selected} onDone={(changed) => { setRating(false); if (changed) reload(); }} />
-              ) : (
-                <>
-                  {selected.rating ? (
-                    <p className="small">Rated {stars(scoreOf(selected.rating))} · {WARMTH[selected.rating.warmth]}{selected.rating.note && ` · “${selected.rating.note}”`}</p>
-                  ) : <p className="small muted">Not rated</p>}
-                  <Button className="start" variant="quiet" small label={selected.rating ? 'Change rating' : 'Rate this day'} onPress={() => setRating(true)} />
-                </>
-              )}
+              {selected.rating ? (
+                <p className="small">Rated {stars(scoreOf(selected.rating))} · {WARMTH[selected.rating.warmth]}{selected.rating.note && ` · “${selected.rating.note}”`}</p>
+              ) : <p className="small muted">Not rated</p>}
+              <Button className="start" variant="quiet" small label={selected.rating ? 'Change rating' : 'Rate this day'} onPress={() => setRating(true)} />
+              {rating && <RateForm day={selected} onDone={(changed) => { setRating(false); if (changed) reload(); }} />}
               <ShareWithFriends key={selected.date} date={selected.date} />
             </Card>
           ) : null}
@@ -160,13 +153,13 @@ export function History() {
           </div>
           {summary.top.length > 0 && (
             <Card title="Most worn this month">
-              {summary.top.map(({ garment, count }, i) => (
-                <div key={garment?.id ?? i} className="top-row">
-                  <GarmentImage garment={garment} className="mini" />
-                  <span className="grow">{garment ? displayName(garment) : 'Removed'}</span>
-                  <span className="muted">{count}×</span>
-                </div>
-              ))}
+              <Rows label="Most worn this month">
+                {summary.top.map(({ garment, count }, i) => (
+                  <Row key={garment?.id ?? i} title={garment ? displayName(garment) : 'Removed'} picture={<GarmentImage garment={garment} className="mini" />}>
+                    <span className="muted">{count}×</span>
+                  </Row>
+                ))}
+              </Rows>
             </Card>
           )}
         </aside>
@@ -180,7 +173,7 @@ export function History() {
           </div>
         </div>
       </Card>
-    </div>
+    </Page>
   );
 }
 

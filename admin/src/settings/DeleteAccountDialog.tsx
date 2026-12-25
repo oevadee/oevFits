@@ -1,5 +1,6 @@
-import { Button } from 'oev-design-system/web';
-import { useEffect, useRef } from 'react';
+import { Button, ConfirmDialog, Sheet } from 'oev-design-system/web';
+
+const WHAT = 'Your clothes, photos, outfits and ratings are deleted from the cloud for good. What is on your iPhone stays on it.';
 
 /** Asks before an account goes, and with more than one app also how much of it. As on the iPhone. */
 export function DeleteAccountDialog({ others, onDelete, onClose }: {
@@ -8,21 +9,20 @@ export function DeleteAccountDialog({ others, onDelete, onClose }: {
   onDelete: (everywhere: boolean) => void;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
-  const names = others?.join(' and ');
+  if (!others?.length) {
+    return (
+      <ConfirmDialog open title="Delete your account?" message={WHAT} confirmLabel="Delete account" destructive
+        onConfirm={() => onDelete(false)} onCancel={onClose} />
+    );
+  }
+  const names = others.join(' and ');
   return (
-    <dialog ref={dialog} className="oev-dialog" aria-labelledby="delete-account" onClose={onClose} onClick={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <div className="oev-dialog-content">
-        <h2 id="delete-account" className="oev-heading">Delete your account?</h2>
-        <p className="oev-muted">Your clothes, photos, outfits and ratings are deleted from the cloud for good. What is on your iPhone stays on it.</p>
-        {names && <p className="oev-muted">You use this login for {names} too. Keep it there, or delete everything?</p>}
-        <Button variant="secondary" label="Cancel" autoFocus onPress={onClose} />
-        <Button variant="danger" label={names ? 'Delete only oevFits' : 'Delete account'} onPress={() => onDelete(false)} />
-        {names && <Button variant="danger" label={`Delete ${names} too`} onPress={() => onDelete(true)} />}
-      </div>
-    </dialog>
+    <Sheet title="Delete your account?" onClose={onClose}>
+      <p className="oev-muted">{WHAT}</p>
+      <p className="oev-muted">You use this login for {names} too. Keep it there, or delete everything?</p>
+      <Button variant="secondary" label="Cancel" onPress={onClose} />
+      <Button variant="danger" label="Delete only oevFits" onPress={() => onDelete(false)} />
+      <Button variant="danger" label={`Delete ${names} too`} onPress={() => onDelete(true)} />
+    </Sheet>
   );
 }
