@@ -3,12 +3,12 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, EmptyState, Screen, Text, TextField } from '@/components';
+import { Button, EmptyState, Screen, SearchField, Text } from '@/components';
 import { useLocks } from '@/outfits/lock/store';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
-import { radius, spacing, useTheme } from '@/theme';
+import { spacing, useTheme } from '@/theme';
 
 import { FRAME_RATIO } from '../framing';
 import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
@@ -129,16 +129,7 @@ export function WardrobeScreen() {
       {everything.total > 0 ? (
         <>
           <View style={styles.search}>
-            <TextField
-              accessibilityLabel="Search your clothes"
-              placeholder="Search your clothes"
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              autoCorrect={false}
-              value={typed}
-              onChangeText={setTyped}
-              style={styles.searchField}
-            />
+            <SearchField label="Search your clothes" value={typed} onChangeText={setTyped} />
           </View>
           <FilterBar filter={filter} counts={counts} onChange={changeFilter} />
         </>
@@ -225,7 +216,6 @@ const styles = StyleSheet.create({
   // Room at the end, so the last row can scroll out from under the Add button.
   list: { flexGrow: 1, paddingTop: GAP, paddingBottom: 88 },
   search: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.sm },
-  searchField: { borderRadius: radius.full, paddingHorizontal: spacing.md + 2 },
   floating: { position: 'absolute', right: 0, bottom: 0, margin: spacing.md },
   row: { gap: GAP, paddingHorizontal: GAP, marginBottom: GAP },
   spinner: { flex: 1 },

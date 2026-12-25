@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, Screen, Switch, Text, TextField } from '@/components';
+import { Button, Screen, SearchField, Switch, Text } from '@/components';
 import { minTouch, spacing, useTheme } from '@/theme';
 
 import { Attribution } from './Attribution';
@@ -156,15 +156,7 @@ function CitySearch({ onPick }: { onPick: (place: Place) => void }) {
   const result = ready && search?.name === name ? search.places : null;
   return (
     <View style={styles.search}>
-      <TextField
-        accessibilityLabel="Search for a city"
-        placeholder="Search for a city"
-        value={text}
-        onChangeText={setText}
-        autoCapitalize="words"
-        clearButtonMode="while-editing"
-        returnKeyType="search"
-      />
+      <SearchField label="Search for a city" value={text} onChangeText={setText} autoCapitalize="words" />
       {ready && result === null ? (
         <ActivityIndicator color={colors.textMuted} accessibilityLabel="Searching" />
       ) : null}
