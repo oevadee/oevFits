@@ -1,5 +1,6 @@
+import { OCCASIONS, type Occasion } from '@oevfits/core/wardrobe/types';
+
 import { createKvStore } from '@/db/kv';
-import { OCCASIONS, type Occasion } from '@/wardrobe/types';
 
 /** Today's occasion. Null is All. It starts as All again each morning, and stays on this phone. */
 type Saved = { date: string; occasion: Occasion };

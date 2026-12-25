@@ -1,8 +1,8 @@
+import type { GarmentPhoto, NewGarment } from '@oevfits/core/wardrobe/types';
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { removeStoredDir } from '@/db/files';
 
-import type { GarmentPhoto, NewGarment } from '../types';
 
 export const GARMENTS_DIR = 'garments';
 export const garmentDir = (garmentId: string) => `${GARMENTS_DIR}/${garmentId}`;

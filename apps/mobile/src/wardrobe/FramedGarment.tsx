@@ -1,12 +1,12 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO, placeInFrame } from '@oevfits/core/wardrobe/framing';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { radius, useTheme } from '@/theme';
 
-import { CATEGORY_INFO } from './categories';
-import { FRAME_RATIO, placeInFrame } from './framing';
-import type { Category } from './types';
 
 type Props = {
   uri: string;

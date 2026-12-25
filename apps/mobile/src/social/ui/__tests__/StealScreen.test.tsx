@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/wardrobe/storage', () => {
-  const { garment: make } = jest.requireActual('@/outfits/engine/testing');
+  const { garment: make } = jest.requireActual('@oevfits/core/outfits/engine/testing');
   const mine = [
     make('navy-tee', 'tshirt', { colors: [{ hex: '#1F2A44', share: 1 }] }),
     make('white-tee', 'tshirt', { colors: [{ hex: '#F5F5F5', share: 1 }] }),
@@ -27,7 +27,7 @@ jest.mock('@/wardrobe/storage', () => {
     ? { garments: [], loading: false, error: 'disk', retry: mockClothes.retry }
     : { garments: mine, loading: false, error: null, retry: mockClothes.retry } };
 });
-jest.mock('@/profile/useCategories', () => ({ useEnabledCategories: () => jest.requireActual('@/wardrobe/types').CATEGORIES }));
+jest.mock('@/profile/useCategories', () => ({ useEnabledCategories: () => jest.requireActual('@oevfits/core/wardrobe/types').CATEGORIES }));
 jest.mock('@/weather', () => ({ useDayWeather: () => ({ date: '2026-12-18', weather: null }) }));
 jest.mock('@/ratings/storage', () => ({ getWornDay: async () => null }));
 const mockSave = jest.fn();

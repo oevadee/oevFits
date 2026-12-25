@@ -1,7 +1,7 @@
+import { roundCoordinate } from '@oevfits/core/weather/openMeteo';
+import type { Place } from '@oevfits/core/weather/types';
 import * as Location from 'expo-location';
 
-import { roundCoordinate } from './openMeteo';
-import type { Place } from './types';
 
 const TIMEOUT_MS = 15_000;
 

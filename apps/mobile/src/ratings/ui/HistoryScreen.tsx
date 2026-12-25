@@ -1,3 +1,4 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useMemo, useState } from 'react';
@@ -8,7 +9,6 @@ import { useMonthDays, useWornDays } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 import { useCalendarDate } from '@/weather/date';
 
-import type { WornDay } from '../types';
 import { HistoryRow } from './HistoryRow';
 import { MonthCalendar } from './MonthCalendar';
 import { addMonths, monthOf, scoreText, statsOf, streakOf } from './month';

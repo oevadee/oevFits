@@ -1,6 +1,7 @@
+import type { OutfitPlan } from '@oevfits/core/outfits/types';
+
 import { getDb } from '@/db/db';
 import * as outfits from '@/outfits/storage';
-import type { OutfitPlan } from '@/outfits/types';
 import * as ratings from '@/ratings/storage';
 
 import { loadHistory, loadTasteModel } from '../load';

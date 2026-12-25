@@ -1,17 +1,17 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
+import { SCALES, spokenRating, warmthLabel } from '@oevfits/core/ratings/ui/words';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
-import type { Garment } from '@/wardrobe/types';
 import { describeFeels } from '@/weather';
 
-import type { WornDay } from '../types';
 import { dateInWords } from './dates';
 import { scoreOf } from './month';
 import { outfitInWords, OutfitPreview } from './OutfitPreview';
 import { ScoreRing } from './ScoreRing';
-import { SCALES, spokenRating, warmthLabel } from './words';
 
 type Props = {
   day: WornDay;

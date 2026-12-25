@@ -1,4 +1,5 @@
-import { garment } from '@/outfits/engine/testing';
+import { garment } from '@oevfits/core/outfits/engine/testing';
+
 import { rated, ratingStorage, resetRatings, wornDay } from '@/ratings/ui/testing';
 
 import { planReminders, readTarget } from '../plan';

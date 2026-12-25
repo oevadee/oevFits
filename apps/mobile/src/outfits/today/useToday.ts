@@ -1,13 +1,13 @@
+import type { DayOutfit } from '@oevfits/core/outfits/types';
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { chooseOutfit, rejectOutfit, restoreRejected, subscribeOutfits, undoChoice } from '@/outfits/storage';
 import { useOccasionsEnabled } from '@/profile/occasions';
 import { useGarments } from '@/wardrobe/storage';
-import { ANY_STATUS } from '@/wardrobe/types';
 import { useDayWeather } from '@/weather';
 
 import { useLocks } from '../lock/store';
-import type { DayOutfit } from '../types';
 import { weatherChanged } from './basis';
 import { useOutfitCount } from './count';
 import { useOccasion } from './occasion';

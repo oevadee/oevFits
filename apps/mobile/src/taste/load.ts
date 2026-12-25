@@ -1,15 +1,16 @@
+import { toBreakdown } from '@oevfits/core/outfits/storage/rows';
+import type { Score } from '@oevfits/core/ratings/types';
+import { examplesOf, type History, type Offer } from '@oevfits/core/taste/examples';
+import { EMPTY_MODEL, train, type TasteModel } from '@oevfits/core/taste/model';
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
+
 import { cachedUntilChange } from '@/db/changes';
 import { getDb } from '@/db/db';
 import { subscribeOutfits } from '@/outfits/storage';
-import { toBreakdown } from '@/outfits/storage/rows';
 import { ratingValue } from '@/ratings/learn';
 import { subscribeRatings } from '@/ratings/storage';
-import type { Score } from '@/ratings/types';
 import { listGarments, subscribe as subscribeWardrobe } from '@/wardrobe/storage';
-import { ANY_STATUS } from '@/wardrobe/types';
 
-import { examplesOf, type History, type Offer } from './examples';
-import { EMPTY_MODEL, train, type TasteModel } from './model';
 
 type OfferRow = { id: string; date: string; outcome: Offer['outcome']; score: number; breakdown: string };
 

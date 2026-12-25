@@ -1,7 +1,7 @@
 import {
   CATEGORIES, PATTERNS,
   type Category, type GarmentColor, type Level, type Occasion, type Pattern, type Season, type Slot, type Status,
-} from '@/wardrobe/types';
+} from '@oevfits/core/wardrobe/types';
 
 import { supabase } from '../supabase';
 

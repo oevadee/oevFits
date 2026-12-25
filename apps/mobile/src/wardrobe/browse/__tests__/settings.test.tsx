@@ -13,8 +13,8 @@ jest.mock('expo-sharing', () => ({ shareAsync: () => mockShare() }));
 jest.mock('@/wardrobe/storage', () => ({
   exportBackup: () => mockExport(),
   getMissingPhotoCount: () => mockMissing(),
-  useGarmentCounts: () => ({ counts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts(), total: 2, loading: false, error: null, retry: () => mockRecount() }),
-  useCategoryCounts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts,
+  useGarmentCounts: () => ({ counts: jest.requireActual('@oevfits/core/wardrobe/storage/rows').emptyCounts(), total: 2, loading: false, error: null, retry: () => mockRecount() }),
+  useCategoryCounts: jest.requireActual('@oevfits/core/wardrobe/storage/rows').emptyCounts,
 }));
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,

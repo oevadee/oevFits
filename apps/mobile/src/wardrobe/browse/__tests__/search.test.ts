@@ -1,4 +1,4 @@
-import { garment } from '@/outfits/engine/testing';
+import { garment } from '@oevfits/core/outfits/engine/testing';
 
 import { shortDay } from '../GarmentStats';
 import { searchGarments } from '../search';

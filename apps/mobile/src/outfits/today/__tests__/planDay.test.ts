@@ -1,4 +1,5 @@
-import { garment, weather } from '../../engine/testing';
+import { garment, weather } from '@oevfits/core/outfits/engine/testing';
+
 import { readBasis } from '../basis';
 import { planDay, type PlanRequest } from '../planDay';
 import { resetOutfits } from '../testing';

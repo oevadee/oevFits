@@ -1,10 +1,10 @@
+import { garment } from '@oevfits/core/outfits/engine/testing';
+import type { DayOutfit } from '@oevfits/core/outfits/types';
 import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
 
-import { garment } from '../../engine/testing';
-import type { DayOutfit } from '../../types';
 import { OutfitPager } from '../OutfitPager';
 
 jest.mock('expo-haptics', () => ({

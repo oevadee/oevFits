@@ -1,10 +1,10 @@
+import { insertPhoto } from '@oevfits/core/wardrobe/storage/rows';
 import { Directory, File, Paths } from 'expo-file-system';
 
 import { removeStoredDir } from '@/db/files';
 import { createId } from '@/db/id';
 import { photoDir } from '@/wardrobe/storage/files';
 import { listPhotoMarks, markPhoto } from '@/wardrobe/storage/marks';
-import { insertPhoto } from '@/wardrobe/storage/rows';
 
 import { isOnPhone, photoPaths } from './photoFiles';
 import type { LocalRow } from './rows';

@@ -1,5 +1,6 @@
-import type { SqlDb } from '@/db/sql';
-import { selectItems } from '@/outfits/storage/rows';
+import type { SqlDb } from '@oevfits/core/db/sql';
+import { selectItems } from '@oevfits/core/outfits/storage/rows';
+
 import { listPhotoMarks, markPhoto } from '@/wardrobe/storage/marks';
 
 import { isOnPhone, photoPaths } from './photoFiles';

@@ -1,10 +1,10 @@
+import { degrees, describeFeels, describeRain } from '@oevfits/core/weather/describe';
+import type { DayWeather, Place } from '@oevfits/core/weather/types';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
-import { degrees, describeFeels, describeRain } from '@/weather/describe';
-import type { DayWeather, Place } from '@/weather/types';
 
 type Props = {
   weather: DayWeather | null;

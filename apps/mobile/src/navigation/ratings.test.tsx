@@ -1,3 +1,4 @@
+import { garment, weather } from '@oevfits/core/outfits/engine/testing';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -11,7 +12,6 @@ import HistoryLayout from '@/app/(tabs)/history/_layout';
 import History from '@/app/(tabs)/history/index';
 import DayRoute from '@/app/day/[date]';
 import RateRoute from '@/app/rate/[date]';
-import { garment, weather } from '@/outfits/engine/testing';
 import { resetOutfits } from '@/outfits/today/testing';
 import { failSaving, rated, ratingOf, resetRatings, wornDay } from '@/ratings/ui/testing';
 import { phone } from '@/reminders/testing';
@@ -28,9 +28,9 @@ jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pai
 jest.mock('@/taste/load', () => jest.requireActual('@/taste/testing').load);
 jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
-  const { garment: make } = jest.requireActual('@/outfits/engine/testing');
+  const { garment: make } = jest.requireActual('@oevfits/core/outfits/engine/testing');
   const garments = ['tshirt', 'hoodie', 'jacket', 'pants', 'shoes'].map((category) => make(category, category));
-  const { emptyCounts } = jest.requireActual('@/wardrobe/storage/rows');
+  const { emptyCounts } = jest.requireActual('@oevfits/core/wardrobe/storage/rows');
   return {
     resolveUri: (path: string) => `file:///${path}`,
     sweepOrphans: async () => {},

@@ -1,5 +1,6 @@
-import { defaultDetails } from '../categories';
-import type { Garment } from '../types';
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import type { Garment } from '@oevfits/core/wardrobe/types';
+
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
 
 const garment: Garment = {

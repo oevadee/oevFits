@@ -1,14 +1,13 @@
-import type { Basis, PlanStore } from '@/outfits/today/plan';
-import { toBreakdown } from '@/outfits/storage/rows';
-import { OUTFIT_SLOTS, type DayOutfit, type OutfitHistory, type OutfitItem, type OutfitPlan } from '@/outfits/types';
-import { learn, ratingValue } from '@/ratings/learn/learn';
-import type { RatedDay } from '@/ratings/storage/store';
-import type { Score, WarmthFelt } from '@/ratings/types';
-import { examplesOf, type History } from '@/taste/examples';
-import { train } from '@/taste/model';
-import { toDetails } from '@/wardrobe/storage/rows';
-import type { Garment } from '@/wardrobe/types';
-import type { DayWeather } from '@/weather/types';
+import { toBreakdown } from '@oevfits/core/outfits/storage/rows';
+import type { Basis, PlanStore } from '@oevfits/core/outfits/today/plan';
+import { OUTFIT_SLOTS, type DayOutfit, type OutfitHistory, type OutfitItem, type OutfitPlan } from '@oevfits/core/outfits/types';
+import { learn, ratingValue } from '@oevfits/core/ratings/learn/learn';
+import type { RatedDay, Score, WarmthFelt } from '@oevfits/core/ratings/types';
+import { examplesOf, type History } from '@oevfits/core/taste/examples';
+import { train } from '@oevfits/core/taste/model';
+import { toDetails } from '@oevfits/core/wardrobe/storage/rows';
+import type { Garment } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
 import { createId } from '../cloud/wear';
 import { supabase } from '../supabase';

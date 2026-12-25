@@ -1,9 +1,9 @@
+import type { Category } from '@oevfits/core/wardrobe/types';
 import type { AnalyzeResult, CutoutInstance, NormalizedRect } from 'garment-cutout';
 
 // Not from '@/camera', which would load the camera itself along with this pure code.
 import { guideRegionInPhoto, pickInstances } from '@/camera/guideRegion';
 
-import type { Category } from '../types';
 import type { Choice, Source } from './machine';
 
 /** An object left out that is at least this big next to the chosen one is worth a question. */

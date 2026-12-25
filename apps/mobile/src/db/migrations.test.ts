@@ -1,7 +1,7 @@
+import type { SqlDb } from '@oevfits/core/db/sql';
 import { createHash } from 'node:crypto';
 
 import { migrate, MIGRATIONS } from './migrations';
-import type { SqlDb } from './sql';
 import { createNodeDb } from './testing';
 
 let db: SqlDb;

@@ -1,8 +1,8 @@
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import type { GarmentColor, NewGarment } from '@oevfits/core/wardrobe/types';
 import type { AnalyzeResult, RenderResult } from 'garment-cutout';
 
-import { defaultDetails } from '../categories';
 import { analysis, relit, rendered } from '../photo/testFixtures';
-import type { GarmentColor, NewGarment } from '../types';
 import { createFlow, FlowError, type FlowDeps } from './controller';
 
 const color = { hex: '#101010', share: 1 };

@@ -1,3 +1,5 @@
+import { changedFields, editedDetails, withoutEdit, type Edits } from '@oevfits/core/wardrobe/form/details';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useConfirmDiscard } from 'oev-design-system/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -8,8 +10,6 @@ import { Button, EmptyState, FooterScreen, Loading, Screen, StepHeader } from '@
 import { GarmentStage } from '../add/GarmentStage';
 import { ReplacePhoto } from '../add/ReplacePhoto';
 import { resolveUri, updateGarment, useGarment } from '../storage';
-import type { Garment } from '../types';
-import { changedFields, editedDetails, withoutEdit, type Edits } from './details';
 import { GarmentForm } from './GarmentForm';
 
 export function EditScreen() {

@@ -1,8 +1,7 @@
+import { planWith, weatherChanged, type DayPlan } from '@oevfits/core/outfits/today/plan';
+import type { Category, Occasion } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-import { planWith, weatherChanged, type DayPlan } from '@/outfits/today/plan';
-import type { Category, Occasion } from '@/wardrobe/types';
-import type { DayWeather } from '@/weather/types';
 
 import { dayOf } from '../cloud/closet';
 import { cloudStore, loadSnapshot } from './cloudStore';

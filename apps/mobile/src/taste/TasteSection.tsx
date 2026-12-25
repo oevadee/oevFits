@@ -1,3 +1,4 @@
+import { tasteLines, type TasteLine } from '@oevfits/core/taste/summary';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -5,7 +6,6 @@ import { Button, ErrorText, Loading, Text } from '@/components';
 import { spacing } from '@/theme';
 
 import { loadHistory } from './load';
-import { tasteLines, type TasteLine } from './summary';
 
 type State = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; lines: TasteLine[] };
 

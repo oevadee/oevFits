@@ -1,10 +1,10 @@
+import { garment } from '@oevfits/core/wardrobe/browse/testing/fixtures';
 import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
 
 import { GarmentScreen } from '../GarmentScreen';
-import { garment } from '../testing/fixtures';
 import { setFailing, setGarments } from '../testing/mockStorage';
 
 let mockParams: Record<string, string> = {};

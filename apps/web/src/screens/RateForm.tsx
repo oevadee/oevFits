@@ -1,8 +1,7 @@
+import type { RatingInput, Score, WarmthFelt } from '@oevfits/core/ratings/types';
+import { SCALES, SCORES, WARMTH } from '@oevfits/core/ratings/ui/words';
 import { Button, Chip, Sheet, TextArea } from 'oev-design-system/web';
 import { useState } from 'react';
-
-import type { RatingInput, Score, WarmthFelt } from '@/ratings/types';
-import { SCALES, SCORES, WARMTH } from '@/ratings/ui/words';
 
 import { deleteRating, NOTE_MAX, saveRating } from '../cloud/rate';
 import { Confirm } from '../ui/Confirm';

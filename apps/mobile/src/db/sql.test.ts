@@ -1,4 +1,5 @@
-import { serialize, type Db } from './sql';
+import { serialize, type Db } from '@oevfits/core/db/sql';
+
 import { createNodeDb } from './testing';
 
 let db: Db;

@@ -1,3 +1,4 @@
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, type ComponentRef, type Ref } from 'react';
 import { Text, View, StyleSheet } from 'react-native';
@@ -5,7 +6,6 @@ import { Text, View, StyleSheet } from 'react-native';
 import { layOut } from '@/outfits/today/layout';
 import { radius, type as typeScale, useTheme } from '@/theme';
 import { resolveUri } from '@/wardrobe/storage';
-import type { Garment } from '@/wardrobe/types';
 
 /** In points. Captured at 3x, so 1080 by 1920 px: the size of an Instagram story. */
 export const CARD = { width: 360, height: 640 } as const;

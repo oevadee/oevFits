@@ -1,12 +1,12 @@
+import { garment } from '@oevfits/core/wardrobe/browse/testing/fixtures';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
 import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
 
-import { CATEGORY_INFO } from '../../categories';
 import { recallList } from '../lastList';
 import { NO_FILTER } from '../filter';
 import { WardrobeScreen } from '../WardrobeScreen';
-import { garment } from '../testing/fixtures';
 import { setFailing, setGarments } from '../testing/mockStorage';
 
 const mockNavigate = jest.fn();

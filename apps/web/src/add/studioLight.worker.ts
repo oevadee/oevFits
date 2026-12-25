@@ -1,4 +1,4 @@
-import { studioLight } from '@/wardrobe/photo/studioLight';
+import { studioLight } from '@oevfits/core/wardrobe/photo/studioLight';
 
 export type LightJob = { pixels: Uint8ClampedArray<ArrayBuffer>; width: number; height: number; strength: number };
 

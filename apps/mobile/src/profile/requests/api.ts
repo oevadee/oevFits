@@ -1,6 +1,7 @@
+import { toRequests, type CategoryRequest, type RequestResult } from '@oevfits/core/profile/requests/rules';
+
 import { callCloud } from '@/sync';
 
-import { toRequests, type CategoryRequest, type RequestResult } from './rules';
 
 /** Asks the admin for a category this build doesn't have. */
 export async function requestCategory(name: string): Promise<RequestResult> {

@@ -1,7 +1,7 @@
+import { studioLight } from '@oevfits/core/wardrobe/photo/studioLight';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { studioLight } from './studioLight';
 
 const WIDTH = 330;
 const HEIGHT = 400;

@@ -1,18 +1,16 @@
+import type { SqlValue } from '@oevfits/core/db/sql';
+import { NEXT_VERSION } from '@oevfits/core/db/version';
+import type { RatedDay, RatingInput, StoredDay, WornDay } from '@oevfits/core/ratings/types';
+
 import { createChanges } from '@/db/changes';
 import { getDb } from '@/db/db';
 import { createId } from '@/db/id';
-import type { SqlValue } from '@/db/sql';
-import { NEXT_VERSION } from '@/db/version';
 
-import type { Rating, RatingInput, WornDay } from '../types';
-import { selectDays, toRatingInput, type StoredDay } from './rows';
+import { selectDays, toRatingInput } from './rows';
 
 const { subscribe, notify } = createChanges();
 /** Tells about changes to ratings. What was worn changes with the outfits. */
 export { subscribe as subscribeRatings, notify as notifyRatings };
-
-/** What learning needs from a day. */
-export type RatedDay = StoredDay & { rating: Rating };
 
 async function select(where: string, params: SqlValue[], limit?: number): Promise<StoredDay[]> {
   return (await getDb()).transaction((tx) => selectDays(tx, where, params, limit));

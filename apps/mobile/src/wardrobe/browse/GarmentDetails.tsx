@@ -1,3 +1,6 @@
+import { CATEGORY_INFO, displayName } from '@oevfits/core/wardrobe/categories';
+import { SEASON_LABELS } from '@oevfits/core/wardrobe/form/labels';
+import type { Garment, Status } from '@oevfits/core/wardrobe/types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
@@ -9,10 +12,7 @@ import { LockButton, useLockToggle } from '@/outfits/lock/LockButton';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { radius, spacing, useTheme } from '@/theme';
 
-import { CATEGORY_INFO, displayName } from '../categories';
-import { SEASON_LABELS } from '../form/labels';
 import { deleteGarment, updateGarment } from '../storage';
-import type { Garment, Status } from '../types';
 import { GarmentInfo } from './GarmentInfo';
 import { GarmentStats } from './GarmentStats';
 

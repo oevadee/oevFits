@@ -1,3 +1,5 @@
+import type { Garment } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
@@ -6,8 +8,6 @@ import { ActionSheetIOS, Alert, StyleSheet, View } from 'react-native';
 import { Button, ErrorText, Text } from '@/components';
 import { useSyncStatus } from '@/sync';
 import { spacing } from '@/theme';
-import type { Garment } from '@/wardrobe/types';
-import type { DayWeather } from '@/weather/types';
 
 import { useMyAccount } from '../friends/store';
 import { refreshFeed } from '../posts/feed';

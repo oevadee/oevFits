@@ -1,9 +1,9 @@
+import type { Category, NewGarment } from '@oevfits/core/wardrobe/types';
 import { analyze, extractColors, instanceAt, release, relight, render } from 'garment-cutout';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { toWebp } from '../photo/convert';
 import { pickPhoto } from '../photo/pickPhoto';
-import type { Category, NewGarment } from '../types';
 import { createFlow } from './controller';
 import { chooseObjects } from './selection';
 

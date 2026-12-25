@@ -1,8 +1,8 @@
+import { accentThemeIds, DEFAULT_ACCENT_THEME } from '@oevfits/core/theme/colors';
 import { appIconFor } from 'oev-design-system/app-icon';
 
 import appJson from '../../app.json';
 
-import { accentThemeIds, DEFAULT_ACCENT_THEME } from './colors';
 
 test('every theme but the default has an alternate icon in app.json, with all three variants', () => {
   const plugin = appJson.expo.plugins.find(

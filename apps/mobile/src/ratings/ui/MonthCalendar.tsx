@@ -1,3 +1,4 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
 import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -5,7 +6,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Card, Text } from '@/components';
 import { minTouch, radius, spacing, useTheme, type Colors } from '@/theme';
 
-import type { WornDay } from '../types';
 import { dayTitle, monthTitle, scoreOf, scoreText, weeksOf } from './month';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];

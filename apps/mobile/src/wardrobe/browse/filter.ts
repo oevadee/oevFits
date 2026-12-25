@@ -1,8 +1,9 @@
-import { toggled } from '../form/details';
-import type { GarmentFilter } from '../storage';
+import { toggled } from '@oevfits/core/wardrobe/form/details';
 import {
   CATEGORIES, OCCASIONS, SEASONS, STATUSES, type Category, type Occasion, type Season, type Status,
-} from '../types';
+} from '@oevfits/core/wardrobe/types';
+
+import type { GarmentFilter } from '../storage';
 
 export type WardrobeFilter = {
   /** `null` is every category. */

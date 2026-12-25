@@ -1,3 +1,5 @@
+import type { WarmthFelt } from '@oevfits/core/ratings/types';
+import { WARMTH } from '@oevfits/core/ratings/ui/words';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -5,8 +7,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
-import type { WarmthFelt } from '../types';
-import { WARMTH } from './words';
 
 const SYMBOL: Record<WarmthFelt, string> = { cold: 'snowflake', right: 'checkmark', hot: 'flame' };
 

@@ -1,4 +1,4 @@
-import type { Rating, RatingInput } from '../types';
+import type { Rating, RatingInput } from '@oevfits/core/ratings/types';
 
 /** What has been filled in so far. Nothing is chosen for the owner. */
 export type Draft = Partial<Omit<RatingInput, 'note'>> & { note: string };

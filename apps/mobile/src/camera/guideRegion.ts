@@ -1,8 +1,8 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import type { CutoutInstance, NormalizedRect } from 'garment-cutout';
 
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { FRAME_RATIO } from '@/wardrobe/framing';
-import type { Category } from '@/wardrobe/types';
 
 /** Width divided by height of the preview and of the photo, in portrait. */
 export const PHOTO_RATIO = 3 / 4;

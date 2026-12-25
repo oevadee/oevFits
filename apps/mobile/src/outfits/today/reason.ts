@@ -1,10 +1,10 @@
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { Garment } from '@/wardrobe/types';
-import type { DayWeather } from '@/weather/types';
+import { dayNumber, daysBetween, isDetail, targetClo, totalClo } from '@oevfits/core/outfits/engine';
+import { phrase } from '@oevfits/core/outfits/today/names';
+import type { OutfitHistory, OutfitPlan } from '@oevfits/core/outfits/types';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import type { Garment } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
-import { dayNumber, daysBetween, isDetail, targetClo, totalClo } from '../engine';
-import type { OutfitHistory, OutfitPlan } from '../types';
-import { phrase } from './names';
 
 type Facts = {
   plan: Pick<OutfitPlan, 'breakdown' | 'rare'>;

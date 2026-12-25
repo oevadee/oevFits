@@ -1,7 +1,7 @@
+import { daysBetween } from '@oevfits/core/outfits/engine';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, ErrorText, Text } from '@/components';
-import { daysBetween } from '@/outfits/engine';
 import { useWearsOf } from '@/ratings/storage';
 import { scoreOf, scoreText } from '@/ratings/ui/month';
 import { spacing, useTheme } from '@/theme';

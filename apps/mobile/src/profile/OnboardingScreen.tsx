@@ -1,3 +1,4 @@
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet } from 'react-native';
@@ -8,7 +9,6 @@ import { RemindersSection } from '@/reminders/RemindersSection';
 import { radius, spacing, useTheme } from '@/theme';
 import { OwnProfileForm } from '@/social/ui/OwnProfileForm';
 import { useDayWeather } from '@/weather/useDayWeather';
-import type { Category } from '@/wardrobe/types';
 
 import { PRESETS, setCategories, tidy, type Preset } from './categories';
 import { CategoryToggles } from './CategoryToggles';

@@ -1,5 +1,6 @@
+import { CATEGORIES, PATTERNS, type Category, type GarmentColor, type Level, type Pattern, type Slot } from '@oevfits/core/wardrobe/types';
+
 import { callCloud } from '@/sync';
-import { CATEGORIES, PATTERNS, type Category, type GarmentColor, type Level, type Pattern, type Slot } from '@/wardrobe/types';
 
 /**
  * One garment of a shared outfit: a copy of its cutout, and what Steal the look needs to match it.

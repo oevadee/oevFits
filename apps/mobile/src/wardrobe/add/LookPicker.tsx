@@ -1,9 +1,9 @@
+import { LOOK_OPTIONS } from '@oevfits/core/wardrobe/photo/looks';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Segmented, Text } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
-import { LOOK_OPTIONS } from '../photo/looks';
 import type { Flow } from './controller';
 import type { FlowState } from './machine';
 

@@ -1,4 +1,4 @@
-import { toRequests, type CategoryRequest, type RequestResult } from '@/profile/requests/rules';
+import { toRequests, type CategoryRequest, type RequestResult } from '@oevfits/core/profile/requests/rules';
 
 import { supabase } from '../supabase';
 

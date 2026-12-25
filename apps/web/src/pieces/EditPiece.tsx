@@ -1,9 +1,8 @@
+import { displayName } from '@oevfits/core/wardrobe/categories';
+import { changedFields, editedDetails, withoutEdit, type Edits } from '@oevfits/core/wardrobe/form/details';
+import type { GarmentDetails } from '@oevfits/core/wardrobe/types';
 import { Button, CancelButton, Card, EmptyState, Page } from 'oev-design-system/web';
 import { useState } from 'react';
-
-import { displayName } from '@/wardrobe/categories';
-import { changedFields, editedDetails, withoutEdit, type Edits } from '@/wardrobe/form/details';
-import type { GarmentDetails } from '@/wardrobe/types';
 
 import { CutoutStep, PhotoStep } from '../add/AddPiece';
 import { loadPhoto, type PhotoFiles } from '../add/photoFiles';

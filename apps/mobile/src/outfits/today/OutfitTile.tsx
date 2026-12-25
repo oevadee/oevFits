@@ -1,3 +1,5 @@
+import { spokenName } from '@oevfits/core/outfits/today/names';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { Image } from 'expo-image';
 import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -6,10 +8,8 @@ import { radius, useTheme } from '@/theme';
 
 import { FramedGarment, GarmentTile } from '@/wardrobe/FramedGarment';
 import { resolveUri } from '@/wardrobe/storage';
-import type { Garment } from '@/wardrobe/types';
 
 import { layOut, touchAreas } from './layout';
-import { spokenName } from './names';
 
 type Props = {
   garments: readonly Garment[];

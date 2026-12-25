@@ -1,4 +1,4 @@
-import { CATEGORIES } from '@/wardrobe/types';
+import { CATEGORIES } from '@oevfits/core/wardrobe/types';
 
 import { OUTLINES } from '../outlines';
 

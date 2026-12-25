@@ -1,5 +1,5 @@
-import { displayName } from '../categories';
-import type { Garment, Status } from '../types';
+import { displayName } from '@oevfits/core/wardrobe/categories';
+import type { Garment, Status } from '@oevfits/core/wardrobe/types';
 
 export const STATUS_LABELS: Record<Status, string> = {
   available: 'Available',

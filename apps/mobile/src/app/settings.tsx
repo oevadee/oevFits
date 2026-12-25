@@ -1,3 +1,4 @@
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +15,6 @@ import { TasteSection } from '@/taste/TasteSection';
 import { spacing } from '@/theme';
 import { BackupSection } from '@/wardrobe/backup/BackupSection';
 import { getMissingPhotoCount, useGarmentCounts } from '@/wardrobe/storage';
-import { ANY_STATUS } from '@/wardrobe/types';
 
 export default function SettingsScreen() {
   const person = usePerson();

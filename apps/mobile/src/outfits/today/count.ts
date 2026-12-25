@@ -1,9 +1,10 @@
+import { DEFAULT_OUTFIT_COUNT, OUTFIT_COUNTS, type OutfitCount } from '@oevfits/core/outfits/today/counts';
+
 import { createKvStore } from '@/db/kv';
 import { markProfileChanged } from '@/profile/changes';
 
-import { DEFAULT_OUTFIT_COUNT, OUTFIT_COUNTS, type OutfitCount } from './counts';
 
-export * from './counts';
+export * from '@oevfits/core/outfits/today/counts';
 
 const store = createKvStore<OutfitCount>('today.count', {
   parse: (saved) => {

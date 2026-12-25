@@ -1,5 +1,5 @@
-import { toDetails } from '@/wardrobe/storage/rows';
-import type { GarmentDetails } from '@/wardrobe/types';
+import { toDetails } from '@oevfits/core/wardrobe/storage/rows';
+import type { GarmentDetails } from '@oevfits/core/wardrobe/types';
 
 import type { PhotoFiles } from '../add/photoFiles';
 import { supabase } from '../supabase';

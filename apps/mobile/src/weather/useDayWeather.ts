@@ -1,9 +1,9 @@
+import type { DayWeather, Place } from '@oevfits/core/weather/types';
 import { useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { useCalendarDate } from './date';
 import { getState, refresh, subscribe } from './store';
-import type { DayWeather, Place } from './types';
 
 export type DayWeatherState = {
   /** Today on the phone's calendar. */

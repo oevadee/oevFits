@@ -1,8 +1,7 @@
+import { displayName } from '@oevfits/core/wardrobe/categories';
+import type { Status } from '@oevfits/core/wardrobe/types';
 import { Button, buttonClass, ConfirmDialog, Switch } from 'oev-design-system/web';
 import { useEffect, useState } from 'react';
-
-import { displayName } from '@/wardrobe/categories';
-import type { Status } from '@/wardrobe/types';
 
 import { useCloset } from '../closet';
 import type { Garment } from '../cloud/closet';

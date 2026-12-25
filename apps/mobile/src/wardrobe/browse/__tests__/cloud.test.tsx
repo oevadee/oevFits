@@ -1,10 +1,10 @@
+import { garment } from '@oevfits/core/wardrobe/browse/testing/fixtures';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 
 import { resetSync, setSync, sync } from '@/sync/ui/testing';
 import { ThemeProvider } from '@/theme';
 
 import { GarmentPager } from '../GarmentPager';
-import { garment } from '../testing/fixtures';
 import { setGarments } from '../testing/mockStorage';
 import { WardrobeScreen } from '../WardrobeScreen';
 

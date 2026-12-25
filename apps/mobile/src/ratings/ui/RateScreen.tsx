@@ -1,3 +1,5 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
+import { SCALES } from '@oevfits/core/ratings/ui/words';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useConfirmDiscard } from 'oev-design-system/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -11,14 +13,12 @@ import { Button, EmptyState, ErrorText, Loading, StepHeader, Text, ThemedInput }
 import { deleteRating, saveRating, useWornDay } from '@/ratings/storage';
 import { radius, spacing, useTheme } from '@/theme';
 
-import type { WornDay } from '../types';
 import { isDate } from './dates';
 import { DaySummary } from './DaySummary';
 import { complete, draftOf, isChanged } from './draft';
 import { ScoreScale } from './ScoreScale';
 import { tellOnce } from './told';
 import { WarmthTiles } from './WarmthTiles';
-import { SCALES } from './words';
 
 const MAX_NOTE = 500;
 

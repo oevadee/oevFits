@@ -1,9 +1,9 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
+import { ANY_STATUS, type Garment } from '@oevfits/core/wardrobe/types';
 import { useMemo } from 'react';
 
 import { useGarments } from '@/wardrobe/storage';
-import { ANY_STATUS, type Garment } from '@/wardrobe/types';
 
-import type { WornDay } from '../types';
 
 type GarmentsOf = {
   garmentsOf: (day: WornDay) => Garment[];

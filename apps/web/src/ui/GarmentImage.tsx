@@ -1,4 +1,4 @@
-import { displayName } from '@/wardrobe/categories';
+import { displayName } from '@oevfits/core/wardrobe/categories';
 
 import type { Garment } from '../cloud/closet';
 import { useSignedUrls } from '../cloud/images';

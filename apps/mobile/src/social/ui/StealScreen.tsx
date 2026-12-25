@@ -1,9 +1,11 @@
+import { stealTheLook } from '@oevfits/core/outfits/engine';
+import { missingLine } from '@oevfits/core/social/steal/words';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { Button, EmptyState, Loading, Screen, Text } from '@/components';
-import { stealTheLook } from '@/outfits/engine';
 import { LockedBar } from '@/outfits/lock/LockedBar';
 import { useLocks } from '@/outfits/lock/store';
 import { toggleLock } from '@/outfits/lock/words';
@@ -14,12 +16,10 @@ import { getWornDay } from '@/ratings/storage';
 import { spacing } from '@/theme';
 import { useDayWeather } from '@/weather';
 import { useGarments } from '@/wardrobe/storage';
-import type { Garment } from '@/wardrobe/types';
 
 import { nameOf } from '../friends/names';
 import { usePost } from '../posts/usePost';
 import { PROBLEM_WORDS } from '../problems';
-import { missingLine } from '../steal/words';
 
 const AVAILABLE = ['available' as const];
 /** "Try another" goes through these, then starts over. */

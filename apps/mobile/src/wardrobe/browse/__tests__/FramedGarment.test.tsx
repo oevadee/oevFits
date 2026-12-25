@@ -1,11 +1,11 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { placeInFrame } from '@oevfits/core/wardrobe/framing';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { paletteFor, ThemeProvider } from '@/theme';
 
-import { CATEGORY_INFO } from '../../categories';
 import { FramedGarment } from '../../FramedGarment';
-import { placeInFrame } from '../../framing';
 
 jest.mock('expo-sqlite/kv-store', () => ({
   __esModule: true,

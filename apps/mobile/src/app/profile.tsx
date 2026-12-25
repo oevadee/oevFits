@@ -1,3 +1,4 @@
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 
@@ -12,7 +13,6 @@ import { OwnProfileForm } from '@/social/ui/OwnProfileForm';
 import { useSyncStatus } from '@/sync';
 import { needsOwner } from '@/sync/ui/words';
 import { useGarmentCounts } from '@/wardrobe/storage';
-import { ANY_STATUS } from '@/wardrobe/types';
 
 /** Who the owner is, three numbers, and the way into Settings. */
 export default function ProfileScreen() {

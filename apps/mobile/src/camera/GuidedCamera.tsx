@@ -1,3 +1,5 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useIsFocused } from 'expo-router';
@@ -8,8 +10,6 @@ import { ActivityIndicator, AppState, Linking, Pressable, StyleSheet, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { palettes, radius, spacing } from '@/theme';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { Category } from '@/wardrobe/types';
 
 import { CameraMessage, CameraText, RoundButton } from './controls';
 import { readGuideOn, writeGuideOn } from './guidePreference';

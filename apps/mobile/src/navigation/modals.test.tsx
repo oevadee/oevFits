@@ -22,10 +22,10 @@ jest.mock('@/wardrobe/photo/convert', () => ({ toWebp: jest.fn() }));
 jest.mock('@/wardrobe/photo/pickPhoto', () => ({ pickPhoto: jest.fn() }));
 jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
-  const { defaultDetails } = jest.requireActual('@/wardrobe/categories');
+  const { defaultDetails } = jest.requireActual('@oevfits/core/wardrobe/categories');
   const photo = { cutoutPath: 'c', thumbnailPath: 't', originalPath: 'o', width: 900, height: 1200 };
   const garment = { ...defaultDetails('shoes'), id: 'g1', createdAt: 1, updatedAt: 1, photo };
-  const { emptyCounts } = jest.requireActual('@/wardrobe/storage/rows');
+  const { emptyCounts } = jest.requireActual('@oevfits/core/wardrobe/storage/rows');
   return {
     addGarment: jest.fn(), updateGarment: jest.fn(), replacePhoto: jest.fn(),
     resolveUri: (path: string) => `file:///${path}`,

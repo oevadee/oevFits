@@ -1,3 +1,6 @@
+import { MANUAL_WEATHER } from '@oevfits/core/weather/manual';
+import { searchPlaces, type FoundPlace } from '@oevfits/core/weather/openMeteo';
+import type { Place } from '@oevfits/core/weather/types';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
@@ -7,11 +10,8 @@ import { spacing } from '@/theme';
 
 import { Attribution } from './Attribution';
 import { locate } from './locate';
-import { MANUAL_WEATHER } from './manual';
 import { ManualPicker } from './ManualPicker';
-import { searchPlaces, type FoundPlace } from './openMeteo';
 import { clearManualWeather, setManualWeather, setPlace } from './store';
-import type { Place } from './types';
 import { useDayWeather } from './useDayWeather';
 
 const SEARCH_DELAY_MS = 350;

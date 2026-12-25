@@ -1,11 +1,10 @@
+import type { OutfitPlan } from '@oevfits/core/outfits/types';
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import type { Garment, NewGarment } from '@oevfits/core/wardrobe/types';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { OutfitPlan } from '@/outfits/types';
-
-import { defaultDetails } from '../categories';
-import type { Garment, NewGarment } from '../types';
 import type { BackupManifest } from './manifest';
 
 const mockRoot = { current: '' };

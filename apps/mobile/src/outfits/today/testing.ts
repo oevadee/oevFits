@@ -1,4 +1,4 @@
-import type { DayOutfit, OutfitHistory, OutfitPlan } from '../types';
+import type { DayOutfit, OutfitHistory, OutfitPlan } from '@oevfits/core/outfits/types';
 
 // An in-memory stand-in for '@/outfits/storage'. Like the real one it takes a moment, and tells its
 // listeners before the caller gets its answer.

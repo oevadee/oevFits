@@ -1,5 +1,5 @@
-import { CATEGORY_INFO } from '../categories';
-import type { Category, Garment, Occasion, Season, Status } from '../types';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import type { Category, Garment, Occasion, Season, Status } from '@oevfits/core/wardrobe/types';
 
 export type GarmentFilter = {
   category?: Category;

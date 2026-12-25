@@ -1,9 +1,10 @@
-import type { SqlValue } from '@/db/sql';
+import type { SqlValue } from '@oevfits/core/db/sql';
+import type { OutfitItem } from '@oevfits/core/outfits/types';
+import { toDetails } from '@oevfits/core/wardrobe/storage/rows';
+import { CATEGORIES, PATTERNS, STATUSES } from '@oevfits/core/wardrobe/types';
+
 import { parseOutfit, parseWear } from '@/outfits/storage/backup';
-import type { OutfitItem } from '@/outfits/types';
 import { parseRating } from '@/ratings/storage/backup';
-import { toDetails } from '@/wardrobe/storage/rows';
-import { CATEGORIES, PATTERNS, STATUSES } from '@/wardrobe/types';
 import { isId, isTime, toPhoto, type Fields } from '@/wardrobe/storage/validate';
 
 import type { SyncKind } from './types';

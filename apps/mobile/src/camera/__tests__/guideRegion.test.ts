@@ -1,7 +1,6 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
 import type { CutoutInstance } from 'garment-cutout';
-
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { FRAME_RATIO } from '@/wardrobe/framing';
 
 import { guideArea, guideRegionInPhoto, pickInstances } from '../guideRegion';
 

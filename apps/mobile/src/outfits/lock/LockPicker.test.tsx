@@ -1,7 +1,7 @@
+import { garment } from '@oevfits/core/wardrobe/browse/testing/fixtures';
 import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
-import { garment } from '@/wardrobe/browse/testing/fixtures';
 import { setFailing, setGarments } from '@/wardrobe/browse/testing/mockStorage';
 
 import { LockPicker } from './LockPicker';

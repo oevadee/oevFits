@@ -1,7 +1,8 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import type { Garment, Slot } from '@oevfits/core/wardrobe/types';
+
 import { createKvStore } from '@/db/kv';
 import { markProfileChanged } from '@/profile/changes';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { Garment, Slot } from '@/wardrobe/types';
 
 /**
  * Locked in: garments that every outfit wears until the owner unlocks them. One per slot, so a new

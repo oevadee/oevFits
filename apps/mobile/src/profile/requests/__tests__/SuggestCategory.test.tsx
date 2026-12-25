@@ -1,9 +1,9 @@
+import type { CategoryRequest } from '@oevfits/core/profile/requests/rules';
 import { render, screen, userEvent } from '@testing-library/react-native';
 
 import { setSync } from '@/sync/ui/testing';
 import { ThemeProvider } from '@/theme';
 
-import type { CategoryRequest } from '../rules';
 import { SuggestCategory } from '../SuggestCategory';
 
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);

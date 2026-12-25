@@ -1,10 +1,9 @@
+import { CATEGORY_GROUPS, categoriesFrom, enabledCategories, ownedNote } from '@oevfits/core/profile/categoryRules';
+import { existingCategory, NAME_MAX, NAME_MIN, RESULT_WORDS, STATUS_WORDS } from '@oevfits/core/profile/requests/rules';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { CATEGORIES, type Category } from '@oevfits/core/wardrobe/types';
 import { Button, Card, Chip, Row, Rows, Switch, TextField } from 'oev-design-system/web';
 import { type FormEvent, useState } from 'react';
-
-import { CATEGORY_GROUPS, categoriesFrom, enabledCategories, ownedNote } from '@/profile/categoryRules';
-import { existingCategory, NAME_MAX, NAME_MIN, RESULT_WORDS, STATUS_WORDS } from '@/profile/requests/rules';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { fetchMyRequests, requestCategory } from '../cloud/requests';
 import { useEnabledCategories, useOwnedCounts, useProfile } from '../profile';

@@ -1,6 +1,5 @@
+import type { DayWeather, ManualWeather, Place } from '@oevfits/core/weather/types';
 import { useCallback, useEffect, useState } from 'react';
-
-import type { DayWeather, ManualWeather, Place } from '@/weather/types';
 
 import { dayOf } from '../cloud/closet';
 import { forecastToday, readManual, readPlace, writeManual, writePlace } from './weather';

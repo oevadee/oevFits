@@ -1,3 +1,4 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button, Text } from '@/components';
@@ -5,7 +6,6 @@ import { spacing } from '@/theme';
 import { describeFeels, describeRain } from '@/weather';
 import { useCalendarDate } from '@/weather/date';
 
-import type { WornDay } from '../types';
 import { dateInWords } from './dates';
 import { OutfitPreview } from './OutfitPreview';
 import { useGarmentsOf } from './useGarmentsOf';

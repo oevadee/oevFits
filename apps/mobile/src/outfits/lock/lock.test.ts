@@ -1,4 +1,5 @@
-import { garment } from '../engine/testing';
+import { garment } from '@oevfits/core/outfits/engine/testing';
+
 import { getLocks, lockIn, resetLocks, unlock, unlockAll } from './store';
 import { toggleLock } from './words';
 

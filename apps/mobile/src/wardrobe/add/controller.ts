@@ -1,12 +1,12 @@
+import { newDetails, type Edits } from '@oevfits/core/wardrobe/form/details';
+import { LOOK_STRENGTH, lookFor, type Look } from '@oevfits/core/wardrobe/photo/looks';
+import type { Category, GarmentColor, NewGarment } from '@oevfits/core/wardrobe/types';
 import type { AnalyzeResult, RenderOptions, RenderResult } from 'garment-cutout';
 
-import { newDetails, type Edits } from '../form/details';
 import type { ConvertResult } from '../photo/convert';
-import { LOOK_STRENGTH, lookFor, type Look } from '../photo/looks';
 import type { NormalizedPoint } from '../photo/geometry';
 import { messageFor } from '../photo/messages';
 import { createSessions } from '../photo/sessions';
-import type { Category, GarmentColor, NewGarment } from '../types';
 import {
   reduce,
   sessionsOf,

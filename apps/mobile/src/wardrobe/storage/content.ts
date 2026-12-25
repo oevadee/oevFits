@@ -1,9 +1,10 @@
+import { toDetails, type DeletedGarment } from '@oevfits/core/wardrobe/storage/rows';
+import type { Garment, Pattern } from '@oevfits/core/wardrobe/types';
+
 import { parseOutfit, parseWear } from '@/outfits/storage/backup';
 import { parseRating } from '@/ratings/storage/backup';
 
-import type { Garment, Pattern } from '../types';
 import { BACKUP_FORMAT_VERSION, type BackupContent } from './manifest';
-import { toDetails, type DeletedGarment } from './rows';
 import { isFields, isId, isTime, toEntries, toPhoto, type Fields } from './validate';
 
 /** Why a file cannot be restored at all. */

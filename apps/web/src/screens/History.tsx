@@ -1,9 +1,8 @@
 'use client';
 
+import { displayName } from '@oevfits/core/wardrobe/categories';
 import { Button, Card, EmptyState, IconButton, Page, Row, Rows } from 'oev-design-system/web';
 import { useMemo, useState } from 'react';
-
-import { displayName } from '@/wardrobe/categories';
 
 import { type Closet, dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { useCloset } from '../closet';

@@ -1,6 +1,6 @@
+import { paletteFor } from '@oevfits/core/theme/colors';
 import type { ThemeStoreOptions } from 'oev-design-system/web';
 
-import { paletteFor } from '@/theme/colors';
 
 /** For the theme store, and for the script of the first paint, which the server writes. */
 export const THEME_OPTIONS = {

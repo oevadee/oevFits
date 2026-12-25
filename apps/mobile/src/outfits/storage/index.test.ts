@@ -1,6 +1,6 @@
-import type { DayWeather } from '@/weather/types';
+import type { OutfitPlan } from '@oevfits/core/outfits/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
-import type { OutfitPlan } from '../types';
 
 jest.mock('expo-sqlite', () => ({
   openDatabaseAsync: async () =>

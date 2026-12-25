@@ -1,4 +1,5 @@
-import { garment, weather } from '@/outfits/engine/testing';
+import { garment, weather } from '@oevfits/core/outfits/engine/testing';
+
 import { resetSync, setSync } from '@/sync/ui/testing';
 
 import * as api from '../api';

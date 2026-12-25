@@ -1,7 +1,7 @@
+import { serialize, type Db } from '@oevfits/core/db/sql';
 import { openDatabaseAsync } from 'expo-sqlite';
 
 import { migrate } from './migrations';
-import { serialize, type Db } from './sql';
 
 let opening: Promise<Db> | null = null;
 

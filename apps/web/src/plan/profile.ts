@@ -1,5 +1,5 @@
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { OCCASIONS, type Category, type Occasion, type Slot } from '@/wardrobe/types';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { OCCASIONS, type Category, type Occasion, type Slot } from '@oevfits/core/wardrobe/types';
 
 import { supabase } from '../supabase';
 

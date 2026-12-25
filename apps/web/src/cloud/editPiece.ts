@@ -1,4 +1,4 @@
-import type { GarmentDetails } from '@/wardrobe/types';
+import type { GarmentDetails } from '@oevfits/core/wardrobe/types';
 
 import type { PhotoFiles } from '../add/photoFiles';
 import { supabase } from '../supabase';

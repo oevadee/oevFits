@@ -1,8 +1,8 @@
+import { emptyCounts } from '@oevfits/core/wardrobe/storage/rows';
+import type { Garment, GarmentDetails } from '@oevfits/core/wardrobe/types';
 import { useSyncExternalStore } from 'react';
 
-import { emptyCounts } from '../../storage/rows';
 import { createMatcher, DEFAULT_STATUSES, type GarmentFilter } from '../../storage/filter';
-import type { Garment, GarmentDetails } from '../../types';
 
 // An in-memory wardrobe with the same hooks as the real storage.
 let garments: Garment[] = [];

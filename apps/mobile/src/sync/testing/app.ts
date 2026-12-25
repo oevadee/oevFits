@@ -1,9 +1,8 @@
 /** Test helpers only. Never import this from app code. */
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import type { NewGarment } from '@oevfits/core/wardrobe/types';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { defaultDetails } from '@/wardrobe/categories';
-import type { NewGarment } from '@/wardrobe/types';
 
 import type { Run } from '../run';
 import type { Phone } from './phone';

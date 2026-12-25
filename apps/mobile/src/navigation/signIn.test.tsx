@@ -23,7 +23,7 @@ import { OWNER, resetSync, setSync, sync } from '@/sync/ui/testing';
 jest.mock('@/sync', () => jest.requireActual('@/sync/ui/testing').sync);
 jest.mock('@/wardrobe/photo/cache', () => ({ clearCaptureCache: () => {} }));
 jest.mock('@/wardrobe/storage', () => {
-  const { emptyCounts } = jest.requireActual('@/wardrobe/storage/rows');
+  const { emptyCounts } = jest.requireActual('@oevfits/core/wardrobe/storage/rows');
   return {
     getMissingPhotoCount: async () => 0,
     resolveUri: (path: string) => `file:///${path}`,

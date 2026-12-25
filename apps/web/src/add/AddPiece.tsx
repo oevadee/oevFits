@@ -1,12 +1,11 @@
 'use client';
 
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { draftDetails, newDetails, withoutEdit, type Edits } from '@oevfits/core/wardrobe/form/details';
+import { LOOK_OPTIONS, lookFor, type Look } from '@oevfits/core/wardrobe/photo/looks';
+import { type Category } from '@oevfits/core/wardrobe/types';
 import { Button, Card, Chip, Loading, Page, Segmented } from 'oev-design-system/web';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { draftDetails, newDetails, withoutEdit, type Edits } from '@/wardrobe/form/details';
-import { LOOK_OPTIONS, lookFor, type Look } from '@/wardrobe/photo/looks';
-import { type Category } from '@/wardrobe/types';
 
 import { useCloset } from '../closet';
 import { addPiece } from '../cloud/addPiece';

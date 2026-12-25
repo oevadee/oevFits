@@ -1,8 +1,8 @@
 /** Test helpers only. Never import this from app code. */
+import type { SqlDb, SqlValue } from '@oevfits/core/db/sql';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { SqlDb, SqlValue } from './sql';
 
 /** Runs the app's SQL against Node's built-in SQLite. */
 export function createNodeDb(path = ':memory:'): SqlDb & { closeAsync(): Promise<void> } {

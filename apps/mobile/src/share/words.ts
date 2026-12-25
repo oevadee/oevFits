@@ -1,5 +1,6 @@
+import type { DayWeather } from '@oevfits/core/weather/types';
+
 import { describeFeels, describeRain } from '@/weather';
-import type { DayWeather } from '@/weather/types';
 
 /** 'Friday, 18 December', with the year when it is not this one. Never 'Today': the picture outlives the day. */
 export function cardDate(date: string, today: string): string {

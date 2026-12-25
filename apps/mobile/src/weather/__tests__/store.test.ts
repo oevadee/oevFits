@@ -1,4 +1,4 @@
-import type { DayWeather } from '../types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
 const mockKv = new Map<string, string>();
 jest.mock('expo-sqlite/kv-store', () => ({
@@ -9,7 +9,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
   },
 }));
 const mockFetch = jest.fn();
-jest.mock('../openMeteo', () => ({ fetchForecast: (...args: unknown[]) => mockFetch(...args) }));
+jest.mock('@oevfits/core/weather/openMeteo', () => ({ fetchForecast: (...args: unknown[]) => mockFetch(...args) }));
 
 const warsaw = { name: 'Warsaw', latitude: 52.2, longitude: 21 };
 const oslo = { name: 'Oslo', latitude: 59.9, longitude: 10.8 };

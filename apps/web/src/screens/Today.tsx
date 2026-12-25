@@ -1,11 +1,10 @@
 'use client';
 
+import type { SuggestProblem } from '@oevfits/core/outfits/types';
+import { displayName } from '@oevfits/core/wardrobe/categories';
+import { OCCASIONS, type Occasion } from '@oevfits/core/wardrobe/types';
 import { Button, Card, Chip, EmptyState, IconButton, Loading, Page, Row, Rows } from 'oev-design-system/web';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-
-import type { SuggestProblem } from '@/outfits/types';
-import { displayName } from '@/wardrobe/categories';
-import { OCCASIONS, type Occasion } from '@/wardrobe/types';
 
 import { dayOf as isoDay, scoreOf } from '../cloud/closet';
 import { fetchFeed, nameOf, type Post } from '../cloud/social';

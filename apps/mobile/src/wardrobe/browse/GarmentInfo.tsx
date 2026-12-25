@@ -1,12 +1,12 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { colorName, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '@oevfits/core/wardrobe/form/labels';
+import { SEASONS, type Garment, type GarmentColor } from '@oevfits/core/wardrobe/types';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { radius, spacing, useTheme } from '@/theme';
 
-import { CATEGORY_INFO } from '../categories';
-import { colorName, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '../form/labels';
-import { SEASONS, type Garment, type GarmentColor } from '../types';
 
 export function GarmentInfo({ garment }: { garment: Garment }) {
   const occasionsOn = useOccasionsEnabled();

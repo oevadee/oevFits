@@ -1,10 +1,10 @@
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 
 import { ThemeProvider } from '@/theme';
 
-import { defaultDetails } from '../categories';
 import { analysis, relit, rendered } from '../photo/testFixtures';
-import type { Garment } from '../types';
 import { EditScreen } from './EditScreen';
 
 const navy = { hex: '#1B2440', share: 0.8 };
@@ -27,7 +27,7 @@ const mockRendered = rendered;
 
 jest.mock('../storage', () => ({
   useGarment: () => mockLive,
-  useCategoryCounts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts,
+  useCategoryCounts: jest.requireActual('@oevfits/core/wardrobe/storage/rows').emptyCounts,
   updateGarment: (...args: unknown[]) => mockUpdate(...args),
   replacePhoto: (...args: unknown[]) => mockReplace(...args),
   resolveUri: (path: string) => `file:///documents/${path}`,

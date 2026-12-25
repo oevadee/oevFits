@@ -1,6 +1,7 @@
+import type { DayWeather, Place } from '@oevfits/core/weather/types';
+
 import { loadKv, writeKv } from '@/db/kv';
 
-import type { DayWeather, Place } from './types';
 
 const PLACE_KEY = 'weather.place';
 const DAYS_KEY = 'weather.days';

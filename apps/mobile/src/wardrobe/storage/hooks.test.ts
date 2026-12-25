@@ -1,9 +1,9 @@
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import { emptyCounts } from '@oevfits/core/wardrobe/storage/rows';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-import { defaultDetails } from '../categories';
-import type { Garment } from '../types';
 import { useCategoryCounts, useGarment, useGarments } from './hooks';
-import { emptyCounts } from './rows';
 
 const mockStore = {
   listGarments: jest.fn(),

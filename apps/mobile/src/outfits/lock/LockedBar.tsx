@@ -1,11 +1,11 @@
+import { spokenName } from '@oevfits/core/outfits/today/names';
+import type { Garment } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Chip, Text } from '@/components';
 import { spacing } from '@/theme';
-import type { Garment } from '@/wardrobe/types';
-import type { DayWeather } from '@/weather/types';
 
-import { spokenName } from '../today/names';
 import { unlock, unlockAll, type Lock } from './store';
 import { clashLines, lockedGarments } from './words';
 

@@ -1,10 +1,10 @@
+import { emptyCounts } from '@oevfits/core/wardrobe/storage/rows';
+import type { Category, Garment } from '@oevfits/core/wardrobe/types';
 import { useMemo } from 'react';
 
 import { useLive } from '@/db/useLive';
 
-import type { Category, Garment } from '../types';
 import type { GarmentFilter } from './filter';
-import { emptyCounts } from './rows';
 import { countGarments, getGarment, listGarments, subscribe } from './store';
 
 const NO_GARMENTS: Garment[] = [];

@@ -1,9 +1,10 @@
-import type { SqlDb, SqlValue } from '@/db/sql';
+import type { SqlDb, SqlValue } from '@oevfits/core/db/sql';
+import { selectItems, toBreakdown } from '@oevfits/core/outfits/storage/rows';
+import type { Rating, RatingInput, Score, StoredDay, WarmthFelt } from '@oevfits/core/ratings/types';
+
 import { toWeather } from '@/outfits/storage/backup';
-import { selectItems, toBreakdown } from '@/outfits/storage/rows';
 import type { Fields } from '@/wardrobe/storage/validate';
 
-import type { Rating, RatingInput, Score, WarmthFelt, WornDay } from '../types';
 
 const WARMTHS: readonly WarmthFelt[] = ['cold', 'right', 'hot'];
 
@@ -16,9 +17,6 @@ export function toRatingInput({ look, feel, comfort, warmth, note }: Fields): Ra
   if (!isScore(look) || !isScore(feel) || !isScore(comfort) || !felt) return null;
   return { look, feel, comfort, warmth: felt, note: typeof note === 'string' ? note : '' };
 }
-
-/** A worn day, and whether all its garments still exist. */
-export type StoredDay = WornDay & { complete: boolean };
 
 type DayRow = {
   wearId: string;

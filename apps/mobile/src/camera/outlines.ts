@@ -1,4 +1,4 @@
-import type { Category } from '@/wardrobe/types';
+import type { Category } from '@oevfits/core/wardrobe/types';
 
 /**
  * A line drawing of one garment. Only the left half is drawn (x from 0 to width / 2); the right half

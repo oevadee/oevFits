@@ -1,4 +1,4 @@
-import type { Garment } from '../types';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 
 /** The page that fills most of the view. Stays in range while the list bounces at its ends. */
 export function pageAt(offset: number, width: number, count: number): number {

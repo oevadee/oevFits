@@ -1,10 +1,10 @@
+import { OCCASIONS, type Occasion } from '@oevfits/core/wardrobe/types';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { Chip } from '@/components';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { spacing } from '@/theme';
-import { OCCASIONS, type Occasion } from '@/wardrobe/types';
 
 import { setOccasion } from './occasion';
 

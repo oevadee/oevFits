@@ -1,6 +1,6 @@
-import { CATEGORY_INFO, displayName } from '../categories';
-import { colorName } from '../form/labels';
-import type { Garment } from '../types';
+import { CATEGORY_INFO, displayName } from '@oevfits/core/wardrobe/categories';
+import { colorName } from '@oevfits/core/wardrobe/form/labels';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 
 /** The words a garment can be found by: its name, its category and its colours. */
 function wordsOf(garment: Garment): string {

@@ -1,3 +1,5 @@
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { StyleSheet, View } from 'react-native';
 
 import { GuideOutline } from '@/camera/guides';
@@ -5,8 +7,6 @@ import { Text } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
 import { GarmentTile } from '../FramedGarment';
-import { FRAME_RATIO } from '../framing';
-import type { Category } from '../types';
 
 type Props = {
   category: Category;

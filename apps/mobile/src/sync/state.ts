@@ -1,4 +1,4 @@
-import type { Db, SqlDb } from '@/db/sql';
+import type { Db, SqlDb } from '@oevfits/core/db/sql';
 
 import type { Cloud, User } from './cloud';
 import { forgetProfile } from './profile';

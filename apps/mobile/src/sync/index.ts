@@ -1,10 +1,10 @@
+import type { Db } from '@oevfits/core/db/sql';
 import { addNetworkStateListener, getNetworkStateAsync } from 'expo-network';
 import { useSyncExternalStore } from 'react';
 import type { File } from 'expo-file-system';
 import { AppState } from 'react-native';
 
 import { getDb } from '@/db/db';
-import type { Db } from '@/db/sql';
 import { notifyOutfits, subscribeOutfits } from '@/outfits/storage/store';
 import { isProfileDirty, subscribeProfile } from '@/profile/changes';
 import { notifyRatings, subscribeRatings } from '@/ratings/storage/store';

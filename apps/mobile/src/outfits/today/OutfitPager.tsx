@@ -1,11 +1,11 @@
+import type { DayOutfit } from '@oevfits/core/outfits/types';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { Button, Glass, IconButton, Text } from '@/components';
 import { radius, spacing } from '@/theme';
-import type { Garment } from '@/wardrobe/types';
 
-import type { DayOutfit } from '../types';
 import { OutfitTile } from './OutfitTile';
 import { PageDots } from './PageDots';
 import { WhyLine } from './WhyLine';

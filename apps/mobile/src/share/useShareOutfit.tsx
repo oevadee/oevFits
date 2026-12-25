@@ -1,9 +1,8 @@
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import * as Sharing from 'expo-sharing';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Alert, PixelRatio, StyleSheet, View } from 'react-native';
 import { captureRef, releaseCapture } from 'react-native-view-shot';
-
-import type { Garment } from '@/wardrobe/types';
 
 import { CARD, CARD_PX, ShareCard } from './ShareCard';
 

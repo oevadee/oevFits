@@ -1,10 +1,10 @@
-import { COLOR_SAMPLE_SIZE, extractColors } from '@/wardrobe/photo/colorExtraction';
+import { COLOR_SAMPLE_SIZE, extractColors } from '@oevfits/core/wardrobe/photo/colorExtraction';
 import {
   CUTOUT_MAX_SIZE, CUTOUT_PADDING, MAX_IMAGE_SIZE, ORIGINAL_JPEG_QUALITY, THUMBNAIL_MAX_SIZE, WEBP_QUALITY,
   fitted, padded, visibleBounds, type Bounds,
-} from '@/wardrobe/photo/cutoutGeometry';
-import { LOOK_STRENGTH, type Look } from '@/wardrobe/photo/looks';
-import type { GarmentColor } from '@/wardrobe/types';
+} from '@oevfits/core/wardrobe/photo/cutoutGeometry';
+import { LOOK_STRENGTH, type Look } from '@oevfits/core/wardrobe/photo/looks';
+import type { GarmentColor } from '@oevfits/core/wardrobe/types';
 
 import type { LightJob } from './studioLight.worker';
 

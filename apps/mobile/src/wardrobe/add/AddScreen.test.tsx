@@ -1,9 +1,9 @@
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
 import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import { ThemeProvider } from '@/theme';
 
-import { defaultDetails } from '../categories';
 import { analysis, relit, rendered } from '../photo/testFixtures';
 import { AddScreen } from './AddScreen';
 
@@ -31,7 +31,7 @@ jest.mock('@/camera', () => ({
 }));
 jest.mock('../storage', () => ({
   addGarment: (input: unknown) => mockAddGarment(input),
-  useCategoryCounts: jest.requireActual('@/wardrobe/storage/rows').emptyCounts,
+  useCategoryCounts: jest.requireActual('@oevfits/core/wardrobe/storage/rows').emptyCounts,
 }));
 jest.mock('../photo/convert', () => ({ toWebp: async () => ({ format: 'webp', uri: 'file:///cutout.webp' }) }));
 jest.mock('../photo/pickPhoto', () => ({ pickPhoto: () => mockPickPhoto() }));

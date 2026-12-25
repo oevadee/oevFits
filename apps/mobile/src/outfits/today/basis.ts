@@ -1,14 +1,7 @@
+import type { Basis } from '@oevfits/core/outfits/today/plan';
+
 import { loadKv, writeKv } from '@/db/kv';
 
-/** The weather that today's outfits were made for. */
-export type Basis = {
-  date: string;
-  feelsDay: number;
-  wet: boolean;
-  tooLight: boolean;
-  /** In clo, as learned from ratings: the target was `targetClo(feelsDay, warmthOffset)`. */
-  warmthOffset: number;
-};
 
 const KEY = 'today.basis';
 const WHAT = 'what the outfits were made for';
@@ -31,4 +24,4 @@ export function writeBasis(basis: Basis): Basis {
   return basis;
 }
 
-export { weatherChanged } from './plan';
+export { weatherChanged } from '@oevfits/core/outfits/today/plan';

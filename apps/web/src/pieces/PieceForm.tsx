@@ -1,10 +1,9 @@
+import { CATEGORY_INFO, isAllYear } from '@oevfits/core/wardrobe/categories';
+import { makeMain, toggled, type Edits } from '@oevfits/core/wardrobe/form/details';
+import { colorName, LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '@oevfits/core/wardrobe/form/labels';
+import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@oevfits/core/wardrobe/types';
 import { Button, Chip, Row, Rows, Switch, TextArea, TextField } from 'oev-design-system/web';
 import type { ReactNode } from 'react';
-
-import { CATEGORY_INFO, isAllYear } from '@/wardrobe/categories';
-import { makeMain, toggled, type Edits } from '@/wardrobe/form/details';
-import { colorName, LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '@/wardrobe/form/labels';
-import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails, type Occasion } from '@/wardrobe/types';
 
 import { useEnabledCategories, useProfile } from '../profile';
 

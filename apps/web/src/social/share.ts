@@ -1,7 +1,7 @@
-import { fitted } from '@/wardrobe/photo/cutoutGeometry';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { describeFeels, describeRain } from '@/weather/describe';
-import type { DayWeather } from '@/weather/types';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { fitted } from '@oevfits/core/wardrobe/photo/cutoutGeometry';
+import { describeFeels, describeRain } from '@oevfits/core/weather/describe';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
 import { blobOf, canvasOf } from '../add/photoFiles';
 import { fetchSharedDay, type PostItem, type PostWeather, type SharedDay, sharePost, unsharePost } from '../cloud/social';

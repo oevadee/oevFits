@@ -1,7 +1,7 @@
+import { ANY_STATUS, CATEGORIES, type Category } from '@oevfits/core/wardrobe/types';
 import { useMemo } from 'react';
 
 import { useCategoryCounts } from '@/wardrobe/storage';
-import { ANY_STATUS, CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { enabledCategories, useChosenCategories } from './categories';
 

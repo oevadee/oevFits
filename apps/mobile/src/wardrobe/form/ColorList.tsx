@@ -1,11 +1,11 @@
+import { makeMain } from '@oevfits/core/wardrobe/form/details';
+import { colorName } from '@oevfits/core/wardrobe/form/labels';
+import type { GarmentColor } from '@oevfits/core/wardrobe/types';
 import { StyleSheet, View } from 'react-native';
 
 import { Button, Text } from '@/components';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
-import type { GarmentColor } from '../types';
-import { makeMain } from './details';
-import { colorName } from './labels';
 
 type Props = {
   colors: GarmentColor[];

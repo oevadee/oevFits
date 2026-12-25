@@ -1,11 +1,11 @@
+import { spokenName } from '@oevfits/core/outfits/today/names';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { layOut } from '@/outfits/today/layout';
-import { spokenName } from '@/outfits/today/names';
 import { FramedGarment, GarmentTile } from '@/wardrobe/FramedGarment';
 import { resolveUri } from '@/wardrobe/storage';
-import type { Garment } from '@/wardrobe/types';
 
 type Props = {
   /** The same array as long as nothing changes, or every row of a list draws again. */

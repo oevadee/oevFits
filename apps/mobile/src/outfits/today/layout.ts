@@ -1,8 +1,8 @@
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { FRAME_RATIO, placeInFrame, type Placement } from '@/wardrobe/framing';
-import type { Category, Garment, Slot } from '@/wardrobe/types';
+import { OUTFIT_SLOTS } from '@oevfits/core/outfits/types';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO, placeInFrame, type Placement } from '@oevfits/core/wardrobe/framing';
+import type { Category, Garment, Slot } from '@oevfits/core/wardrobe/types';
 
-import { OUTFIT_SLOTS } from '../types';
 
 /**
  * Width of the display area per category, in centimetres, so that clothes keep believable

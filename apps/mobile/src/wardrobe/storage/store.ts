@@ -1,11 +1,3 @@
-import { createChanges } from '@/db/changes';
-import { getDb } from '@/db/db';
-import { countMissing, discardCacheFiles, removeStoredDir } from '@/db/files';
-import { createId } from '@/db/id';
-
-import type { Category, Garment, GarmentDetails, GarmentPhoto, NewGarment } from '../types';
-import { garmentDir, photoDir, storePhoto } from './files';
-import { createMatcher, DEFAULT_STATUSES, needsMatcher, type GarmentFilter } from './filter';
 import {
   countByCategory,
   emptyCounts,
@@ -18,7 +10,16 @@ import {
   selectPresentPhotoPaths,
   softDeleteGarment,
   updateDetails,
-} from './rows';
+} from '@oevfits/core/wardrobe/storage/rows';
+import type { Category, Garment, GarmentDetails, GarmentPhoto, NewGarment } from '@oevfits/core/wardrobe/types';
+
+import { createChanges } from '@/db/changes';
+import { getDb } from '@/db/db';
+import { countMissing, discardCacheFiles, removeStoredDir } from '@/db/files';
+import { createId } from '@/db/id';
+
+import { garmentDir, photoDir, storePhoto } from './files';
+import { createMatcher, DEFAULT_STATUSES, needsMatcher, type GarmentFilter } from './filter';
 
 const { subscribe, notify } = createChanges();
 export { notify as notifyGarments, subscribe };

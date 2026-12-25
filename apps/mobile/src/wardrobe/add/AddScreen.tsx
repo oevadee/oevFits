@@ -1,3 +1,5 @@
+import { draftDetails } from '@oevfits/core/wardrobe/form/details';
+import { CATEGORIES, type Category } from '@oevfits/core/wardrobe/types';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,10 +8,8 @@ import { StyleSheet, View } from 'react-native';
 import { Button, confirmDiscard, FooterScreen, StepHeader } from '@/components';
 import { useEnabledCategories } from '@/profile/useCategories';
 
-import { draftDetails } from '../form/details';
 import { GarmentForm } from '../form/GarmentForm';
 import { addGarment } from '../storage';
-import { CATEGORIES, type Category } from '../types';
 import { CategoryGrid } from './CategoryGrid';
 import type { Flow } from './controller';
 import { FlowSteps, STEP_TITLES, useStepAnnouncements } from './FlowSteps';

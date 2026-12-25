@@ -1,8 +1,7 @@
+import { categoriesFrom, enabledCategories } from '@oevfits/core/profile/categoryRules';
+import { CATEGORIES, type Category } from '@oevfits/core/wardrobe/types';
 import type { SaveProfileResult } from 'oev-design-system/tokens';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-
-import { categoriesFrom, enabledCategories } from '@/profile/categoryRules';
-import { CATEGORIES, type Category } from '@/wardrobe/types';
 
 import { useCloset } from './closet';
 import { fetchMe, hasJoined, type Me, saveMe } from './cloud/account';

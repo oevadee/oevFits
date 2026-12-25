@@ -1,9 +1,10 @@
+import type { SqlDb } from '@oevfits/core/db/sql';
+import type { Rating } from '@oevfits/core/ratings/types';
+
 import { getDb } from '@/db/db';
-import type { SqlDb } from '@/db/sql';
 import { isNewer } from '@/outfits/storage/backup';
 import { isId, isTime, type Fields } from '@/wardrobe/storage/validate';
 
-import type { Rating } from '../types';
 import { toRatingInput } from './rows';
 
 export { notifyRatings } from './store';

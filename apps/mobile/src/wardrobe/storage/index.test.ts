@@ -1,10 +1,10 @@
+import { defaultDetails } from '@oevfits/core/wardrobe/categories';
+import type { NewGarment } from '@oevfits/core/wardrobe/types';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { defaultDetails } from '../categories';
-import type { NewGarment } from '../types';
 
 const mockRoot = { current: '' };
 const mockZip = jest.fn();

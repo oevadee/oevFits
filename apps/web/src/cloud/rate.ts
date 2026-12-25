@@ -1,4 +1,4 @@
-import type { RatingInput } from '@/ratings/types';
+import type { RatingInput } from '@oevfits/core/ratings/types';
 
 import { supabase } from '../supabase';
 import { createId } from './wear';

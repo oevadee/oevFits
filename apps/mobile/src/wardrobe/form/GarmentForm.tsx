@@ -1,3 +1,7 @@
+import { CATEGORY_INFO, isAllYear } from '@oevfits/core/wardrobe/categories';
+import { toggled, type Edits } from '@oevfits/core/wardrobe/form/details';
+import { LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from '@oevfits/core/wardrobe/form/labels';
+import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails } from '@oevfits/core/wardrobe/types';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,12 +10,8 @@ import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { useEnabledCategories } from '@/profile/useCategories';
 import { spacing } from '@/theme';
 
-import { CATEGORY_INFO, isAllYear } from '../categories';
-import { CATEGORIES, OCCASIONS, PATTERNS, SEASONS, type Category, type GarmentDetails } from '../types';
 import { Choices } from './Choices';
 import { ColorList } from './ColorList';
-import { toggled, type Edits } from './details';
-import { LEVELS, PATTERN_LABELS, SEASON_LABELS, WARMTH_LABELS } from './labels';
 
 const CATEGORY_LABELS = Object.fromEntries(
   CATEGORIES.map((category) => [category, CATEGORY_INFO[category].label]),

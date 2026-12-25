@@ -1,7 +1,6 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
 import { Button, buttonClass, Loading, TextField } from 'oev-design-system/web';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-
-import { CATEGORY_INFO } from '@/wardrobe/categories';
 
 import { longDate, sortItems } from '../screens/days';
 import { useSignedUrls } from '../cloud/images';

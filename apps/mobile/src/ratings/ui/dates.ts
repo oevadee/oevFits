@@ -1,4 +1,4 @@
-import { daysBetween } from '@/outfits/engine';
+import { daysBetween } from '@oevfits/core/outfits/engine';
 
 /** 'Today', 'Yesterday' or 'Monday, 14 December', with the year when it is another one. */
 export function dateInWords(date: string, today: string): string {

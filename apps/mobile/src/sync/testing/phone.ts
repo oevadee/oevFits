@@ -1,10 +1,10 @@
 /** Test helpers only. Never import this from app code. */
+import type { SqlDb } from '@oevfits/core/db/sql';
 import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { createFakeFileSystem, createNodeDb } from '@/db/testing';
-import type { SqlDb } from '@/db/sql';
 
 import { NetworkError, type Answer, type FakeCloud } from './cloud';
 

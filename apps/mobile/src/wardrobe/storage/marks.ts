@@ -1,4 +1,4 @@
-import type { SqlDb } from '@/db/sql';
+import type { SqlDb } from '@oevfits/core/db/sql';
 
 /**
  * A photo of a garment from the cloud: 'arriving' until its files are on this phone, 'gone' when the

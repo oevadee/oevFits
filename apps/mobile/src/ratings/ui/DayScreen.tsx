@@ -1,3 +1,5 @@
+import type { Rating, WornDay } from '@oevfits/core/ratings/types';
+import { SCALES, warmthLabel } from '@oevfits/core/ratings/ui/words';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -10,11 +12,9 @@ import { spacing } from '@/theme';
 import { describeFeels, describeRain } from '@/weather';
 import { useCalendarDate } from '@/weather/date';
 
-import type { Rating, WornDay } from '../types';
 import { dateInWords, isDate } from './dates';
 import { RatedNote } from './RatedNote';
 import { useGarmentsOf } from './useGarmentsOf';
-import { SCALES, warmthLabel } from './words';
 
 export function DayScreen() {
   const params = useLocalSearchParams<{ date: string }>();

@@ -1,12 +1,12 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { GuideOutline } from '@/camera';
 import { Screen, Text } from '@/components';
 import { radius, spacing, useTheme } from '@/theme';
 
-import { CATEGORY_INFO } from '../categories';
-import { FRAME_RATIO } from '../framing';
-import type { Category } from '../types';
 
 const COLUMNS = 3;
 

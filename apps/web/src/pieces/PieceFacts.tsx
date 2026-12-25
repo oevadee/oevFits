@@ -1,4 +1,4 @@
-import { colorName, PATTERN_LABELS, WARMTH_LABELS } from '@/wardrobe/form/labels';
+import { colorName, PATTERN_LABELS, WARMTH_LABELS } from '@oevfits/core/wardrobe/form/labels';
 
 import type { Garment } from '../cloud/closet';
 

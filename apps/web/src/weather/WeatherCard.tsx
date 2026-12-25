@@ -1,9 +1,8 @@
+import { describeFeels, describeRain } from '@oevfits/core/weather/describe';
+import { MANUAL_WEATHER } from '@oevfits/core/weather/manual';
+import { searchPlaces, type FoundPlace } from '@oevfits/core/weather/openMeteo';
 import { Button, Card, Chip, Loading, Row, Rows, SearchField } from 'oev-design-system/web';
 import { useEffect, useState } from 'react';
-
-import { describeFeels, describeRain } from '@/weather/describe';
-import { MANUAL_WEATHER } from '@/weather/manual';
-import { searchPlaces, type FoundPlace } from '@/weather/openMeteo';
 
 import { Icon } from '../ui/icons';
 import { Problem } from '../ui/Problem';

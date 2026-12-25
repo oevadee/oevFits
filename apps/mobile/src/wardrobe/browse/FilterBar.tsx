@@ -1,3 +1,6 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { SEASON_LABELS } from '@oevfits/core/wardrobe/form/labels';
+import { CATEGORIES, OCCASIONS, SEASONS, STATUSES, type Category } from '@oevfits/core/wardrobe/types';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -6,9 +9,6 @@ import { Chip, Text } from '@/components';
 import { OCCASION_LABELS, useOccasionsEnabled } from '@/profile/occasions';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
-import { CATEGORY_INFO } from '../categories';
-import { SEASON_LABELS } from '../form/labels';
-import { CATEGORIES, OCCASIONS, SEASONS, STATUSES, type Category } from '../types';
 import { activeFilters, toggleSeason, toggleStatus, type WardrobeFilter } from './filter';
 import { STATUS_LABELS } from './labels';
 

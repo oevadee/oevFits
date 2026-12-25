@@ -1,3 +1,4 @@
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
 import { Redirect } from 'expo-router';
 import { AppTabs } from 'oev-design-system/navigation';
 
@@ -7,7 +8,6 @@ import { needsOnboarding } from '@/profile/onboarding';
 import { useSyncStatus } from '@/sync';
 import { mustSignIn } from '@/sync/ui/words';
 import { useGarmentCounts } from '@/wardrobe/storage';
-import { ANY_STATUS } from '@/wardrobe/types';
 
 export default function TabsLayout() {
   const sync = useSyncStatus();

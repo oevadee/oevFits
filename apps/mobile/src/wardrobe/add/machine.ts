@@ -1,8 +1,8 @@
+import { hasEdits, withoutEdit, type Edits } from '@oevfits/core/wardrobe/form/details';
+import type { Look } from '@oevfits/core/wardrobe/photo/looks';
+import type { Category, GarmentColor, NewGarment } from '@oevfits/core/wardrobe/types';
 import type { AnalyzeResult } from 'garment-cutout';
 
-import { hasEdits, withoutEdit, type Edits } from '../form/details';
-import type { Look } from '../photo/looks';
-import type { Category, GarmentColor, NewGarment } from '../types';
 
 export type Source = 'camera' | 'library';
 export type Photo = { uri: string; source: Source };

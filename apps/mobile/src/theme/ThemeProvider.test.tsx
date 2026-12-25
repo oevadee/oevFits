@@ -1,8 +1,8 @@
+import { paletteFor } from '@oevfits/core/theme/colors';
 import { act, renderHook } from '@testing-library/react-native';
 import * as icons from 'expo-alternate-app-icons';
 import { Appearance, AppState } from 'react-native';
 
-import { paletteFor } from './colors';
 import { ThemeProvider, useTheme } from './ThemeProvider';
 
 const mockStore = new Map<string, string>();

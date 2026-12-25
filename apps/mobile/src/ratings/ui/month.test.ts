@@ -1,5 +1,6 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
+
 import { addMonths, monthTitle, scoreOf, scoreText, statsOf, streakOf, weeksOf } from './month';
-import type { WornDay } from '../types';
 
 const day = (date: string, scores?: [number, number, number]): WornDay =>
   ({

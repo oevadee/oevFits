@@ -1,11 +1,12 @@
+import { learn, NOTHING_LEARNED } from '@oevfits/core/ratings/learn/learn';
+import type { Learned } from '@oevfits/core/ratings/types';
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
+
 import { cachedUntilChange } from '@/db/changes';
 import { subscribeOutfits } from '@/outfits/storage';
 import { listRatedDays, subscribeRatings } from '@/ratings/storage';
 import { listGarments, subscribe as subscribeWardrobe } from '@/wardrobe/storage';
-import { ANY_STATUS } from '@/wardrobe/types';
 
-import type { Learned } from '../types';
-import { learn, NOTHING_LEARNED } from './learn';
 
 /**
  * Learns from every rating, again after every rating, wear or garment change. Never throws: without

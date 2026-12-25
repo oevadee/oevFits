@@ -1,8 +1,7 @@
+import { DEFAULT_OUTFIT_COUNT, OUTFIT_COUNTS } from '@oevfits/core/outfits/today/counts';
+import { tasteLines, type TasteLine } from '@oevfits/core/taste/summary';
 import { Button, Card, Loading, Segmented, Switch } from 'oev-design-system/web';
 import { useEffect, useState } from 'react';
-
-import { DEFAULT_OUTFIT_COUNT, OUTFIT_COUNTS } from '@/outfits/today/counts';
-import { tasteLines, type TasteLine } from '@/taste/summary';
 
 import { useCloset } from '../closet';
 import { countRejected, restoreRejected } from '../cloud/rejected';

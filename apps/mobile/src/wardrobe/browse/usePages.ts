@@ -1,7 +1,7 @@
+import { ANY_STATUS, type Garment } from '@oevfits/core/wardrobe/types';
 import { useState } from 'react';
 
 import { useGarments } from '../storage';
-import { ANY_STATUS, type Garment } from '../types';
 import { toQuery, type WardrobeFilter } from './filter';
 import { recallList } from './lastList';
 import { pagesFor, pageToShow } from './pager';

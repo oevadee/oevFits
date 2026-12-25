@@ -1,8 +1,8 @@
-import type { Garment } from '@/wardrobe/types';
-import type { DayWeather } from '@/weather/types';
+import { lockClash, type LockClash } from '@oevfits/core/outfits/engine';
+import { phrase, spokenName } from '@oevfits/core/outfits/today/names';
+import type { Garment } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
-import { lockClash, type LockClash } from '../engine';
-import { phrase, spokenName } from '../today/names';
 import { lockIn, unlock, type Lock } from './store';
 
 const CLASH: Record<LockClash, string> = {

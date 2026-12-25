@@ -1,10 +1,11 @@
-import { createKvStore } from '@/db/kv';
-import type { Category } from '@/wardrobe/types';
+import { categoriesFrom, enabledCategories, tidy } from '@oevfits/core/profile/categoryRules';
+import type { Category } from '@oevfits/core/wardrobe/types';
 
-import { categoriesFrom, enabledCategories, tidy } from './categoryRules';
+import { createKvStore } from '@/db/kv';
+
 import { markProfileChanged } from './changes';
 
-export * from './categoryRules';
+export * from '@oevfits/core/profile/categoryRules';
 
 /**
  * The categories an account uses. Switched off ones are left out of the Add grid and the wardrobe

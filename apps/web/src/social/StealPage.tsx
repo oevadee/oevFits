@@ -1,13 +1,12 @@
 'use client';
 
+import { stealTheLook } from '@oevfits/core/outfits/engine/steal';
+import type { StolenOutfit } from '@oevfits/core/outfits/engine/steal';
+import { missingLine } from '@oevfits/core/social/steal/words';
+import { displayName } from '@oevfits/core/wardrobe/categories';
+import { CATEGORIES, type Category } from '@oevfits/core/wardrobe/types';
 import { Button, Card, ConfirmDialog, EmptyState, Loading, Page } from 'oev-design-system/web';
 import { useCallback, useMemo, useState } from 'react';
-
-import { stealTheLook } from '@/outfits/engine/steal';
-import type { StolenOutfit } from '@/outfits/engine/steal';
-import { missingLine } from '@/social/steal/words';
-import { CATEGORIES, type Category } from '@/wardrobe/types';
-import { displayName } from '@/wardrobe/categories';
 
 import { dayOf } from '../cloud/closet';
 import { fetchPost, nameOf } from '../cloud/social';

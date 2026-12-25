@@ -1,3 +1,5 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { CATEGORIES, type Garment } from '@oevfits/core/wardrobe/types';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -5,9 +7,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { EmptyState, Loading, Screen, Text } from '@/components';
 import { spacing } from '@/theme';
 import { GarmentCell } from '@/wardrobe/browse/GarmentCell';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
 import { useGarments } from '@/wardrobe/storage';
-import { CATEGORIES, type Garment } from '@/wardrobe/types';
 
 import { useLocks } from './store';
 import { toggleLock } from './words';

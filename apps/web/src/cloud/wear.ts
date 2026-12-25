@@ -1,4 +1,4 @@
-import type { DayWeather } from '@/weather/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 
 import { supabase } from '../supabase';
 

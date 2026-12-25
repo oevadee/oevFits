@@ -1,11 +1,11 @@
+import type { Score } from '@oevfits/core/ratings/types';
+import { SCORES } from '@oevfits/core/ratings/ui/words';
 import * as Haptics from 'expo-haptics';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components';
 import { minTouch, radius, spacing, useTheme } from '@/theme';
 
-import type { Score } from '../types';
-import { SCORES } from './words';
 
 type Props = {
   label: string;

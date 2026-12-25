@@ -1,3 +1,4 @@
+import type { Garment, Status } from '@oevfits/core/wardrobe/types';
 import { Image } from 'expo-image';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -8,7 +9,6 @@ import { radius, spacing, useTheme } from '@/theme';
 
 import { FramedGarment } from '../FramedGarment';
 import { resolveUri } from '../storage';
-import type { Garment, Status } from '../types';
 import { PHOTO_LABELS, spokenName, STATUS_LABELS } from './labels';
 import { PhotoPlaceholder } from './PhotoPlaceholder';
 

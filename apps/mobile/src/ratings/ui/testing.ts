@@ -1,12 +1,12 @@
+import type { DayOutfit } from '@oevfits/core/outfits/types';
+import type { Rating, RatingInput, WornDay } from '@oevfits/core/ratings/types';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import type { Category, Garment } from '@oevfits/core/wardrobe/types';
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { useSyncExternalStore } from 'react';
 
 import { storage as outfits, stored } from '@/outfits/today/testing';
-import type { DayOutfit } from '@/outfits/types';
-import type { Category, Garment } from '@/wardrobe/types';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import type { DayWeather } from '@/weather/types';
 
-import type { Rating, RatingInput, WornDay } from '../types';
 
 // An in-memory stand-in for '@/ratings/storage'. Today's outfit comes from the stand-in for outfits.
 let past: WornDay[] = [];

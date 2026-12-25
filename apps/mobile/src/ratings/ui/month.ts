@@ -1,6 +1,6 @@
-import { dayNumber } from '@/outfits/engine';
+import { dayNumber } from '@oevfits/core/outfits/engine';
+import type { RatingInput, WornDay } from '@oevfits/core/ratings/types';
 
-import type { RatingInput, WornDay } from '../types';
 
 /** 'YYYY-MM' of a 'YYYY-MM-DD'. */
 export const monthOf = (date: string): string => date.slice(0, 7);

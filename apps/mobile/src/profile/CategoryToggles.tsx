@@ -1,11 +1,11 @@
+import { CATEGORY_GROUPS, ownedNote } from '@oevfits/core/profile/categoryRules';
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { CATEGORIES, type Category } from '@oevfits/core/wardrobe/types';
 import { StyleSheet, View } from 'react-native';
 
 import { Switch, Text } from '@/components';
 import { spacing } from '@/theme';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { CATEGORIES, type Category } from '@/wardrobe/types';
 
-import { CATEGORY_GROUPS, ownedNote } from './categoryRules';
 
 /** One switch per category. Switching one off never touches the clothes in it. */
 export function CategoryToggles({ enabled, owned, onToggle }: {

@@ -1,3 +1,4 @@
+import { ANY_STATUS } from '@oevfits/core/wardrobe/types';
 import Constants from 'expo-constants';
 import { Directory, File, Paths } from 'expo-file-system';
 import { zipDirectory } from 'garment-cutout';
@@ -5,7 +6,6 @@ import { zipDirectory } from 'garment-cutout';
 import { listStoredOutfits } from '@/outfits/storage/backup';
 import { listStoredRatings } from '@/ratings/storage/backup';
 
-import { ANY_STATUS } from '../types';
 import { backupName, buildManifest, photoPaths, type BackupContent } from './manifest';
 import { listGarments } from './store';
 

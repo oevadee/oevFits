@@ -1,10 +1,10 @@
+import type { WornDay } from '@oevfits/core/ratings/types';
 import { useCallback, useState } from 'react';
 
 import { useLive } from '@/db/useLive';
 import { subscribeOutfits } from '@/outfits/storage/store';
 import { subscribe as subscribeGarments } from '@/wardrobe/storage/store';
 
-import type { WornDay } from '../types';
 import { countWornDays, getUnrated, getWornDay, listWornDays, listWornDaysWith, subscribeRatings } from './store';
 
 /** A worn day changes with its rating, with what was chosen, and when a garment is deleted. */

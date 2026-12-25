@@ -1,8 +1,8 @@
+import { ANY_STATUS, type Garment } from '@oevfits/core/wardrobe/types';
 import { useMemo, useState } from 'react';
 
 import { IconButton } from '@/components';
 import { useGarments } from '@/wardrobe/storage';
-import { ANY_STATUS, type Garment } from '@/wardrobe/types';
 
 import { isLockedIn, useLocks } from './store';
 import { toggleLock } from './words';

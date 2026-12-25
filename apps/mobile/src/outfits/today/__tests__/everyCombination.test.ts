@@ -1,8 +1,9 @@
+import { suggest } from '@oevfits/core/outfits/engine';
+import { garment, input, random, randomWardrobe, weather } from '@oevfits/core/outfits/engine/testing';
+import type { DayOutfit } from '@oevfits/core/outfits/types';
+
 import { featuresOf } from '@/taste';
 
-import { suggest } from '../../engine';
-import { garment, input, random, randomWardrobe, weather } from '../../engine/testing';
-import type { DayOutfit } from '../../types';
 import { planDay, type DayPlan, type PlanRequest } from '../planDay';
 import { resetOutfits, storage } from '../testing';
 
@@ -10,7 +11,7 @@ jest.mock('@/outfits/storage', () => jest.requireActual('../testing').storage);
 jest.mock('@/ratings/learn', () => ({ loadLearned: async () => ({ taste: {}, pairs: {}, warmthOffset: 0 }) }));
 const mockTaste: { current: import('@/taste').TasteModel | null } = { current: null };
 jest.mock('@/taste/load', () => ({
-  loadTasteModel: async () => mockTaste.current ?? jest.requireActual('@/taste/model').EMPTY_MODEL,
+  loadTasteModel: async () => mockTaste.current ?? jest.requireActual('@oevfits/core/taste/model').EMPTY_MODEL,
 }));
 jest.mock('expo-sqlite/kv-store', () => ({ __esModule: true, default: { getItemSync: () => null, setItemSync: () => {} } }));
 jest.setTimeout(120_000);

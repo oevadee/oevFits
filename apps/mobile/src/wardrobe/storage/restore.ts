@@ -1,3 +1,5 @@
+import { insertPhoto, retirePhoto, selectState, upsertGarment, type GarmentState } from '@oevfits/core/wardrobe/storage/rows';
+import type { Garment, GarmentPhoto } from '@oevfits/core/wardrobe/types';
 import { Directory, File, Paths } from 'expo-file-system';
 import { unzip } from 'garment-cutout';
 
@@ -9,10 +11,8 @@ import {
 } from '@/outfits/storage/backup';
 import { notifyRatings, ratingNeedsRestore, restoreRating } from '@/ratings/storage/backup';
 
-import type { Garment, GarmentPhoto } from '../types';
 import { BackupError, parseManifest, type ParsedBackup } from './content';
 import { photoDir } from './files';
-import { insertPhoto, retirePhoto, selectState, upsertGarment, type GarmentState } from './rows';
 import { notifyGarments } from './store';
 
 /** What a restore would do. Pass it to `restoreBackup`, and to `discardBackup` in the end. */

@@ -1,8 +1,9 @@
+import type { DeletedGarment } from '@oevfits/core/wardrobe/storage/rows';
+import type { Garment, GarmentPhoto } from '@oevfits/core/wardrobe/types';
+
 import type { StoredOutfit, StoredWear } from '@/outfits/storage/backup';
 import type { StoredRating } from '@/ratings/storage/backup';
 
-import type { Garment, GarmentPhoto } from '../types';
-import type { DeletedGarment } from './rows';
 
 /**
  * Raise this when the manifest changes in a way that a restore must know about.

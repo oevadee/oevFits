@@ -1,9 +1,9 @@
+import { garment } from '@oevfits/core/outfits/engine/testing';
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Pressable, Text } from 'react-native';
 
-import { garment } from '@/outfits/engine/testing';
 import { ThemeProvider } from '@/theme';
-import type { DayWeather } from '@/weather/types';
 
 import { ShareCard } from './ShareCard';
 import { useShareOutfit, type ShareOutfit } from './useShareOutfit';

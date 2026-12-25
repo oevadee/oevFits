@@ -1,6 +1,7 @@
+import type { Db } from '@oevfits/core/db/sql';
+
 import { removeStoredDir } from '@/db/files';
 import { PROFILE_KEY, removeKv } from '@/db/kv';
-import type { Db } from '@/db/sql';
 import { setLocksFromCloud } from '@/outfits/lock/store';
 import { DEFAULT_OUTFIT_COUNT, setOutfitCount } from '@/outfits/today/count';
 import { GARMENTS_DIR } from '@/wardrobe/storage/files';

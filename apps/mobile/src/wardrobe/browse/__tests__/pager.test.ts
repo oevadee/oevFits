@@ -1,5 +1,6 @@
+import { garment } from '@oevfits/core/wardrobe/browse/testing/fixtures';
+
 import { pageAt, pagesFor, pageToShow } from '../pager';
-import { garment } from '../testing/fixtures';
 
 const order = ['a', 'b', 'c'];
 const all = order.map((id) => garment(id));

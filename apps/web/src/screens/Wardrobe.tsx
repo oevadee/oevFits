@@ -1,11 +1,10 @@
 'use client';
 
+import { CATEGORY_INFO, displayName } from '@oevfits/core/wardrobe/categories';
+import { CATEGORIES, type Category, type Status } from '@oevfits/core/wardrobe/types';
 import { usePathname } from 'next/navigation';
 import { buttonClass, Card, Chip, EmptyState, Page, SearchField } from 'oev-design-system/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
-
-import { CATEGORY_INFO, displayName } from '@/wardrobe/categories';
-import { CATEGORIES, type Category, type Status } from '@/wardrobe/types';
 
 import { dayOf as today } from '../cloud/closet';
 import { useCloset } from '../closet';

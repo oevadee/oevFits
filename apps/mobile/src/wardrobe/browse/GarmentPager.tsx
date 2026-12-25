@@ -1,3 +1,5 @@
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 import { useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -13,9 +15,7 @@ import { usePhotoState } from '@/sync/ui/usePhotoState';
 import { radius } from '@/theme';
 
 import { FramedGarment, GarmentTile } from '../FramedGarment';
-import { FRAME_RATIO } from '../framing';
 import { resolveUri } from '../storage';
-import type { Garment } from '../types';
 import { PHOTO_LABELS, spokenName } from './labels';
 import { pageAt } from './pager';
 import { PhotoPlaceholder } from './PhotoPlaceholder';

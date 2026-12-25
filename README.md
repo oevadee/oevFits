@@ -10,6 +10,14 @@ It works offline; only the forecast and the optional cloud sync need the interne
 - **Backup**: export everything to one file, and restore it on this or another iPhone.
 - **Cloud sync**: keeps a copy in your own Supabase project, so a new phone gets everything back. Optional.
 
+## Folders
+
+- `apps/mobile/`: the iPhone app (Expo).
+- `apps/web/`: the website (Next.js). See its [README](apps/web/README.md).
+- `packages/core/`: the rules, types and words that both share.
+
+Run every command below from the root.
+
 ## What you need
 
 - A Mac with Xcode 26.4 or newer
@@ -26,7 +34,7 @@ It works offline; only the forecast and the optional cloud sync need the interne
 4. Run `pnpm ios:release` and pick your iPhone. This version works without the Mac.
 5. If iOS blocks the first launch, trust your Apple ID in **Settings > General > VPN & Device Management**.
 
-If Apple says the bundle ID is taken, change `ios.bundleIdentifier` in `app.json` before you add any clothes. Keep it the same from then on.
+If Apple says the bundle ID is taken, change `ios.bundleIdentifier` in `apps/mobile/app.json` before you add any clothes. Keep it the same from then on.
 
 For development with live reload, run `pnpm ios`, then `pnpm start` next time.
 
@@ -34,7 +42,7 @@ For development with live reload, run `pnpm ios`, then `pnpm start` next time.
 
 On a free Apple account the app stops opening after 7 days. Connect the iPhone and run `pnpm ios:release` again to renew it.
 
-Use that command rather than a plain `expo run:ios`. It regenerates `ios/` first, and Expo only asks Apple for a new profile when no team is saved in the project.
+Use that command rather than a plain `expo run:ios`. It regenerates `apps/mobile/ios/` first, and Expo only asks Apple for a new profile when no team is saved in the project.
 
 **Do not delete the app first. Deleting it erases its data.** Keep the same bundle ID and team every time.
 
@@ -73,8 +81,8 @@ Without these steps the app works the same, and shows nothing about sync. With t
 1. The database is in [oevDB](https://github.com/oevadee/oevDB), which oevPets and oevBody use too. One account works in all of them. Follow its README to put it into a Supabase project. Every change to the database goes there: `supabase/` in this repository is only the history up to December 2026.
    **Settings > Account > Delete account** uses its function `delete-account`. It deletes what oevFits has, and the login only when no other app uses it.
 2. Under **Authentication**, turn off new sign-ups. Then go to **Users > Add user**, enter your email and a password, and tick **Auto Confirm User**.
-3. Copy `.env.example` to `.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
-4. Rebuild with `pnpm ios:release`. Do this after every change to `.env.local`.
+3. Copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and fill in the two public values from the **Connect** button. Never put a secret key there: everything in that file ends up inside the app.
+4. Rebuild with `pnpm ios:release`. Do this after every change to it.
 5. In the app, go to **Settings > Account** and sign in.
 6. For **Forgot password?** and sign-up emails, set your own sender under **Authentication > Emails > SMTP Settings**. The built-in one only writes to members of your Supabase team, twice an hour. Under **Authentication > URL Configuration**, make the address of the web app the **Site URL** and add it to **Redirect URLs**: the links in those emails open there. The app's copy of that address is `WEB_URL` in `src/sync/cloud.ts`.
 

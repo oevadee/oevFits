@@ -1,3 +1,5 @@
+import { paletteFor } from '@oevfits/core/theme/colors';
+import type { Colors } from '@oevfits/core/theme/types';
 import { AppIcon } from 'oev-design-system/app-icon';
 import {
   ThemeProvider as BaseThemeProvider,
@@ -7,9 +9,7 @@ import {
 } from 'oev-design-system/native';
 import { useMemo } from 'react';
 
-import { paletteFor } from './colors';
 import { themeStorage } from './preference';
-import type { Colors } from './types';
 
 export type Theme = Omit<BaseTheme, 'colors'> & { colors: Colors };
 

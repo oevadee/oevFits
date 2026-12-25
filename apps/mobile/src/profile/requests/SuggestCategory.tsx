@@ -1,3 +1,4 @@
+import { existingCategory, NAME_MAX, NAME_MIN, RESULT_WORDS, STATUS_WORDS, type CategoryRequest } from '@oevfits/core/profile/requests/rules';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -7,7 +8,6 @@ import { useSyncStatus, type CloudCallProblem } from '@/sync';
 import { spacing } from '@/theme';
 
 import { fetchMyRequests, requestCategory } from './api';
-import { existingCategory, NAME_MAX, NAME_MIN, RESULT_WORDS, STATUS_WORDS, type CategoryRequest } from './rules';
 
 const PROBLEMS: Record<CloudCallProblem, string> = {
   offline: 'No connection. Try again when you are online.',

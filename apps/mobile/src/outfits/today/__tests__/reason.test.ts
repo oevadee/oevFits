@@ -1,9 +1,9 @@
-import type { Garment } from '@/wardrobe/types';
+import { dayNumber } from '@oevfits/core/outfits/engine';
+import { garment, weather } from '@oevfits/core/outfits/engine/testing';
+import { colourName, phrase, spokenName } from '@oevfits/core/outfits/today/names';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 
-import { dayNumber } from '../../engine';
-import { garment, weather } from '../../engine/testing';
 import { layOut, touchAreas } from '../layout';
-import { colourName, phrase, spokenName } from '../names';
 import { reason } from '../reason';
 
 const grey = [{ hex: '#8A8A8C', share: 1 }];

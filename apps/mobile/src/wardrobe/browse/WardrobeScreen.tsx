@@ -1,3 +1,5 @@
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
+import { ANY_STATUS, type Garment } from '@oevfits/core/wardrobe/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
@@ -10,9 +12,7 @@ import { syncNow, useSyncStatus } from '@/sync';
 import { needsSignIn, PROBLEMS } from '@/sync/ui/words';
 import { spacing } from '@/theme';
 
-import { FRAME_RATIO } from '../framing';
 import { useCategoryCounts, useGarmentCounts, useGarments } from '../storage';
-import { ANY_STATUS, type Garment } from '../types';
 import { activeFilters, NO_FILTER, toParams, toQuery, type WardrobeFilter } from './filter';
 import { FilterBar } from './FilterBar';
 import { GarmentCell } from './GarmentCell';

@@ -1,11 +1,12 @@
+import { planWith, type DayPlan, type PlanRequest, type PlanStore } from '@oevfits/core/outfits/today/plan';
+
 import { getDayOutfits, getHistory, getOffered, saveDayOutfits } from '@/outfits/storage';
 import { loadLearned } from '@/ratings/learn';
 import { loadTasteModel } from '@/taste/load';
 
 import { readBasis, writeBasis } from './basis';
-import { planWith, type DayPlan, type PlanRequest, type PlanStore } from './plan';
 
-export type { DayPlan, PlanRequest } from './plan';
+export type { DayPlan, PlanRequest } from '@oevfits/core/outfits/today/plan';
 
 const PHONE: PlanStore = {
   getDayOutfits, getOffered, getHistory: (date) => getHistory(date), saveDayOutfits, readBasis, writeBasis, loadLearned, loadTasteModel,

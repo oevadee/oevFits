@@ -1,5 +1,6 @@
+import type { Occasion } from '@oevfits/core/wardrobe/types';
+
 import { createKvStore } from '@/db/kv';
-import type { Occasion } from '@/wardrobe/types';
 
 import { markProfileChanged } from './changes';
 

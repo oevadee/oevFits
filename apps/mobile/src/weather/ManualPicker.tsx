@@ -1,11 +1,11 @@
+import { MANUAL_WEATHER } from '@oevfits/core/weather/manual';
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { StyleSheet, View } from 'react-native';
 
 import { Chip } from '@/components';
 import { spacing } from '@/theme';
 
-import { MANUAL_WEATHER } from './manual';
 import { setManualWeather } from './store';
-import type { DayWeather } from './types';
 
 type Props = {
   /** The weather now in use. */

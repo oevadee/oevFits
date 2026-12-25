@@ -1,4 +1,4 @@
-import type { SqlDb } from './sql';
+import type { SqlDb } from '@oevfits/core/db/sql';
 
 /** Index + 1 is the schema version. Append only: never edit an entry that has shipped. */
 export const MIGRATIONS: readonly string[] = [

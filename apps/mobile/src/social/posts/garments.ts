@@ -1,4 +1,4 @@
-import type { Garment } from '@/wardrobe/types';
+import type { Garment } from '@oevfits/core/wardrobe/types';
 
 import type { PostItem } from './api';
 

@@ -1,6 +1,6 @@
-import { fetchForecast } from '@/weather/openMeteo';
-import { manualDay } from '@/weather/manual';
-import type { DayWeather, ManualWeather, Place } from '@/weather/types';
+import { manualDay } from '@oevfits/core/weather/manual';
+import { fetchForecast } from '@oevfits/core/weather/openMeteo';
+import type { DayWeather, ManualWeather, Place } from '@oevfits/core/weather/types';
 
 import { dayOf } from '../cloud/closet';
 

@@ -1,3 +1,6 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO } from '@oevfits/core/wardrobe/framing';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -5,10 +8,7 @@ import { GuideOutline } from '@/camera';
 import { Button } from '@/components';
 import { spacing, useTheme } from '@/theme';
 
-import { CATEGORY_INFO } from '../categories';
 import { FramedGarment } from '../FramedGarment';
-import { FRAME_RATIO } from '../framing';
-import type { Category } from '../types';
 
 type Props = {
   uri: string;

@@ -1,7 +1,6 @@
+import type { DayWeather } from '@oevfits/core/weather/types';
 import { Button } from 'oev-design-system/web';
 import { useEffect, useState } from 'react';
-
-import type { DayWeather } from '@/weather/types';
 
 import { fetchSharedDay, type SharedDay } from '../cloud/social';
 import { useCloset } from '../closet';

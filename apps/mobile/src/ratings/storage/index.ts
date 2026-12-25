@@ -9,5 +9,5 @@ export {
   listWornDaysWith,
   saveRating,
   subscribeRatings,
-  type RatedDay,
 } from './store';
+export type { RatedDay } from '@oevfits/core/ratings/types';

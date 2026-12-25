@@ -1,10 +1,10 @@
+import { CATEGORY_INFO } from '@oevfits/core/wardrobe/categories';
+import { FRAME_RATIO, placeInFrame } from '@oevfits/core/wardrobe/framing';
+import type { Category } from '@oevfits/core/wardrobe/types';
 import { memo } from 'react';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { palettes } from '@/theme';
-import { CATEGORY_INFO } from '@/wardrobe/categories';
-import { FRAME_RATIO, placeInFrame } from '@/wardrobe/framing';
-import type { Category } from '@/wardrobe/types';
 
 import { OUTLINES } from './outlines';
 

@@ -1,3 +1,4 @@
+import { garment } from '@oevfits/core/outfits/engine/testing';
 import { act, configure, fireEvent, render, renderHook, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { Alert, Dimensions } from 'react-native';
 
@@ -6,7 +7,6 @@ import { rated, ratingOf, ratingStorage, resetRatings, wornDay } from '@/ratings
 import { setGarments } from '@/wardrobe/browse/testing/mockStorage';
 import { calendarDate, setManualWeather } from '@/weather';
 
-import { garment } from '../../engine/testing';
 import { setOccasionsEnabled } from '@/profile/occasions';
 
 import { getLocks, unlockAll } from '../../lock/store';

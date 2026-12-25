@@ -1,4 +1,4 @@
-import type { Db } from '@/db/sql';
+import type { Db } from '@oevfits/core/db/sql';
 
 import type { Cloud, User } from './cloud';
 import { downloadPhotos, reviveGarments } from './photos';

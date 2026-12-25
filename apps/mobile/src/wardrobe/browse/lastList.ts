@@ -1,4 +1,5 @@
-import type { Garment } from '../types';
+import type { Garment } from '@oevfits/core/wardrobe/types';
+
 import { toParams, type WardrobeFilter } from './filter';
 
 // The list on screen when a garment was tapped. With it the pager is complete in its first frame;

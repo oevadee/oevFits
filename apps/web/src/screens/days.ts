@@ -1,4 +1,4 @@
-import type { Slot } from '@/wardrobe/types';
+import type { Slot } from '@oevfits/core/wardrobe/types';
 
 import { type Closet, type Garment, type Rating, scoreOf } from '../cloud/closet';
 

@@ -1,4 +1,4 @@
-import type { OutfitPlan } from '@/outfits/types';
+import type { OutfitPlan } from '@oevfits/core/outfits/types';
 
 import { dump, openApp, type App } from './testing/app';
 import { FakeCloud, NetworkError } from './testing/cloud';
