@@ -12,6 +12,14 @@ iPhone wardrobe app. Expo SDK 58, TypeScript, iOS 27+. Offline first.
 - The database belongs to [oevDB](https://github.com/oevadee/oevDB), shared with Adi's other apps. Never add a migration or a server function here.
 - Store file paths relative to the document directory. The app's folder moves on reinstall.
 - "Show others" must reach every combination of the clothes there are before one comes back. Two outfits are the same only when every garment is, headwear and socks included. `src/outfits/today/__tests__/everyCombination.test.ts` guards this: never loosen it, and add each new slot or rule to it.
-- Name branches after what they deliver, with a type: `feat/daily-outfits`, `fix/camera-rotation`. No phase numbers.
-- Write commit messages as Conventional Commits (`feat:`, `fix:`, `chore:` ...). A commitlint hook rejects others.
-- Before finishing: `pnpm typecheck && pnpm test`. The Husky hooks also run them on commit and push.
+
+## Commits and branches
+
+The same in every oev repository, apart from the scopes and the last line. Change it in all of them.
+
+- Conventional Commits: `type(scope): summary`. The scope is the part that changed, such as `web`, `wardrobe` or `deps`. commitlint checks them on every commit and pull request.
+- One commit is one idea, with its test. Say why in the body when the subject does not make it obvious.
+- The default branch is `master`.
+- Name a branch after what it delivers: `feat/<name>`, `fix/<name>`, `refactor/<name>`, `docs/<name>`, `chore/<name>`. Never `claude/…`.
+- One branch and pull request per topic, always from the latest `master`.
+- Before finishing: `pnpm typecheck && pnpm test`. The Husky hook runs them on every push.

@@ -91,4 +91,4 @@ pnpm typecheck
 pnpm test
 ```
 
-Git hooks run these for you. Each commit runs the type check and the tests for the files you changed, and checks the message follows [Conventional Commits](https://www.conventionalcommits.org) (`feat: add rain filter`, `fix(camera): keep rotation`). Each push runs the type check and every test.
+Git hooks run these for you. Each commit checks that the message follows [Conventional Commits](https://www.conventionalcommits.org) (`feat: add rain filter`, `fix(camera): keep rotation`). Each push runs the type check and every test.
