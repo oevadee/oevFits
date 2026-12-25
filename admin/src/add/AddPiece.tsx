@@ -1,3 +1,5 @@
+'use client';
+
 import { Button, Card, Chip, Loading, Page, Segmented } from 'oev-design-system/web';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 
@@ -11,7 +13,7 @@ import { addPiece } from '../cloud/addPiece';
 import { useEnabledCategories } from '../profile';
 import { loadSegmenter, mediapipeMask } from './cutout';
 import { PieceForm } from '../pieces/PieceForm';
-import { Link, navigate, useLeaveGuard } from '../router';
+import { Link, useLeaveGuard, useNavigate } from '../router';
 import { FileButton } from '../ui/FileButton';
 import { Icon } from '../ui/icons';
 import { Problem } from '../ui/Problem';
@@ -30,6 +32,7 @@ type Step =
 
 export function AddPiece() {
   const [step, setStep] = useState<Step>({ name: 'category' });
+  const navigate = useNavigate();
   // From the photo on there is work to lose.
   const release = useLeaveGuard(step.name === 'cutout' || step.name === 'details');
 

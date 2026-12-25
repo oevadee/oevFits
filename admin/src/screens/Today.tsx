@@ -1,3 +1,5 @@
+'use client';
+
 import { Button, Card, Chip, EmptyState, IconButton, Loading, Page, Row, Rows } from 'oev-design-system/web';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 

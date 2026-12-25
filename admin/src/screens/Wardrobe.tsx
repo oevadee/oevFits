@@ -1,3 +1,6 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
 import { buttonClass, Card, Chip, EmptyState, Page, SearchField } from 'oev-design-system/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -23,7 +26,8 @@ const NOTHING: Record<Status, string> = { available: 'Nothing ready to wear', la
 const SEASON_NAMES = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' } as const;
 
 /** Editing is part of this page, so that the filters and the selected piece are still there afterwards. */
-export function Wardrobe({ editingId }: { editingId: string | null }) {
+export function Wardrobe() {
+  const editingId = /^\/wardrobe\/edit\/([^/]+)$/.exec(usePathname())?.[1] ?? null;
   const { closet } = useCloset();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<Category | 'all'>('all');

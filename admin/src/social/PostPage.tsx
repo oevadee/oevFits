@@ -1,8 +1,10 @@
+'use client';
+
 import { Card, EmptyState, Loading, Page } from 'oev-design-system/web';
 import { useCallback, useState } from 'react';
 
 import { fetchPost, nameOf } from '../cloud/social';
-import { navigate } from '../router';
+import { useNavigate } from '../router';
 import { Confirm } from '../ui/Confirm';
 import { Failed, Problem } from '../ui/Problem';
 import { useLoad } from '../useLoad';
@@ -22,6 +24,7 @@ export function PostGone() {
 /** One fit check with its comments. */
 export function PostPage({ id }: { id: string }) {
   const { data: post, error, reload } = useLoad(useCallback(() => fetchPost(id), [id]));
+  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 

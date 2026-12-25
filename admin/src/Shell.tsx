@@ -1,24 +1,24 @@
+import { usePathname } from 'next/navigation';
 import { TopBar } from 'oev-design-system/web';
 import { type ReactNode, useEffect, useState } from 'react';
 
-import type { Page } from './App';
 import { useCloset } from './closet';
 import { avatarUrl } from './cloud/images';
 import { activityUnseen } from './cloud/social';
 import { useProfile } from './profile';
-import { usePath } from './router';
 import { Icon } from './ui/icons';
 
 /** The shared bar with the places of the phone's tabs, above every page. */
-export function Shell({ page, email, children }: { page: Page; email: string; children: ReactNode }) {
+export function Shell({ email, children }: { email: string; children: ReactNode }) {
   const { userId } = useCloset();
   const { me } = useProfile();
-  const path = usePath();
+  const path = usePathname();
+  const isFriends = path.split('/')[1] === 'friends';
   const [unseen, setUnseen] = useState(0);
   useEffect(() => {
-    if (page === 'friends') return setUnseen(0);
+    if (isFriends) return setUnseen(0);
     activityUnseen().then(setUnseen, () => setUnseen(0));
-  }, [page]);
+  }, [isFriends]);
 
   return (
     <>

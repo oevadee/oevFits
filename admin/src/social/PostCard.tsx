@@ -3,7 +3,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { CATEGORY_INFO } from '@/wardrobe/categories';
 
-import { longDate, sortItems } from '../app/days';
+import { longDate, sortItems } from '../screens/days';
 import { useSignedUrls } from '../cloud/images';
 import { addComment, type Comment, COMMENT_MAX, deleteComment, fetchComments, nameOf, type Post, setHeart } from '../cloud/social';
 import { Link } from '../router';

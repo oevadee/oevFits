@@ -1,3 +1,5 @@
+'use client';
+
 import { Card, Loading, Page, ProfileForm, Settings } from 'oev-design-system/web';
 import { useState } from 'react';
 
