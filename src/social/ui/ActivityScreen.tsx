@@ -98,6 +98,7 @@ export function ActivityScreen() {
 
   const requests = items.filter(({ kind }) => kind === 'request');
   const rest = items.filter(({ kind }) => kind !== 'request');
+  // eslint-disable-next-line react-hooks/purity -- The time only has to be right when something else changes.
   const now = Date.now();
   const open = (item: ActivityItem) => item.post && router.navigate({ pathname: '/post/[id]', params: { id: item.post.id } });
 

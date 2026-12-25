@@ -11,6 +11,7 @@ export const SYNC_ATTENTION = 'cloud sync needs you';
 export function useProfileButton(): ProfileButtonProps {
   const router = useRouter();
   const person = usePerson();
+  // eslint-disable-next-line react-hooks/purity -- The time only has to be right when something else changes.
   const attention = needsOwner(useSyncStatus(), Date.now()) ? SYNC_ATTENTION : null;
   return { person, attention, onPress: () => router.push('/profile') };
 }

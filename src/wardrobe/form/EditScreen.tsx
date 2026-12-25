@@ -99,7 +99,7 @@ function Form({ garment, edits, changes, setEdits, onReplace, onImproveLight }: 
   useEffect(() => {
     if (status !== 'saved') return;
     leaveSaved(leave);
-    // Runs once, after saving.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Runs once, after saving.
   }, [status]);
 
   const save = async () => {

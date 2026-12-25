@@ -1,5 +1,4 @@
 import { loadKv, writeKv } from '@/db/kv';
-import type { DayWeather } from '@/weather/types';
 
 /** The weather that today's outfits were made for. */
 export type Basis = {

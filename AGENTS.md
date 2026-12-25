@@ -23,4 +23,4 @@ The same in every oev repository, apart from the scopes and the last line. Chang
 - The default branch is `master`.
 - Name a branch after what it delivers: `feat/<name>`, `fix/<name>`, `refactor/<name>`, `docs/<name>`, `chore/<name>`. Never `claude/…`.
 - One branch and pull request per topic, always from the latest `master`.
-- Before finishing: `pnpm typecheck && pnpm test`. The Husky hook runs them on every push.
+- Before finishing: `pnpm check` (typecheck, lint, tests). The Husky hook runs it on every push.

@@ -61,7 +61,7 @@ export function useSignedUrls(paths: readonly string[]): { urls: ReadonlyMap<str
       if (link) map.set(path, link.url);
     }
     return map;
-    // `state.version` stands for `links`, which changes outside React.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `state.version` stands for `links`, which changes outside React.
   }, [key, state.version]);
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
   return { urls, failed: state.key === key && state.failed, retry };

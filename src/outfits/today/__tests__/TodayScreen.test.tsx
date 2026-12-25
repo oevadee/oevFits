@@ -35,6 +35,7 @@ jest.mock('@/wardrobe/storage', () => {
     ...actual,
     useGarments: (filter: object) => {
       const result = actual.useGarments(filter);
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- The words of the list stand for the list.
       const garments = useMemo(() => result.garments, [JSON.stringify(result.garments)]);
       return { ...result, garments, error: mockState.error, retry: mockState.retry };
     },

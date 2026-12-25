@@ -87,8 +87,7 @@ Background removal does not run in the iOS simulator. The simulator uses a stand
 ## Check your changes
 
 ```sh
-pnpm typecheck
-pnpm test
+pnpm check
 ```
 
-Git hooks run these for you. Each commit checks that the message follows [Conventional Commits](https://www.conventionalcommits.org) (`feat: add rain filter`, `fix(camera): keep rotation`). Each push runs the type check and every test.
+Git hooks run these for you. Each commit checks that the message follows [Conventional Commits](https://www.conventionalcommits.org) (`feat: add rain filter`, `fix(camera): keep rotation`). Each push runs `pnpm check`: the type check, ESLint and every test.

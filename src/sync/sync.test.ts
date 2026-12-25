@@ -353,6 +353,7 @@ describe('rows from the cloud', () => {
 
 it('keeps the later of two choices for a day, and its rating', async () => {
   const choose = async (app: App, name: string) => {
+    // eslint-disable-next-line react-hooks/rules-of-hooks -- It is no hook.
     use(app);
     const { id } = await app.add(name);
     const [outfit] = await app.outfits.saveDayOutfits('2026-12-17', [{

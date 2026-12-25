@@ -60,6 +60,7 @@ export default function ProfileScreen() {
       signInNote="Sign in to pick a username and a picture that friends see."
       onSignIn={status.configured ? () => router.navigate('/sign-in') : undefined}
       onOpenSettings={() => router.push('/settings')}
+      // eslint-disable-next-line react-hooks/purity -- The time only has to be right when something else changes.
       attention={needsOwner(status, Date.now()) ? SYNC_ATTENTION : null}
     />
   );

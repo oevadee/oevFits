@@ -57,6 +57,7 @@ export function Today() {
   const feed = useLoad(fetchShared);
 
   const today = isoDay(new Date());
+  // eslint-disable-next-line react-hooks/purity -- The day is read again on every render, as it may have changed.
   const yesterday = isoDay(new Date(Date.now() - 86_400_000));
   // Once the web has planned, only what fits the locks and the occasion; until then, what the phone made.
   const planned = planning.plan;
@@ -81,6 +82,7 @@ export function Today() {
   // Open on what is worn today, once it is known.
   useEffect(() => {
     if (chosenId) setIndex(suggestions.findIndex((outfit) => outfit.id === chosenId));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- Only a new choice moves it, not every new list.
   }, [chosenId]);
   const current = count ? suggestions[Math.min(index, count - 1)] : undefined;
   const chosen = suggestions.find((outfit) => outfit.outcome === 'chosen');
@@ -238,7 +240,7 @@ export function Today() {
           </Card>
           {count > 1 && (
             <div className="stack-s">
-              <h2>All of today's fits</h2>
+              <h2>All of today&apos;s fits</h2>
               <div className="next-fits">
                 {suggestions.map((outfit, i) => (
                   <button key={outfit.id} type="button" className={`oev-card next-fit${current?.id === outfit.id ? ' selected' : ''}`} onClick={() => setIndex(i)}

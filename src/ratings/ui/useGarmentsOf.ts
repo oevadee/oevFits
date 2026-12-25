@@ -15,6 +15,7 @@ type GarmentsOf = {
 /** The clothes of worn days, as they are now. Each day keeps its array until a garment changes. */
 export function useGarmentsOf(): GarmentsOf {
   const { garments, loading, error, retry } = useGarments({ statuses: ANY_STATUS });
+  // eslint-disable-next-line react-hooks/immutability -- `known` only remembers what was made.
   const garmentsOf = useMemo(() => {
     const byId = new Map(garments.map((garment) => [garment.id, garment]));
     const known = new WeakMap<WornDay['outfit'], Garment[]>();

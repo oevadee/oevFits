@@ -10,7 +10,7 @@ import type {
   ZipResult,
 } from './GarmentCutout.types';
 
-declare class GarmentCutoutModule extends NativeModule<{}> {
+declare class GarmentCutoutModule extends NativeModule<Record<never, never>> {
   isCutoutSupported(): boolean;
   analyze(uri: string): Promise<AnalyzeResult>;
   render(sessionId: string, options: Required<RenderOptions>): Promise<RenderResult>;
